@@ -1,0 +1,2165 @@
+[
+ {
+  "slug": "linux-security",
+  "title": "Linux and security",
+  "description": "From your first terminal command to solving real capture-the-flag challenges.",
+  "level": "Beginner to advanced",
+  "capstone": {
+   "title": "Capture the flag run",
+   "description": "Finish the OverTheWire Bandit game, then solve ten beginner challenges on picoCTF and write up how you solved each one."
+  },
+  "steps": [
+   {
+    "title": "Linux basics",
+    "level": "beginner",
+    "hours": 10,
+    "summary": "Move around the file system, edit files, manage users and permissions.",
+    "outcome": "You can work comfortably in a terminal without a mouse.",
+    "query": "linux command line for beginners",
+    "papers": "linux operating system",
+    "articles": "linux command line",
+    "labs": [
+     {
+      "title": "OverTheWire Bandit",
+      "url": "https://overthewire.org/wargames/bandit/",
+      "note": "A game that teaches the shell, level by level."
+     },
+     {
+      "title": "Linux Journey",
+      "url": "https://linuxjourney.com/",
+      "note": "Interactive lessons with quizzes."
+     }
+    ],
+    "docs": [
+     {
+      "title": "The Linux Command Line (free book)",
+      "url": "https://linuxcommand.org/tlcl.php",
+      "note": ""
+     },
+     {
+      "title": "Linux man pages",
+      "url": "https://man7.org/linux/man-pages/",
+      "note": ""
+     }
+    ]
+   },
+   {
+    "title": "Networking essentials",
+    "level": "beginner",
+    "hours": 8,
+    "summary": "IP addresses, ports, DNS, HTTP and how packets travel.",
+    "outcome": "You can explain what happens when you open a web page.",
+    "query": "computer networking for beginners",
+    "papers": "computer network protocols",
+    "articles": "computer networking",
+    "labs": [
+     {
+      "title": "Wireshark sample captures",
+      "url": "https://wiki.wireshark.org/SampleCaptures",
+      "note": "Real packet captures to open and read."
+     },
+     {
+      "title": "TryHackMe",
+      "url": "https://tryhackme.com/",
+      "note": "Guided browser-based rooms, many free."
+     }
+    ],
+    "docs": [
+     {
+      "title": "Beej's Guide to Network Programming",
+      "url": "https://beej.us/guide/bgnet/",
+      "note": ""
+     },
+     {
+      "title": "High Performance Browser Networking",
+      "url": "https://hpbn.co/",
+      "note": ""
+     }
+    ]
+   },
+   {
+    "title": "Bash scripting",
+    "level": "beginner",
+    "hours": 8,
+    "summary": "Automate tasks with shell scripts, pipes and text tools.",
+    "outcome": "You can write a script that processes files and logs.",
+    "query": "bash scripting tutorial",
+    "papers": "shell scripting",
+    "articles": "bash scripting",
+    "labs": [
+     {
+      "title": "Exercism Bash track",
+      "url": "https://exercism.org/tracks/bash",
+      "note": "Practice problems with mentor feedback."
+     },
+     {
+      "title": "ShellCheck",
+      "url": "https://www.shellcheck.net/",
+      "note": "Paste a script and learn what is wrong with it."
+     }
+    ],
+    "docs": [
+     {
+      "title": "GNU Bash manual",
+      "url": "https://www.gnu.org/software/bash/manual/",
+      "note": ""
+     },
+     {
+      "title": "Bash Guide (Greg's Wiki)",
+      "url": "https://mywiki.wooledge.org/BashGuide",
+      "note": ""
+     }
+    ]
+   },
+   {
+    "title": "Web security basics",
+    "level": "intermediate",
+    "hours": 12,
+    "summary": "How common web attacks work and how developers stop them.",
+    "outcome": "You can find and explain SQL injection, XSS and broken access control.",
+    "query": "web security for beginners",
+    "papers": "web application security vulnerabilities",
+    "articles": "web security",
+    "labs": [
+     {
+      "title": "PortSwigger Web Security Academy",
+      "url": "https://portswigger.net/web-security",
+      "note": "Free labs for every major web bug class."
+     },
+     {
+      "title": "OWASP Juice Shop",
+      "url": "https://owasp.org/www-project-juice-shop/",
+      "note": "A deliberately vulnerable shop to attack legally."
+     },
+     {
+      "title": "DVWA",
+      "url": "https://github.com/digininja/DVWA",
+      "note": "Damn Vulnerable Web Application to run locally."
+     }
+    ],
+    "docs": [
+     {
+      "title": "OWASP Top Ten",
+      "url": "https://owasp.org/www-project-top-ten/",
+      "note": ""
+     },
+     {
+      "title": "OWASP Cheat Sheet Series",
+      "url": "https://cheatsheetseries.owasp.org/",
+      "note": ""
+     }
+    ]
+   },
+   {
+    "title": "Privilege escalation",
+    "level": "intermediate",
+    "hours": 10,
+    "summary": "Why permission mistakes let attackers move from a normal user to root.",
+    "outcome": "You can spot and explain common Linux privilege escalation paths.",
+    "query": "linux privilege escalation",
+    "papers": "privilege escalation",
+    "articles": "linux privilege escalation",
+    "labs": [
+     {
+      "title": "TryHackMe Linux PrivEsc",
+      "url": "https://tryhackme.com/",
+      "note": "Guided rooms on escalation techniques."
+     },
+     {
+      "title": "Hack The Box",
+      "url": "https://www.hackthebox.com/",
+      "note": "Machines of rising difficulty."
+     }
+    ],
+    "docs": [
+     {
+      "title": "GTFOBins",
+      "url": "https://gtfobins.github.io/",
+      "note": "Programs that can be abused when misconfigured."
+     },
+     {
+      "title": "HackTricks",
+      "url": "https://book.hacktricks.xyz/",
+      "note": ""
+     }
+    ]
+   },
+   {
+    "title": "Cryptography basics",
+    "level": "intermediate",
+    "hours": 8,
+    "summary": "Hashes, encryption, keys and why they fail when misused.",
+    "outcome": "You can tell safe uses of crypto from unsafe ones.",
+    "query": "cryptography for beginners",
+    "papers": "applied cryptography",
+    "articles": "cryptography",
+    "labs": [
+     {
+      "title": "CryptoHack",
+      "url": "https://cryptohack.org/",
+      "note": "Learn cryptography by solving puzzles."
+     },
+     {
+      "title": "Cryptopals",
+      "url": "https://cryptopals.com/",
+      "note": "Attack real, broken cryptosystems."
+     }
+    ],
+    "docs": [
+     {
+      "title": "Crypto 101 (free book)",
+      "url": "https://www.crypto101.io/",
+      "note": ""
+     },
+     {
+      "title": "Serious Cryptography overview",
+      "url": "https://nostarch.com/seriouscrypto",
+      "note": ""
+     }
+    ]
+   },
+   {
+    "title": "Reverse engineering and binary exploitation",
+    "level": "advanced",
+    "hours": 20,
+    "summary": "Read compiled programs, understand memory bugs and exploit them in a lab.",
+    "outcome": "You can analyse a small binary and exploit a stack buffer overflow.",
+    "query": "reverse engineering advanced",
+    "papers": "binary exploitation",
+    "articles": "reverse engineering",
+    "labs": [
+     {
+      "title": "pwn.college",
+      "url": "https://pwn.college/",
+      "note": "A free, structured cybersecurity curriculum with live labs."
+     },
+     {
+      "title": "Nightmare",
+      "url": "https://guyinatuxedo.github.io/",
+      "note": "A course of exploitation walkthroughs."
+     }
+    ],
+    "docs": [
+     {
+      "title": "Ghidra",
+      "url": "https://ghidra-sre.org/",
+      "note": ""
+     },
+     {
+      "title": "OpenSecurityTraining2",
+      "url": "https://ost2.fyi/",
+      "note": ""
+     }
+    ]
+   },
+   {
+    "title": "Capture the flag practice",
+    "level": "advanced",
+    "hours": 20,
+    "summary": "Practice everything together in legal competitions.",
+    "outcome": "You can solve beginner and medium CTF challenges and write them up.",
+    "query": "capture the flag advanced",
+    "papers": "capture the flag cybersecurity education",
+    "articles": "capture the flag",
+    "labs": [
+     {
+      "title": "picoCTF",
+      "url": "https://picoctf.org/",
+      "note": "Beginner-friendly, free and always open."
+     },
+     {
+      "title": "CTFtime",
+      "url": "https://ctftime.org/",
+      "note": "Find upcoming competitions and read writeups."
+     }
+    ],
+    "docs": [
+     {
+      "title": "CTF field guide",
+      "url": "https://trailofbits.github.io/ctf/",
+      "note": ""
+     },
+     {
+      "title": "Hacker101",
+      "url": "https://www.hacker101.com/",
+      "note": ""
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "slug": "cpp",
+  "title": "C++",
+  "description": "Modern C++ from your first program to memory, templates and performance.",
+  "level": "Beginner to advanced",
+  "capstone": {
+   "title": "Build a small game or command-line tool",
+   "description": "Write a tic-tac-toe or file-search tool with classes, the standard library and CMake. Then profile it and make it faster."
+  },
+  "steps": [
+   {
+    "title": "Your first programs",
+    "level": "beginner",
+    "hours": 6,
+    "summary": "Install a compiler, build and run a program, and understand the toolchain.",
+    "outcome": "You can compile and run a multi-line program from the command line.",
+    "query": "c++ full course for beginners",
+    "papers": "c++ programming language",
+    "articles": "c++ beginner",
+    "labs": [
+     {
+      "title": "Compiler Explorer",
+      "url": "https://godbolt.org/",
+      "note": "See the assembly your code becomes."
+     },
+     {
+      "title": "Exercism C++ track",
+      "url": "https://exercism.org/tracks/cpp",
+      "note": "Practice with mentor feedback."
+     }
+    ],
+    "docs": [
+     {
+      "title": "learncpp.com",
+      "url": "https://www.learncpp.com/",
+      "note": "The best free C++ tutorial, start here."
+     },
+     {
+      "title": "cppreference",
+      "url": "https://en.cppreference.com/",
+      "note": ""
+     }
+    ]
+   },
+   {
+    "title": "Control flow, functions and the standard library",
+    "level": "beginner",
+    "hours": 12,
+    "summary": "Loops, functions, strings, vectors, maps and algorithms.",
+    "outcome": "You can solve small problems with std::vector, std::string and std::map.",
+    "query": "c++ standard library tutorial",
+    "papers": "c++ standard template library",
+    "articles": "c++ standard library",
+    "labs": [
+     {
+      "title": "Codeforces (Div. 4)",
+      "url": "https://codeforces.com/",
+      "note": "Short problems solved in C++."
+     },
+     {
+      "title": "Advent of Code",
+      "url": "https://adventofcode.com/",
+      "note": "Yearly puzzles, good for practice."
+     }
+    ],
+    "docs": [
+     {
+      "title": "learncpp.com chapters 1 to 12",
+      "url": "https://www.learncpp.com/",
+      "note": ""
+     },
+     {
+      "title": "Standard C++ Foundation: get started",
+      "url": "https://isocpp.org/get-started",
+      "note": ""
+     }
+    ]
+   },
+   {
+    "title": "Classes and object-oriented design",
+    "level": "intermediate",
+    "hours": 12,
+    "summary": "Constructors, inheritance, polymorphism and the rule of five.",
+    "outcome": "You can design a small class hierarchy and explain virtual functions.",
+    "query": "c++ classes and objects",
+    "papers": "object oriented programming c++",
+    "articles": "c++ classes",
+    "labs": [
+     {
+      "title": "Exercism C++ (class exercises)",
+      "url": "https://exercism.org/tracks/cpp",
+      "note": ""
+     },
+     {
+      "title": "Quick Bench",
+      "url": "https://quick-bench.com/",
+      "note": "Benchmark small snippets online."
+     }
+    ],
+    "docs": [
+     {
+      "title": "C++ Core Guidelines",
+      "url": "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines",
+      "note": ""
+     },
+     {
+      "title": "learncpp.com chapters 13 to 25",
+      "url": "https://www.learncpp.com/",
+      "note": ""
+     }
+    ]
+   },
+   {
+    "title": "Memory, pointers and RAII",
+    "level": "intermediate",
+    "hours": 12,
+    "summary": "Stack and heap, pointers, references, smart pointers and ownership.",
+    "outcome": "You can explain who owns each object and avoid leaks and dangling pointers.",
+    "query": "c++ pointers and memory management",
+    "papers": "c++ memory management smart pointers",
+    "articles": "c++ smart pointers",
+    "labs": [
+     {
+      "title": "AddressSanitizer guide",
+      "url": "https://github.com/google/sanitizers/wiki/AddressSanitizer",
+      "note": "Catch memory bugs while testing."
+     },
+     {
+      "title": "Valgrind",
+      "url": "https://valgrind.org/",
+      "note": "Find leaks and invalid reads."
+     }
+    ],
+    "docs": [
+     {
+      "title": "Smart pointers (cppreference)",
+      "url": "https://en.cppreference.com/w/cpp/memory",
+      "note": ""
+     },
+     {
+      "title": "Rule of zero (cppreference)",
+      "url": "https://en.cppreference.com/w/cpp/language/rule_of_three",
+      "note": ""
+     }
+    ]
+   },
+   {
+    "title": "Build systems and tooling",
+    "level": "intermediate",
+    "hours": 6,
+    "summary": "CMake, debuggers, sanitizers, formatting and unit tests.",
+    "outcome": "You can build a multi-file project with CMake and test it.",
+    "query": "cmake tutorial",
+    "papers": "c++ build systems cmake",
+    "articles": "cmake",
+    "labs": [
+     {
+      "title": "GDB tutorial",
+      "url": "https://sourceware.org/gdb/documentation/",
+      "note": "Learn to step through code."
+     },
+     {
+      "title": "GoogleTest",
+      "url": "https://google.github.io/googletest/",
+      "note": "Write unit tests for your code."
+     }
+    ],
+    "docs": [
+     {
+      "title": "CMake tutorial",
+      "url": "https://cmake.org/cmake/help/latest/guide/tutorial/index.html",
+      "note": ""
+     },
+     {
+      "title": "clang-tidy",
+      "url": "https://clang.llvm.org/extra/clang-tidy/",
+      "note": ""
+     }
+    ]
+   },
+   {
+    "title": "Templates and modern C++",
+    "level": "advanced",
+    "hours": 16,
+    "summary": "Templates, lambdas, move semantics, ranges, concepts and C++20/23.",
+    "outcome": "You can write generic code and use move semantics correctly.",
+    "query": "modern c++ advanced",
+    "papers": "c++ templates generic programming",
+    "articles": "c++ templates",
+    "labs": [
+     {
+      "title": "Compiler Explorer",
+      "url": "https://godbolt.org/",
+      "note": ""
+     },
+     {
+      "title": "C++ Insights",
+      "url": "https://cppinsights.io/",
+      "note": "See what the compiler does behind the scenes."
+     }
+    ],
+    "docs": [
+     {
+      "title": "C++ reference: templates",
+      "url": "https://en.cppreference.com/w/cpp/language/templates",
+      "note": ""
+     },
+     {
+      "title": "C++ Core Guidelines: templates",
+      "url": "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#t-templates-and-generic-programming",
+      "note": ""
+     }
+    ]
+   },
+   {
+    "title": "Concurrency and performance",
+    "level": "advanced",
+    "hours": 16,
+    "summary": "Threads, atomics, cache behaviour and profiling.",
+    "outcome": "You can write a correct multi-threaded program and find its bottleneck.",
+    "query": "c++ concurrency advanced",
+    "papers": "c++ concurrency performance",
+    "articles": "c++ multithreading",
+    "labs": [
+     {
+      "title": "Quick Bench",
+      "url": "https://quick-bench.com/",
+      "note": ""
+     },
+     {
+      "title": "ThreadSanitizer",
+      "url": "https://github.com/google/sanitizers/wiki/ThreadSanitizerCppManual",
+      "note": "Find data races."
+     }
+    ],
+    "docs": [
+     {
+      "title": "C++ Concurrency in Action (author's site)",
+      "url": "https://www.manning.com/books/c-plus-plus-concurrency-in-action-second-edition",
+      "note": ""
+     },
+     {
+      "title": "Memory model (cppreference)",
+      "url": "https://en.cppreference.com/w/cpp/language/memory_model",
+      "note": ""
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "slug": "machine-learning",
+  "title": "Machine learning",
+  "description": "Python, maths, classic machine learning, deep learning and modern language models.",
+  "level": "Beginner to advanced",
+  "capstone": {
+   "title": "An end-to-end project",
+   "description": "Pick a Kaggle dataset, build a baseline, improve it, deploy it as a small web app, and write a one-page report of what you learned."
+  },
+  "steps": [
+   {
+    "title": "Python for data",
+    "level": "beginner",
+    "hours": 15,
+    "summary": "Python, NumPy, pandas and plotting.",
+    "outcome": "You can load, clean and chart a dataset.",
+    "query": "python for data science for beginners",
+    "papers": "python data analysis",
+    "articles": "python data science",
+    "labs": [
+     {
+      "title": "Kaggle Learn: Python and Pandas",
+      "url": "https://www.kaggle.com/learn",
+      "note": "Short, free, hands-on courses."
+     },
+     {
+      "title": "Google Colab",
+      "url": "https://colab.research.google.com/",
+      "note": "Free notebooks in the browser."
+     }
+    ],
+    "docs": [
+     {
+      "title": "pandas getting started",
+      "url": "https://pandas.pydata.org/docs/getting_started/index.html",
+      "note": ""
+     },
+     {
+      "title": "NumPy quickstart",
+      "url": "https://numpy.org/doc/stable/user/quickstart.html",
+      "note": ""
+     }
+    ]
+   },
+   {
+    "title": "Maths you need",
+    "level": "beginner",
+    "hours": 20,
+    "summary": "Linear algebra, calculus and probability, only what ML uses.",
+    "outcome": "You can read the maths in a machine learning tutorial.",
+    "query": "mathematics for machine learning",
+    "papers": "mathematics machine learning",
+    "articles": "mathematics for machine learning",
+    "labs": [
+     {
+      "title": "Khan Academy: Linear algebra",
+      "url": "https://www.khanacademy.org/math/linear-algebra",
+      "note": "Free lessons with practice."
+     },
+     {
+      "title": "3Blue1Brown: Essence of linear algebra",
+      "url": "https://www.3blue1brown.com/topics/linear-algebra",
+      "note": "Visual intuition."
+     }
+    ],
+    "docs": [
+     {
+      "title": "Mathematics for Machine Learning (free book)",
+      "url": "https://mml-book.com/",
+      "note": ""
+     },
+     {
+      "title": "Seeing Theory",
+      "url": "https://seeing-theory.brown.edu/",
+      "note": "Visual probability and statistics."
+     }
+    ]
+   },
+   {
+    "title": "Classic machine learning",
+    "level": "intermediate",
+    "hours": 25,
+    "summary": "Regression, classification, trees, clustering and how to evaluate models.",
+    "outcome": "You can train, tune and honestly evaluate a model.",
+    "query": "machine learning full course",
+    "papers": "machine learning introduction",
+    "articles": "machine learning",
+    "labs": [
+     {
+      "title": "Kaggle Learn: Intro and Intermediate ML",
+      "url": "https://www.kaggle.com/learn",
+      "note": ""
+     },
+     {
+      "title": "Kaggle competitions",
+      "url": "https://www.kaggle.com/competitions",
+      "note": "Practise on real data with a leaderboard."
+     }
+    ],
+    "docs": [
+     {
+      "title": "Google Machine Learning Crash Course",
+      "url": "https://developers.google.com/machine-learning/crash-course",
+      "note": ""
+     },
+     {
+      "title": "scikit-learn user guide",
+      "url": "https://scikit-learn.org/stable/user_guide.html",
+      "note": ""
+     },
+     {
+      "title": "Stanford CS229 notes",
+      "url": "https://cs229.stanford.edu/",
+      "note": ""
+     }
+    ]
+   },
+   {
+    "title": "Deep learning",
+    "level": "intermediate",
+    "hours": 30,
+    "summary": "Neural networks, backpropagation, CNNs and training in PyTorch.",
+    "outcome": "You can build and train a neural network and explain how it learns.",
+    "query": "deep learning full course",
+    "papers": "deep learning neural networks",
+    "articles": "deep learning",
+    "labs": [
+     {
+      "title": "PyTorch tutorials",
+      "url": "https://pytorch.org/tutorials/",
+      "note": "Official runnable notebooks."
+     },
+     {
+      "title": "fast.ai Practical Deep Learning",
+      "url": "https://course.fast.ai/",
+      "note": "A free, code-first course."
+     }
+    ],
+    "docs": [
+     {
+      "title": "Dive into Deep Learning (free book)",
+      "url": "https://d2l.ai/",
+      "note": ""
+     },
+     {
+      "title": "Stanford CS231n notes",
+      "url": "https://cs231n.github.io/",
+      "note": ""
+     },
+     {
+      "title": "Neural Networks: Zero to Hero (Karpathy)",
+      "url": "https://karpathy.ai/zero-to-hero.html",
+      "note": ""
+     }
+    ]
+   },
+   {
+    "title": "Natural language processing and transformers",
+    "level": "advanced",
+    "hours": 25,
+    "summary": "Tokens, embeddings, attention and how large language models are built.",
+    "outcome": "You can explain the transformer and fine-tune a small model.",
+    "query": "transformers neural network explained",
+    "papers": "transformer attention",
+    "articles": "transformers language model",
+    "labs": [
+     {
+      "title": "Hugging Face course",
+      "url": "https://huggingface.co/learn",
+      "note": "Free hands-on NLP and LLM courses."
+     },
+     {
+      "title": "nanoGPT",
+      "url": "https://github.com/karpathy/nanoGPT",
+      "note": "Train a small GPT yourself."
+     }
+    ],
+    "docs": [
+     {
+      "title": "The Illustrated Transformer",
+      "url": "https://jalammar.github.io/illustrated-transformer/",
+      "note": ""
+     },
+     {
+      "title": "Stanford CS224N",
+      "url": "https://web.stanford.edu/class/cs224n/",
+      "note": ""
+     }
+    ]
+   },
+   {
+    "title": "Working with LLMs",
+    "level": "advanced",
+    "hours": 15,
+    "summary": "Prompting, retrieval-augmented generation, evaluation and agents.",
+    "outcome": "You can build a retrieval-based assistant and measure whether it works.",
+    "query": "retrieval augmented generation tutorial",
+    "papers": "retrieval augmented generation",
+    "articles": "large language model applications",
+    "labs": [
+     {
+      "title": "Hugging Face Agents course",
+      "url": "https://huggingface.co/learn",
+      "note": "Build and evaluate agents."
+     },
+     {
+      "title": "LangChain tutorials",
+      "url": "https://python.langchain.com/docs/tutorials/",
+      "note": ""
+     }
+    ],
+    "docs": [
+     {
+      "title": "Anthropic prompt engineering guide",
+      "url": "https://docs.claude.com/en/docs/build-with-claude/prompt-engineering/overview",
+      "note": ""
+     },
+     {
+      "title": "LlamaIndex docs",
+      "url": "https://docs.llamaindex.ai/",
+      "note": ""
+     }
+    ]
+   },
+   {
+    "title": "MLOps and shipping",
+    "level": "advanced",
+    "hours": 15,
+    "summary": "Track experiments, package, deploy and monitor a model.",
+    "outcome": "You can deploy a model behind an API and monitor it.",
+    "query": "mlops tutorial",
+    "papers": "machine learning operations deployment",
+    "articles": "mlops",
+    "labs": [
+     {
+      "title": "Made With ML",
+      "url": "https://madewithml.com/",
+      "note": "Free course on production ML."
+     },
+     {
+      "title": "Hugging Face Spaces",
+      "url": "https://huggingface.co/spaces",
+      "note": "Deploy a demo for free."
+     }
+    ],
+    "docs": [
+     {
+      "title": "Google MLOps guide",
+      "url": "https://cloud.google.com/architecture/mlops-continuous-delivery-and-automation-pipelines-in-machine-learning",
+      "note": ""
+     },
+     {
+      "title": "MLflow docs",
+      "url": "https://mlflow.org/docs/latest/index.html",
+      "note": ""
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "slug": "web-development",
+  "title": "Web development",
+  "description": "HTML, CSS and JavaScript to React, Next.js, databases and deployment.",
+  "level": "Beginner to advanced",
+  "capstone": {
+   "title": "A full-stack app",
+   "description": "Build and deploy a small app with sign-in, a database and a public URL. Put it on GitHub with a clear README."
+  },
+  "steps": [
+   {
+    "title": "HTML and CSS",
+    "level": "beginner",
+    "hours": 20,
+    "summary": "Structure pages and style them, including responsive layouts.",
+    "outcome": "You can build a responsive page from a design.",
+    "query": "html and css full course for beginners",
+    "papers": "web design html css",
+    "articles": "html css",
+    "labs": [
+     {
+      "title": "Flexbox Froggy",
+      "url": "https://flexboxfroggy.com/",
+      "note": "A game that teaches flexbox."
+     },
+     {
+      "title": "Frontend Mentor",
+      "url": "https://www.frontendmentor.io/",
+      "note": "Real design challenges to build."
+     }
+    ],
+    "docs": [
+     {
+      "title": "MDN Learn web development",
+      "url": "https://developer.mozilla.org/en-US/docs/Learn",
+      "note": ""
+     },
+     {
+      "title": "web.dev Learn",
+      "url": "https://web.dev/learn",
+      "note": ""
+     }
+    ]
+   },
+   {
+    "title": "JavaScript",
+    "level": "beginner",
+    "hours": 30,
+    "summary": "Variables, functions, the DOM, events and async code.",
+    "outcome": "You can build an interactive page with plain JavaScript.",
+    "query": "javascript full course for beginners",
+    "papers": "javascript programming language",
+    "articles": "javascript",
+    "labs": [
+     {
+      "title": "freeCodeCamp",
+      "url": "https://www.freecodecamp.org/learn",
+      "note": "Free certifications with projects."
+     },
+     {
+      "title": "Exercism JavaScript track",
+      "url": "https://exercism.org/tracks/javascript",
+      "note": ""
+     }
+    ],
+    "docs": [
+     {
+      "title": "javascript.info",
+      "url": "https://javascript.info/",
+      "note": ""
+     },
+     {
+      "title": "MDN JavaScript guide",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide",
+      "note": ""
+     }
+    ]
+   },
+   {
+    "title": "Git and the command line",
+    "level": "beginner",
+    "hours": 6,
+    "summary": "Version control, branches and working with GitHub.",
+    "outcome": "You can use Git daily and open a pull request.",
+    "query": "git and github for beginners",
+    "papers": "version control git",
+    "articles": "git",
+    "labs": [
+     {
+      "title": "Learn Git Branching",
+      "url": "https://learngitbranching.js.org/",
+      "note": "Visual, interactive Git practice."
+     },
+     {
+      "title": "GitHub Skills",
+      "url": "https://skills.github.com/",
+      "note": "Short guided courses inside GitHub."
+     }
+    ],
+    "docs": [
+     {
+      "title": "Pro Git (free book)",
+      "url": "https://git-scm.com/book/en/v2",
+      "note": ""
+     },
+     {
+      "title": "Oh Shit, Git!?!",
+      "url": "https://ohshitgit.com/",
+      "note": ""
+     }
+    ]
+   },
+   {
+    "title": "TypeScript and React",
+    "level": "intermediate",
+    "hours": 30,
+    "summary": "Types, components, state and building user interfaces.",
+    "outcome": "You can build a typed React app with state and forms.",
+    "query": "react full course",
+    "papers": "react javascript library user interfaces",
+    "articles": "react",
+    "labs": [
+     {
+      "title": "React docs: Learn",
+      "url": "https://react.dev/learn",
+      "note": "Official interactive tutorial."
+     },
+     {
+      "title": "TypeScript Exercises",
+      "url": "https://typescript-exercises.github.io/",
+      "note": ""
+     }
+    ],
+    "docs": [
+     {
+      "title": "TypeScript handbook",
+      "url": "https://www.typescriptlang.org/docs/handbook/intro.html",
+      "note": ""
+     },
+     {
+      "title": "Full Stack Open",
+      "url": "https://fullstackopen.com/en/",
+      "note": ""
+     }
+    ]
+   },
+   {
+    "title": "Next.js and the server",
+    "level": "intermediate",
+    "hours": 25,
+    "summary": "Routing, server rendering, APIs and Node.",
+    "outcome": "You can build pages and API routes and know where code runs.",
+    "query": "next.js full course",
+    "papers": "web application server rendering",
+    "articles": "next.js",
+    "labs": [
+     {
+      "title": "Next.js Learn",
+      "url": "https://nextjs.org/learn",
+      "note": "Build a dashboard step by step."
+     },
+     {
+      "title": "Node.js learn",
+      "url": "https://nodejs.org/en/learn",
+      "note": ""
+     }
+    ],
+    "docs": [
+     {
+      "title": "Next.js docs",
+      "url": "https://nextjs.org/docs",
+      "note": ""
+     },
+     {
+      "title": "Node.js docs",
+      "url": "https://nodejs.org/en/docs",
+      "note": ""
+     }
+    ]
+   },
+   {
+    "title": "Databases and authentication",
+    "level": "intermediate",
+    "hours": 20,
+    "summary": "SQL, schema design, sessions and safe sign-in.",
+    "outcome": "You can store data safely and protect routes.",
+    "query": "sql and databases for beginners",
+    "papers": "relational database design",
+    "articles": "sql databases",
+    "labs": [
+     {
+      "title": "SQLBolt",
+      "url": "https://sqlbolt.com/",
+      "note": "Interactive SQL lessons."
+     },
+     {
+      "title": "PostgreSQL Exercises",
+      "url": "https://pgexercises.com/",
+      "note": ""
+     }
+    ],
+    "docs": [
+     {
+      "title": "PostgreSQL tutorial",
+      "url": "https://www.postgresql.org/docs/current/tutorial.html",
+      "note": ""
+     },
+     {
+      "title": "OWASP Authentication Cheat Sheet",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html",
+      "note": ""
+     }
+    ]
+   },
+   {
+    "title": "Performance, testing and accessibility",
+    "level": "advanced",
+    "hours": 15,
+    "summary": "Core Web Vitals, tests and building for everyone.",
+    "outcome": "You can measure a slow page, fix it and test the fix.",
+    "query": "web performance advanced",
+    "papers": "web performance optimization",
+    "articles": "web performance",
+    "labs": [
+     {
+      "title": "Lighthouse",
+      "url": "https://developer.chrome.com/docs/lighthouse/overview",
+      "note": "Audit speed and accessibility."
+     },
+     {
+      "title": "Playwright",
+      "url": "https://playwright.dev/docs/intro",
+      "note": "End-to-end tests."
+     }
+    ],
+    "docs": [
+     {
+      "title": "web.dev Performance",
+      "url": "https://web.dev/learn/performance",
+      "note": ""
+     },
+     {
+      "title": "WCAG quick reference",
+      "url": "https://www.w3.org/WAI/WCAG22/quickref/",
+      "note": ""
+     }
+    ]
+   },
+   {
+    "title": "Deploy and operate",
+    "level": "advanced",
+    "hours": 10,
+    "summary": "Hosting, domains, CI and monitoring.",
+    "outcome": "You can deploy with a pipeline and know when it breaks.",
+    "query": "deploy web app tutorial",
+    "papers": "continuous deployment web applications",
+    "articles": "web deployment",
+    "labs": [
+     {
+      "title": "Vercel docs",
+      "url": "https://vercel.com/docs",
+      "note": "Deploy a Next.js app."
+     },
+     {
+      "title": "GitHub Actions",
+      "url": "https://docs.github.com/en/actions",
+      "note": "Automate tests and deploys."
+     }
+    ],
+    "docs": [
+     {
+      "title": "The Twelve-Factor App",
+      "url": "https://12factor.net/",
+      "note": ""
+     },
+     {
+      "title": "roadmap.sh frontend",
+      "url": "https://roadmap.sh/frontend",
+      "note": ""
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "slug": "docker-devops",
+  "title": "Docker and DevOps",
+  "description": "Containers, pipelines, Kubernetes, infrastructure as code and reliability.",
+  "level": "Beginner to advanced",
+  "capstone": {
+   "title": "Ship a service the DevOps way",
+   "description": "Containerise an app, build a CI pipeline, deploy it to Kubernetes with Terraform-made infrastructure, and add monitoring and an alert."
+  },
+  "steps": [
+   {
+    "title": "Linux and shell",
+    "level": "beginner",
+    "hours": 10,
+    "summary": "The terminal, processes and files you will use every day.",
+    "outcome": "You can inspect processes, logs and permissions.",
+    "query": "linux command line for beginners",
+    "papers": "linux operating system",
+    "articles": "linux command line",
+    "labs": [
+     {
+      "title": "OverTheWire Bandit",
+      "url": "https://overthewire.org/wargames/bandit/",
+      "note": ""
+     },
+     {
+      "title": "Linux Journey",
+      "url": "https://linuxjourney.com/",
+      "note": ""
+     }
+    ],
+    "docs": [
+     {
+      "title": "The Linux Command Line (free book)",
+      "url": "https://linuxcommand.org/tlcl.php",
+      "note": ""
+     },
+     {
+      "title": "roadmap.sh DevOps",
+      "url": "https://roadmap.sh/devops",
+      "note": ""
+     }
+    ]
+   },
+   {
+    "title": "Docker basics",
+    "level": "beginner",
+    "hours": 10,
+    "summary": "Images, containers, volumes, ports and Dockerfiles.",
+    "outcome": "You can containerise an app and run it anywhere.",
+    "query": "docker full course for beginners",
+    "papers": "docker containers",
+    "articles": "docker",
+    "labs": [
+     {
+      "title": "Play with Docker",
+      "url": "https://labs.play-with-docker.com/",
+      "note": "A free Docker playground in the browser."
+     },
+     {
+      "title": "Docker Curriculum",
+      "url": "https://docker-curriculum.com/",
+      "note": ""
+     }
+    ],
+    "docs": [
+     {
+      "title": "Docker Get Started",
+      "url": "https://docs.docker.com/get-started/",
+      "note": ""
+     },
+     {
+      "title": "Dockerfile best practices",
+      "url": "https://docs.docker.com/build/building/best-practices/",
+      "note": ""
+     }
+    ]
+   },
+   {
+    "title": "Docker Compose and networking",
+    "level": "intermediate",
+    "hours": 8,
+    "summary": "Multi-container apps, networks, environment and debugging.",
+    "outcome": "You can run an app with a database using one command and debug a container that exits.",
+    "query": "docker compose tutorial",
+    "papers": "docker container networking",
+    "articles": "docker compose",
+    "labs": [
+     {
+      "title": "Docker Compose samples",
+      "url": "https://github.com/docker/awesome-compose",
+      "note": "Working examples for many stacks."
+     },
+     {
+      "title": "KillerCoda",
+      "url": "https://killercoda.com/",
+      "note": "Interactive scenario labs."
+     }
+    ],
+    "docs": [
+     {
+      "title": "Compose docs",
+      "url": "https://docs.docker.com/compose/",
+      "note": ""
+     },
+     {
+      "title": "Docker networking overview",
+      "url": "https://docs.docker.com/network/",
+      "note": ""
+     }
+    ]
+   },
+   {
+    "title": "CI/CD pipelines",
+    "level": "intermediate",
+    "hours": 10,
+    "summary": "Automatic tests, builds and deployments with GitHub Actions.",
+    "outcome": "You can ship a change to production by merging a pull request.",
+    "query": "github actions tutorial",
+    "papers": "continuous integration continuous delivery",
+    "articles": "ci cd pipeline",
+    "labs": [
+     {
+      "title": "GitHub Skills: Actions",
+      "url": "https://skills.github.com/",
+      "note": ""
+     },
+     {
+      "title": "GitHub Actions starter workflows",
+      "url": "https://github.com/actions/starter-workflows",
+      "note": ""
+     }
+    ],
+    "docs": [
+     {
+      "title": "GitHub Actions docs",
+      "url": "https://docs.github.com/en/actions",
+      "note": ""
+     },
+     {
+      "title": "Continuous Delivery overview",
+      "url": "https://continuousdelivery.com/",
+      "note": ""
+     }
+    ]
+   },
+   {
+    "title": "Kubernetes",
+    "level": "intermediate",
+    "hours": 25,
+    "summary": "Pods, deployments, services, config and scaling.",
+    "outcome": "You can deploy and scale an app on a cluster.",
+    "query": "kubernetes full course",
+    "papers": "kubernetes container orchestration",
+    "articles": "kubernetes",
+    "labs": [
+     {
+      "title": "KillerCoda Kubernetes",
+      "url": "https://killercoda.com/",
+      "note": "Free cluster scenarios in the browser."
+     },
+     {
+      "title": "Kubernetes the Hard Way",
+      "url": "https://github.com/kelseyhightower/kubernetes-the-hard-way",
+      "note": ""
+     }
+    ],
+    "docs": [
+     {
+      "title": "Kubernetes tutorials",
+      "url": "https://kubernetes.io/docs/tutorials/",
+      "note": ""
+     },
+     {
+      "title": "Kubernetes concepts",
+      "url": "https://kubernetes.io/docs/concepts/",
+      "note": ""
+     }
+    ]
+   },
+   {
+    "title": "Infrastructure as code",
+    "level": "advanced",
+    "hours": 15,
+    "summary": "Describe servers and networks in code with Terraform.",
+    "outcome": "You can create and destroy cloud infrastructure from files.",
+    "query": "terraform tutorial",
+    "papers": "infrastructure as code",
+    "articles": "terraform",
+    "labs": [
+     {
+      "title": "HashiCorp Terraform tutorials",
+      "url": "https://developer.hashicorp.com/terraform/tutorials",
+      "note": "Official guided labs."
+     },
+     {
+      "title": "Terraform Registry",
+      "url": "https://registry.terraform.io/",
+      "note": ""
+     }
+    ],
+    "docs": [
+     {
+      "title": "Terraform docs",
+      "url": "https://developer.hashicorp.com/terraform/docs",
+      "note": ""
+     },
+     {
+      "title": "Infrastructure as Code (overview)",
+      "url": "https://martinfowler.com/bliki/InfrastructureAsCode.html",
+      "note": ""
+     }
+    ]
+   },
+   {
+    "title": "Monitoring and reliability",
+    "level": "advanced",
+    "hours": 15,
+    "summary": "Metrics, logs, alerts, SLOs and incident response.",
+    "outcome": "You can build a dashboard and an alert that matter.",
+    "query": "site reliability engineering",
+    "papers": "site reliability engineering",
+    "articles": "monitoring observability",
+    "labs": [
+     {
+      "title": "Prometheus getting started",
+      "url": "https://prometheus.io/docs/prometheus/latest/getting_started/",
+      "note": ""
+     },
+     {
+      "title": "Grafana tutorials",
+      "url": "https://grafana.com/tutorials/",
+      "note": ""
+     }
+    ],
+    "docs": [
+     {
+      "title": "Google SRE book (free)",
+      "url": "https://sre.google/sre-book/table-of-contents/",
+      "note": ""
+     },
+     {
+      "title": "Google SRE workbook",
+      "url": "https://sre.google/workbook/table-of-contents/",
+      "note": ""
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "slug": "rust",
+  "title": "Rust",
+  "description": "Systems programming with safety: ownership, traits, async and unsafe.",
+  "level": "Beginner to advanced",
+  "capstone": {
+   "title": "A command-line tool and a small server",
+   "description": "Rewrite a tool you use in Rust, publish it on crates.io, then add an async web endpoint with Tokio."
+  },
+  "steps": [
+   {
+    "title": "Install and first programs",
+    "level": "beginner",
+    "hours": 6,
+    "summary": "Cargo, variables, functions and control flow.",
+    "outcome": "You can create, build and run a Cargo project.",
+    "query": "rust full course for beginners",
+    "papers": "rust programming language",
+    "articles": "rust beginner",
+    "labs": [
+     {
+      "title": "Rustlings",
+      "url": "https://github.com/rust-lang/rustlings",
+      "note": "Small exercises that teach Rust by fixing code."
+     },
+     {
+      "title": "Rust Playground",
+      "url": "https://play.rust-lang.org/",
+      "note": ""
+     }
+    ],
+    "docs": [
+     {
+      "title": "The Rust Book",
+      "url": "https://doc.rust-lang.org/book/",
+      "note": ""
+     },
+     {
+      "title": "Rust by Example",
+      "url": "https://doc.rust-lang.org/rust-by-example/",
+      "note": ""
+     }
+    ]
+   },
+   {
+    "title": "Ownership and borrowing",
+    "level": "beginner",
+    "hours": 10,
+    "summary": "The idea that makes Rust safe: who owns data and who may borrow it.",
+    "outcome": "You can read and fix borrow checker errors.",
+    "query": "rust ownership explained",
+    "papers": "rust ownership borrowing",
+    "articles": "rust ownership",
+    "labs": [
+     {
+      "title": "Rustlings: move semantics",
+      "url": "https://github.com/rust-lang/rustlings",
+      "note": ""
+     },
+     {
+      "title": "Exercism Rust track",
+      "url": "https://exercism.org/tracks/rust",
+      "note": ""
+     }
+    ],
+    "docs": [
+     {
+      "title": "The Rust Book: ownership",
+      "url": "https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html",
+      "note": ""
+     },
+     {
+      "title": "Comprehensive Rust (Google)",
+      "url": "https://google.github.io/comprehensive-rust/",
+      "note": ""
+     }
+    ]
+   },
+   {
+    "title": "Structs, enums, traits and errors",
+    "level": "intermediate",
+    "hours": 12,
+    "summary": "Model data, share behaviour and handle errors well.",
+    "outcome": "You can design types and propagate errors with Result.",
+    "query": "rust traits and generics",
+    "papers": "rust traits generics",
+    "articles": "rust traits",
+    "labs": [
+     {
+      "title": "Exercism Rust track",
+      "url": "https://exercism.org/tracks/rust",
+      "note": ""
+     },
+     {
+      "title": "Advent of Code in Rust",
+      "url": "https://adventofcode.com/",
+      "note": ""
+     }
+    ],
+    "docs": [
+     {
+      "title": "The Rust Book: traits",
+      "url": "https://doc.rust-lang.org/book/ch10-02-traits.html",
+      "note": ""
+     },
+     {
+      "title": "Rust API Guidelines",
+      "url": "https://rust-lang.github.io/api-guidelines/",
+      "note": ""
+     }
+    ]
+   },
+   {
+    "title": "Collections, iterators and closures",
+    "level": "intermediate",
+    "hours": 10,
+    "summary": "Idiomatic data processing without loops.",
+    "outcome": "You can write iterator chains instead of index loops.",
+    "query": "rust iterators and closures",
+    "papers": "rust iterators",
+    "articles": "rust iterators",
+    "labs": [
+     {
+      "title": "Rustlings: iterators",
+      "url": "https://github.com/rust-lang/rustlings",
+      "note": ""
+     },
+     {
+      "title": "Rust Playground",
+      "url": "https://play.rust-lang.org/",
+      "note": ""
+     }
+    ],
+    "docs": [
+     {
+      "title": "The Rust Book: iterators",
+      "url": "https://doc.rust-lang.org/book/ch13-02-iterators.html",
+      "note": ""
+     },
+     {
+      "title": "std::iter docs",
+      "url": "https://doc.rust-lang.org/std/iter/",
+      "note": ""
+     }
+    ]
+   },
+   {
+    "title": "Async Rust and the ecosystem",
+    "level": "advanced",
+    "hours": 15,
+    "summary": "Futures, Tokio, web servers and common crates.",
+    "outcome": "You can build an async service that handles many connections.",
+    "query": "rust async tokio",
+    "papers": "rust asynchronous programming",
+    "articles": "rust async",
+    "labs": [
+     {
+      "title": "Tokio tutorial",
+      "url": "https://tokio.rs/tokio/tutorial",
+      "note": "Build a mini-redis step by step."
+     },
+     {
+      "title": "Axum examples",
+      "url": "https://github.com/tokio-rs/axum/tree/main/examples",
+      "note": ""
+     }
+    ],
+    "docs": [
+     {
+      "title": "Asynchronous Programming in Rust",
+      "url": "https://rust-lang.github.io/async-book/",
+      "note": ""
+     },
+     {
+      "title": "Rust Cookbook",
+      "url": "https://rust-lang-nursery.github.io/rust-cookbook/",
+      "note": ""
+     }
+    ]
+   },
+   {
+    "title": "Unsafe Rust and internals",
+    "level": "advanced",
+    "hours": 15,
+    "summary": "What unsafe really permits, and how the compiler works.",
+    "outcome": "You can read and write small amounts of unsafe code correctly.",
+    "query": "rust unsafe advanced",
+    "papers": "rust memory safety unsafe",
+    "articles": "rust unsafe",
+    "labs": [
+     {
+      "title": "Learn Rust With Entirely Too Many Linked Lists",
+      "url": "https://rust-unofficial.github.io/too-many-lists/",
+      "note": ""
+     },
+     {
+      "title": "Miri",
+      "url": "https://github.com/rust-lang/miri",
+      "note": "Detect undefined behaviour in tests."
+     }
+    ],
+    "docs": [
+     {
+      "title": "The Rustonomicon",
+      "url": "https://doc.rust-lang.org/nomicon/",
+      "note": ""
+     },
+     {
+      "title": "RustBelt (paper)",
+      "url": "https://plv.mpi-sws.org/rustbelt/popl18/paper.pdf",
+      "note": ""
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "slug": "algorithms",
+  "title": "Data structures and algorithms",
+  "description": "Think in complexity, master the core structures, and prepare for interviews and contests.",
+  "level": "Beginner to advanced",
+  "capstone": {
+   "title": "Solve 150 problems with notes",
+   "description": "Work through the NeetCode 150, write one paragraph on the pattern behind each solution, and do two timed mock interviews."
+  },
+  "steps": [
+   {
+    "title": "Complexity and arrays",
+    "level": "beginner",
+    "hours": 10,
+    "summary": "Big-O, arrays, strings, hashing and two pointers.",
+    "outcome": "You can estimate how fast a solution is and solve easy array problems.",
+    "query": "data structures and algorithms for beginners",
+    "papers": "algorithm analysis big o notation",
+    "articles": "big o notation",
+    "labs": [
+     {
+      "title": "LeetCode (Easy)",
+      "url": "https://leetcode.com/problemset/",
+      "note": "Start with easy problems."
+     },
+     {
+      "title": "VisuAlgo",
+      "url": "https://visualgo.net/",
+      "note": "Animated data structures and algorithms."
+     }
+    ],
+    "docs": [
+     {
+      "title": "Big-O cheat sheet",
+      "url": "https://www.bigocheatsheet.com/",
+      "note": ""
+     },
+     {
+      "title": "Python Tutor",
+      "url": "https://pythontutor.com/",
+      "note": "See your code run step by step."
+     }
+    ]
+   },
+   {
+    "title": "Linked lists, stacks and queues",
+    "level": "beginner",
+    "hours": 10,
+    "summary": "Pointer structures and the stack and queue patterns.",
+    "outcome": "You can implement and use these structures from scratch.",
+    "query": "linked list stack queue tutorial",
+    "papers": "data structures linked list stack queue",
+    "articles": "linked list",
+    "labs": [
+     {
+      "title": "NeetCode roadmap",
+      "url": "https://neetcode.io/roadmap",
+      "note": "A guided problem order."
+     },
+     {
+      "title": "Algorithm Visualizer",
+      "url": "https://algorithm-visualizer.org/",
+      "note": ""
+     }
+    ],
+    "docs": [
+     {
+      "title": "Open Data Structures (free book)",
+      "url": "https://opendatastructures.org/",
+      "note": ""
+     },
+     {
+      "title": "MIT 6.006 course",
+      "url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/",
+      "note": ""
+     }
+    ]
+   },
+   {
+    "title": "Trees and graphs",
+    "level": "intermediate",
+    "hours": 20,
+    "summary": "Binary trees, heaps, BFS, DFS and shortest paths.",
+    "outcome": "You can traverse any tree or graph and pick the right algorithm.",
+    "query": "graph algorithms full course",
+    "papers": "graph algorithms",
+    "articles": "graph algorithms",
+    "labs": [
+     {
+      "title": "LeetCode (trees and graphs)",
+      "url": "https://leetcode.com/tag/graph/",
+      "note": ""
+     },
+     {
+      "title": "USACO Guide",
+      "url": "https://usaco.guide/",
+      "note": "Contest-quality lessons with problems."
+     }
+    ],
+    "docs": [
+     {
+      "title": "CP-Algorithms",
+      "url": "https://cp-algorithms.com/",
+      "note": ""
+     },
+     {
+      "title": "Algorithms by Jeff Erickson (free)",
+      "url": "https://jeffe.cs.illinois.edu/teaching/algorithms/",
+      "note": ""
+     }
+    ]
+   },
+   {
+    "title": "Sorting, searching and recursion",
+    "level": "intermediate",
+    "hours": 12,
+    "summary": "Merge sort, quick sort, binary search and backtracking.",
+    "outcome": "You can write and analyse the classic sorts and binary search variants.",
+    "query": "sorting algorithms explained",
+    "papers": "sorting algorithms",
+    "articles": "sorting algorithms",
+    "labs": [
+     {
+      "title": "VisuAlgo sorting",
+      "url": "https://visualgo.net/en/sorting",
+      "note": ""
+     },
+     {
+      "title": "HackerRank algorithms",
+      "url": "https://www.hackerrank.com/domains/algorithms",
+      "note": ""
+     }
+    ],
+    "docs": [
+     {
+      "title": "MIT 6.006 notes",
+      "url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/",
+      "note": ""
+     },
+     {
+      "title": "Princeton Algorithms",
+      "url": "https://algs4.cs.princeton.edu/home/",
+      "note": ""
+     }
+    ]
+   },
+   {
+    "title": "Dynamic programming and greedy",
+    "level": "advanced",
+    "hours": 25,
+    "summary": "Break problems into subproblems and prove greedy choices.",
+    "outcome": "You can recognise a DP problem and build its table.",
+    "query": "dynamic programming advanced",
+    "papers": "dynamic programming",
+    "articles": "dynamic programming",
+    "labs": [
+     {
+      "title": "AtCoder Educational DP Contest",
+      "url": "https://atcoder.jp/contests/dp",
+      "note": "26 classic DP problems."
+     },
+     {
+      "title": "LeetCode DP",
+      "url": "https://leetcode.com/tag/dynamic-programming/",
+      "note": ""
+     }
+    ],
+    "docs": [
+     {
+      "title": "CP-Algorithms: DP",
+      "url": "https://cp-algorithms.com/dynamic_programming/intro-to-dp.html",
+      "note": ""
+     },
+     {
+      "title": "MIT 6.006 DP lectures",
+      "url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/",
+      "note": ""
+     }
+    ]
+   },
+   {
+    "title": "Contest and interview practice",
+    "level": "advanced",
+    "hours": 40,
+    "summary": "Timed practice, patterns and explaining your thinking out loud.",
+    "outcome": "You can solve medium problems in 30 minutes and explain them.",
+    "query": "coding interview preparation",
+    "papers": "competitive programming",
+    "articles": "coding interview",
+    "labs": [
+     {
+      "title": "Codeforces",
+      "url": "https://codeforces.com/",
+      "note": ""
+     },
+     {
+      "title": "Advent of Code",
+      "url": "https://adventofcode.com/",
+      "note": ""
+     }
+    ],
+    "docs": [
+     {
+      "title": "NeetCode 150",
+      "url": "https://neetcode.io/practice",
+      "note": ""
+     },
+     {
+      "title": "Tech Interview Handbook",
+      "url": "https://www.techinterviewhandbook.org/",
+      "note": ""
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "slug": "python",
+  "title": "Python",
+  "description": "From your first script to testing, packaging and building real applications.",
+  "level": "Beginner to advanced",
+  "capstone": {
+   "title": "A tested, packaged command-line app",
+   "description": "Build a tool that calls a public API, add tests and type hints, and publish it as a package on GitHub."
+  },
+  "steps": [
+   {
+    "title": "First steps",
+    "level": "beginner",
+    "hours": 10,
+    "summary": "Install Python, variables, types, loops and functions.",
+    "outcome": "You can write short scripts that solve everyday tasks.",
+    "query": "python full course for beginners",
+    "papers": "python programming language",
+    "articles": "python beginner",
+    "labs": [
+     {
+      "title": "Exercism Python track",
+      "url": "https://exercism.org/tracks/python",
+      "note": "Practice with mentor feedback."
+     },
+     {
+      "title": "Python Tutor",
+      "url": "https://pythontutor.com/",
+      "note": "Visualise how code runs."
+     }
+    ],
+    "docs": [
+     {
+      "title": "The Python Tutorial (official)",
+      "url": "https://docs.python.org/3/tutorial/",
+      "note": ""
+     },
+     {
+      "title": "Automate the Boring Stuff (free)",
+      "url": "https://automatetheboringstuff.com/",
+      "note": ""
+     }
+    ]
+   },
+   {
+    "title": "Data structures and files",
+    "level": "beginner",
+    "hours": 10,
+    "summary": "Lists, dictionaries, sets, files, JSON and errors.",
+    "outcome": "You can read and write files and handle bad input.",
+    "query": "python data structures tutorial",
+    "papers": "python data structures",
+    "articles": "python data structures",
+    "labs": [
+     {
+      "title": "Advent of Code",
+      "url": "https://adventofcode.com/",
+      "note": ""
+     },
+     {
+      "title": "CheckiO",
+      "url": "https://checkio.org/",
+      "note": "Puzzle-based Python practice."
+     }
+    ],
+    "docs": [
+     {
+      "title": "Python docs: data structures",
+      "url": "https://docs.python.org/3/tutorial/datastructures.html",
+      "note": ""
+     },
+     {
+      "title": "Real Python (free articles)",
+      "url": "https://realpython.com/",
+      "note": ""
+     }
+    ]
+   },
+   {
+    "title": "Object-oriented Python",
+    "level": "intermediate",
+    "hours": 12,
+    "summary": "Classes, modules, packages and virtual environments.",
+    "outcome": "You can organise a project into modules and classes.",
+    "query": "python object oriented programming",
+    "papers": "python object oriented",
+    "articles": "python classes",
+    "labs": [
+     {
+      "title": "Exercism Python (classes)",
+      "url": "https://exercism.org/tracks/python",
+      "note": ""
+     },
+     {
+      "title": "Python Morsels",
+      "url": "https://www.pythonmorsels.com/",
+      "note": ""
+     }
+    ],
+    "docs": [
+     {
+      "title": "Python docs: classes",
+      "url": "https://docs.python.org/3/tutorial/classes.html",
+      "note": ""
+     },
+     {
+      "title": "Python Packaging guide",
+      "url": "https://packaging.python.org/en/latest/tutorials/packaging-projects/",
+      "note": ""
+     }
+    ]
+   },
+   {
+    "title": "Testing and tools",
+    "level": "intermediate",
+    "hours": 8,
+    "summary": "pytest, type hints, linting and debugging.",
+    "outcome": "You can test your code and catch mistakes before running.",
+    "query": "pytest tutorial",
+    "papers": "python software testing",
+    "articles": "python testing",
+    "labs": [
+     {
+      "title": "pytest docs",
+      "url": "https://docs.pytest.org/en/stable/getting-started.html",
+      "note": ""
+     },
+     {
+      "title": "mypy playground",
+      "url": "https://mypy-play.net/",
+      "note": ""
+     }
+    ],
+    "docs": [
+     {
+      "title": "Python typing docs",
+      "url": "https://docs.python.org/3/library/typing.html",
+      "note": ""
+     },
+     {
+      "title": "Ruff",
+      "url": "https://docs.astral.sh/ruff/",
+      "note": ""
+     }
+    ]
+   },
+   {
+    "title": "Web APIs and data",
+    "level": "intermediate",
+    "hours": 15,
+    "summary": "HTTP, FastAPI, requests and databases.",
+    "outcome": "You can build and call a web API.",
+    "query": "fastapi tutorial",
+    "papers": "python web api",
+    "articles": "fastapi",
+    "labs": [
+     {
+      "title": "FastAPI tutorial",
+      "url": "https://fastapi.tiangolo.com/tutorial/",
+      "note": "Build an API step by step."
+     },
+     {
+      "title": "SQLBolt",
+      "url": "https://sqlbolt.com/",
+      "note": ""
+     }
+    ],
+    "docs": [
+     {
+      "title": "HTTP on MDN",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP",
+      "note": ""
+     },
+     {
+      "title": "SQLAlchemy tutorial",
+      "url": "https://docs.sqlalchemy.org/en/20/tutorial/",
+      "note": ""
+     }
+    ]
+   },
+   {
+    "title": "Concurrency and performance",
+    "level": "advanced",
+    "hours": 15,
+    "summary": "asyncio, threads, processes and profiling.",
+    "outcome": "You can speed up slow code and pick the right concurrency model.",
+    "query": "python asyncio advanced",
+    "papers": "python concurrency performance",
+    "articles": "python asyncio",
+    "labs": [
+     {
+      "title": "Real Python asyncio",
+      "url": "https://realpython.com/async-io-python/",
+      "note": ""
+     },
+     {
+      "title": "py-spy",
+      "url": "https://github.com/benfred/py-spy",
+      "note": "A profiler for running programs."
+     }
+    ],
+    "docs": [
+     {
+      "title": "asyncio docs",
+      "url": "https://docs.python.org/3/library/asyncio.html",
+      "note": ""
+     },
+     {
+      "title": "High Performance Python (overview)",
+      "url": "https://www.oreilly.com/library/view/high-performance-python/9781492055013/",
+      "note": ""
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "slug": "sql-databases",
+  "title": "SQL and databases",
+  "description": "Query data, design schemas and understand how databases work inside.",
+  "level": "Beginner to advanced",
+  "capstone": {
+   "title": "Design and query a real database",
+   "description": "Model a bookstore or school, load sample data, write ten reporting queries, and add indexes you can justify with EXPLAIN."
+  },
+  "steps": [
+   {
+    "title": "Querying with SQL",
+    "level": "beginner",
+    "hours": 8,
+    "summary": "SELECT, WHERE, ORDER BY, GROUP BY and aggregates.",
+    "outcome": "You can answer questions from a table with a query.",
+    "query": "sql full course for beginners",
+    "papers": "sql query language",
+    "articles": "sql",
+    "labs": [
+     {
+      "title": "SQLBolt",
+      "url": "https://sqlbolt.com/",
+      "note": "Interactive lessons."
+     },
+     {
+      "title": "SQLZoo",
+      "url": "https://sqlzoo.net/",
+      "note": "Practice with real datasets."
+     }
+    ],
+    "docs": [
+     {
+      "title": "PostgreSQL tutorial",
+      "url": "https://www.postgresql.org/docs/current/tutorial.html",
+      "note": ""
+     },
+     {
+      "title": "Mode SQL tutorial",
+      "url": "https://mode.com/sql-tutorial/",
+      "note": ""
+     }
+    ]
+   },
+   {
+    "title": "Joins and subqueries",
+    "level": "beginner",
+    "hours": 8,
+    "summary": "Combine tables and nest queries.",
+    "outcome": "You can join three tables and explain the result.",
+    "query": "sql joins explained",
+    "papers": "relational database joins",
+    "articles": "sql joins",
+    "labs": [
+     {
+      "title": "PostgreSQL Exercises",
+      "url": "https://pgexercises.com/",
+      "note": ""
+     },
+     {
+      "title": "LeetCode Database",
+      "url": "https://leetcode.com/problemset/database/",
+      "note": ""
+     }
+    ],
+    "docs": [
+     {
+      "title": "A Visual Explanation of SQL Joins",
+      "url": "https://blog.codinghorror.com/a-visual-explanation-of-sql-joins/",
+      "note": ""
+     },
+     {
+      "title": "Use The Index, Luke",
+      "url": "https://use-the-index-luke.com/",
+      "note": ""
+     }
+    ]
+   },
+   {
+    "title": "Schema design",
+    "level": "intermediate",
+    "hours": 10,
+    "summary": "Keys, normalisation and relationships.",
+    "outcome": "You can design tables that avoid duplicate data.",
+    "query": "database design tutorial",
+    "papers": "relational database normalization",
+    "articles": "database design",
+    "labs": [
+     {
+      "title": "dbdiagram.io",
+      "url": "https://dbdiagram.io/",
+      "note": "Draw schemas with code."
+     },
+     {
+      "title": "SQL Murder Mystery",
+      "url": "https://mystery.knightlab.com/",
+      "note": ""
+     }
+    ],
+    "docs": [
+     {
+      "title": "Database normalization (Wikipedia)",
+      "url": "https://en.wikipedia.org/wiki/Database_normalization",
+      "note": ""
+     },
+     {
+      "title": "Relational model (Wikipedia)",
+      "url": "https://en.wikipedia.org/wiki/Relational_model",
+      "note": ""
+     }
+    ]
+   },
+   {
+    "title": "Indexes and performance",
+    "level": "intermediate",
+    "hours": 10,
+    "summary": "How indexes work and how to read a query plan.",
+    "outcome": "You can make a slow query fast and prove it.",
+    "query": "sql indexes and query optimization",
+    "papers": "database indexing query optimization",
+    "articles": "database indexes",
+    "labs": [
+     {
+      "title": "Use The Index, Luke (exercises)",
+      "url": "https://use-the-index-luke.com/",
+      "note": ""
+     },
+     {
+      "title": "PostgreSQL EXPLAIN",
+      "url": "https://www.postgresql.org/docs/current/using-explain.html",
+      "note": ""
+     }
+    ],
+    "docs": [
+     {
+      "title": "Use The Index, Luke",
+      "url": "https://use-the-index-luke.com/",
+      "note": ""
+     },
+     {
+      "title": "Explain visualiser",
+      "url": "https://explain.dalibo.com/",
+      "note": ""
+     }
+    ]
+   },
+   {
+    "title": "Transactions and internals",
+    "level": "advanced",
+    "hours": 15,
+    "summary": "ACID, isolation levels, locking and storage engines.",
+    "outcome": "You can explain what happens when two transactions collide.",
+    "query": "database internals advanced",
+    "papers": "database transactions concurrency control",
+    "articles": "database transactions",
+    "labs": [
+     {
+      "title": "CMU Database Systems course",
+      "url": "https://15445.courses.cs.cmu.edu/",
+      "note": "Free lectures and projects."
+     },
+     {
+      "title": "BusTub",
+      "url": "https://github.com/cmu-db/bustub",
+      "note": "Build parts of a database."
+     }
+    ],
+    "docs": [
+     {
+      "title": "PostgreSQL concurrency control",
+      "url": "https://www.postgresql.org/docs/current/mvcc.html",
+      "note": ""
+     },
+     {
+      "title": "Architecture of a Database System (paper)",
+      "url": "https://dsf.berkeley.edu/papers/fntdb07-architecture.pdf",
+      "note": ""
+     }
+    ]
+   }
+  ]
+ }
+]

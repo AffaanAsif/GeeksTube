@@ -1,0 +1,239 @@
+import asyncio
+import json
+import random
+import time
+
+import httpx
+import pytest
+
+from app import catalog, ingest, pipeline, platforms
+from app.config import Settings, get_settings
+from app.models import VideoResult
+from app.sources import archive, peertube, yt_channels, youtube
+
+REAL_CLIENT = httpx.AsyncClient
+
+
+@pytest.fixture(autouse=True)
+def fresh_db(tmp_path, monkeypatch):
+    monkeypatch.setenv("DB_PATH", str(tmp_path / "t.db"))
+    monkeypatch.setenv("DEMO_MODE", "")
+    catalog._ready.clear()
+    get_settings.cache_clear() if hasattr(get_settings, "cache_clear") else None
+    yield
+    catalog._ready.clear()
+
+
+def vid(i, title, channel="Chan", duration=3600, **kw):
+    return {"video_id": f"v{i:010d}"[:11].ljust(11, "x"), "title": title, "channel": channel,
+            "duration": duration, "thumbnail": "", "published": None, **kw}
+
+
+def test_platform_ids_and_urls():
+    assert platforms.kind("dQw4w9WgXcQ") == "youtube"
+    p = platforms.pt_id("Framatube.org", "0f1e2d3c-aaaa")
+    assert p == "pt:framatube.org/0f1e2d3c-aaaa" and platforms.kind(p) == "peertube"
+    assert platforms.embed_url(p) == "https://framatube.org/videos/embed/0f1e2d3c-aaaa?start=0s"
+    assert platforms.page_url(p) == "https://framatube.org/w/0f1e2d3c-aaaa"
+    assert platforms.embed_url("ia:MIT6.006S20") == "https://archive.org/embed/MIT6.006S20"
+    # hostile ids never produce a URL
+    assert platforms.pt_id("evil.com/x?y", "abc12345") is None
+    assert platforms.pt_id("a.org", "../../etc") is None
+    assert platforms.embed_url("pt:bad host/uuid") is None
+    assert platforms.ia_id("../x") is None
+
+
+def test_videoresult_fills_platform_fields():
+    r = VideoResult(video_id="ia:abc_1", title="t", channel="c", duration=1, thumbnail="",
+                    segment={"start": 0, "end": 0})
+    assert r.platform == "archive" and r.embed_url.startswith("https://archive.org/embed/")
+
+
+def test_upsert_dedupes_and_search_is_strict():
+    rows = [vid(1, "C++ Full Course for Beginners", "freeCodeCamp"),
+            vid(2, "Advanced C++ templates", "Cherno"),
+            vid(3, "C Programming tutorial", "x"),
+            vid(4, "Why I hate my cat", "vlog"),
+            vid(5, "C++ Intermediate: classes and inheritance", "y", duration=3000)]
+    assert catalog.upsert(rows) == 5
+    assert catalog.upsert(rows) == 0  # same ids again: nothing new, no duplicates
+    assert catalog.count() == 5
+    got = catalog.search("c++")
+    titles = [g["title"] for g in got]
+    assert "C Programming tutorial" not in titles and "Why I hate my cat" not in titles
+    assert [g["level"] for g in got] == ["beginner", "intermediate", "advanced"]  # learning order
+    assert got[0]["course"] is True
+
+
+def test_search_handles_synonyms_and_symbols():
+    catalog.upsert([vid(1, "JS crash course", "a", 5000), vid(2, "C# basics for beginners", "b", 4000)])
+    assert [g["title"] for g in catalog.search("javascript")] == ["JS crash course"]
+    assert [g["title"] for g in catalog.search("c#")] == ["C# basics for beginners"]
+
+
+def test_prune_stale_removes_old_rows_and_index():
+    catalog.upsert([vid(1, "Rust full course", "a", 5000)])
+    with catalog.conn() as c:
+        c.execute("UPDATE videos SET checked_at=?", (time.time() - 40 * 86400,))
+    assert catalog.prune_stale(30) == 1
+    assert catalog.count() == 0 and catalog.search("rust") == []
+
+
+def test_sources_parse():
+    pt = peertube.parse({"uuid": "abcd1234efgh", "name": "Docker intro", "duration": 900,
+                         "channel": {"host": "tube.example.org", "displayName": "Ex"},
+                         "thumbnailUrl": "https://tube.example.org/t.jpg", "isLive": False})
+    assert pt["video_id"] == "pt:tube.example.org/abcd1234efgh" and pt["channel"] == "Ex"
+    assert peertube.parse({"uuid": "abcd1234", "name": "x", "isLive": True}) is None
+    assert peertube.parse({"uuid": "abcd1234", "name": "x", "channel": {"host": "bad host"}}) is None
+    assert archive.seconds("1:02:03") == 3723 and archive.seconds("42:10") == 2530
+    assert archive.seconds("2523.5") == 2523 and archive.seconds(None) == 0
+    d = archive.parse({"identifier": "MIT6.006S20", "title": ["Lec 1 <b>x</b>"], "creator": ["MIT"], "runtime": "50:00"})
+    assert d["video_id"] == "ia:MIT6.006S20" and d["duration"] == 3000 and "<b>" not in d["title"]
+
+
+def _route(monkeypatch, handler):
+    monkeypatch.setattr(httpx, "AsyncClient", lambda **kw: REAL_CLIENT(transport=httpx.MockTransport(handler), **kw))
+
+
+def test_ingest_youtube_pages_budget_and_resume(monkeypatch):
+    calls = {"playlist": 0}
+
+    def handler(req):
+        u = req.url.path
+        if u.endswith("/channels"):
+            return httpx.Response(200, json={"items": [{"contentDetails": {"relatedPlaylists": {"uploads": "UUabc"}}}]})
+        if u.endswith("/playlistItems"):
+            calls["playlist"] += 1
+            tok = req.url.params.get("pageToken")
+            n = {None: 0, "p2": 1, "p3": 2}[tok]
+            nxt = {None: "p2", "p2": "p3", "p3": None}[tok]
+            items = [{"contentDetails": {"videoId": f"id{n}{k:08d}"[:11]}} for k in range(3)]
+            return httpx.Response(200, json={"items": items, **({"nextPageToken": nxt} if nxt else {})})
+        if u.endswith("/videos"):
+            ids = req.url.params["id"].split(",")
+            return httpx.Response(200, json={"items": [{
+                "id": i, "status": {"embeddable": True},
+                "snippet": {"title": f"Python lesson {i}", "channelTitle": "Edu", "description": ""},
+                "contentDetails": {"duration": "PT30M"}} for i in ids]})
+        return httpx.Response(404)
+
+    monkeypatch.setattr(youtube, "_client", lambda **kw: httpx.AsyncClient(transport=httpx.MockTransport(handler)))
+    s = Settings(youtube_api_key="k")
+    # budget: 1 (resolve) + 2 (page) + 2 (page) = 5 units -> stops after two pages
+    r1 = asyncio.run(ingest.ingest_youtube(s, budget=5, max_pages=10, channels=["@edu"]))
+    assert r1["videos"] == 6 and r1["units"] == 5 and catalog.count() == 6
+    # next run resumes at the saved token, finishes the channel, adds only the last page
+    r2 = asyncio.run(ingest.ingest_youtube(s, budget=100, max_pages=10, channels=["@edu"]))
+    assert r2["videos"] == 3 and r2["channels"] == 1 and catalog.count() == 9
+    # finished channels cost nothing
+    r3 = asyncio.run(ingest.ingest_youtube(s, budget=100, max_pages=10, channels=["@edu"]))
+    assert r3["units"] == 0 and r3["videos"] == 0
+
+
+def test_ingest_youtube_without_key_is_clear():
+    r = asyncio.run(ingest.ingest_youtube(Settings(youtube_api_key=""), 100, 5, ["@x"]))
+    assert r["videos"] == 0 and "YOUTUBE_API_KEY" in r["errors"][0]
+
+
+def test_ingest_open_filters_off_topic_and_resumes(monkeypatch):
+    def pt_handler(req):
+        start = int(req.url.params["start"])
+        data = [] if start >= 50 else [
+            {"uuid": "aaaa1111bbbb", "name": "Rust programming for beginners", "duration": 900, "channel": {"host": "t.example.org", "displayName": "T"}},
+            {"uuid": "cccc2222dddd", "name": "My holiday vlog", "duration": 900, "channel": {"host": "t.example.org", "displayName": "T"}},
+            {"uuid": "eeee3333ffff", "name": "Rust short", "duration": 30, "channel": {"host": "t.example.org", "displayName": "T"}},
+        ]
+        return httpx.Response(200, json={"total": 3, "data": data})
+
+    def ia_handler(req):
+        return httpx.Response(200, json={"response": {"numFound": 1, "docs": [
+            {"identifier": "rust-lecture-1", "title": "Rust lecture one", "runtime": "55:00"}]}})
+
+    _route(monkeypatch, lambda req: pt_handler(req) if "sepiasearch" in req.url.host else ia_handler(req))
+    s = Settings()
+    r = asyncio.run(ingest.ingest_open("peertube", s, ["rust"], max_pages=5))
+    assert r["videos"] == 1  # vlog and the 30-second clip are rejected
+    r = asyncio.run(ingest.ingest_open("archive", s, ["rust"], max_pages=5))
+    assert r["videos"] == 1
+    again = asyncio.run(ingest.ingest_open("peertube", s, ["rust"], max_pages=5))
+    assert again["requests"] == 0  # finished: nothing re-fetched
+    got = catalog.search("rust")
+    assert {g["platform"] for g in got} == {"peertube", "archive"}
+
+
+def test_topic_search_uses_catalog_then_falls_back(monkeypatch):
+    s = Settings(youtube_api_key="")
+    catalog.upsert([vid(i, f"Docker tutorial part {i}", "A", 3000) for i in range(30)])
+
+    async def boom(*a, **k):
+        raise AssertionError("live lookup must not run when the catalog is full")
+    monkeypatch.setattr(pipeline, "_topic_live", boom)
+    resp = asyncio.run(pipeline.search("docker", s))
+    assert len(resp.results) == 30
+
+    # thin catalog: live runs, open platforms are tried, and finds are saved back
+    async def live(q, s):
+        return pipeline.SearchResponse(query=q, results=[])
+    monkeypatch.setattr(pipeline, "_topic_live", live)
+
+    async def open_(topic, limit=20):
+        return [{"video_id": "ia:zig-course", "title": "Zig programming course", "channel": "Uni",
+                 "thumbnail": "", "published": None, "duration": 7200, "description": ""}]
+    monkeypatch.setattr(pipeline, "_open_platforms", open_)
+    resp = asyncio.run(pipeline.search("zig", s))
+    assert [r.video_id for r in resp.results] == ["ia:zig-course"] and resp.results[0].platform == "archive"
+    assert [g["video_id"] for g in catalog.search("zig")] == ["ia:zig-course"]  # remembered
+
+
+@pytest.mark.skipif(not __import__("os").environ.get("LT_BENCH"), reason="set LT_BENCH=1 for the large synthetic benchmark")
+def test_benchmark_synthetic():
+    n = int(__import__("os").environ.get("LT_BENCH_N", "300000"))
+    rnd = random.Random(7)
+    topics = ["python", "docker", "c++", "rust", "kubernetes", "sql", "react", "linux", "calculus", "statistics"]
+    kinds = ["full course for beginners", "tutorial", "advanced guide", "crash course", "lecture 4", "explained"]
+    words = [f"w{i}" for i in range(3000)]
+    t0 = time.time()
+    batch = []
+    for i in range(n):
+        t = rnd.choice(topics)
+        title = f"{t} {rnd.choice(kinds)} {rnd.choice(words)} {rnd.choice(words)}"
+        batch.append({"video_id": f"b{i:010d}", "title": title, "channel": f"ch{i % 900}", "duration": rnd.choice([300, 3600, 20000]),
+                      "thumbnail": "", "published": None})
+        if len(batch) == 5000:
+            catalog.upsert(batch)
+            batch = []
+    catalog.upsert(batch)
+    build = time.time() - t0
+    lat = []
+    for q in topics * 5:
+        t1 = time.time()
+        res = catalog.search(q)
+        lat.append(time.time() - t1)
+        assert res
+    lat.sort()
+    print(json.dumps({"rows": catalog.count(), "build_seconds": round(build, 1),
+                      "search_median_ms": round(lat[len(lat) // 2] * 1000, 1), "search_p95_ms": round(lat[int(len(lat) * .95)] * 1000, 1)}))
+
+
+def test_auto_ingest_starts_only_when_enabled(monkeypatch):
+    from fastapi.testclient import TestClient
+    from app import main
+
+    calls = []
+
+    async def fake_run(s, budget=0, max_pages=0, **kw):
+        calls.append(budget)
+        return {"catalog": {"total": 0}}
+
+    monkeypatch.setattr(main.ingest, "run", fake_run)
+    monkeypatch.setattr(main, "get_settings", lambda: Settings(auto_ingest=False))
+    with TestClient(main.app):
+        pass
+    assert calls == []
+    monkeypatch.setattr(main, "get_settings", lambda: Settings(auto_ingest=True, ingest_budget=123))
+    with TestClient(main.app) as c:
+        import time as _t
+        _t.sleep(0.2)
+        assert c.get("/api/catalog/stats").status_code == 200
+    assert calls == [123]

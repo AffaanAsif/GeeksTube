@@ -1,0 +1,147 @@
+import asyncio
+import logging
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, HTTPException, Query
+from fastapi.middleware.cors import CORSMiddleware
+
+from pydantic import BaseModel, Field
+
+from . import catalog, db, feed, ingest, pipeline, resources, roadmapgen, roadmaps
+from .config import get_settings
+from .models import FeedbackIn, HomeResponse, ResourcesResponse, SearchResponse
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    with db.conn():  # create tables on startup
+        pass
+    db.import_snapshot(get_settings().snapshot_path)  # ships real results with the app
+    task = asyncio.create_task(_auto_ingest()) if get_settings().auto_ingest else None
+    yield
+    if task:
+        task.cancel()
+
+
+async def _auto_ingest():
+    """AUTO_INGEST=1: keep filling the video catalog in the background, once a day, so a hosted
+    copy needs no terminal. Progress is saved, so each round continues where the last stopped."""
+    s = get_settings()
+    log = logging.getLogger("learntube.ingest")
+    while True:
+        try:
+            report = await ingest.run(s, budget=s.ingest_budget, max_pages=5)
+            log.info("catalog now %s", report["catalog"])
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            log.exception("auto ingest failed; will retry tomorrow")
+        await asyncio.sleep(24 * 3600)
+
+
+app = FastAPI(title="LearnTube API", version="0.1.0", lifespan=lifespan)
+settings = get_settings()
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_origin_regex=r"https://[a-z0-9-]+\.vercel\.app",  # any Vercel address works with no setup; custom domains go in CORS_ORIGINS
+    allow_methods=["GET", "POST"],
+    allow_headers=["*"],
+)
+
+
+@app.get("/api/health")
+def health():
+    s = get_settings()
+    return {
+        "ok": True,
+        "demo": s.demo_mode,
+        "sources": {
+            "youtube": s.has_youtube,
+            "reddit": s.has_reddit,
+            "stackexchange": True,
+            "hackernews": True,
+            "arxiv": True,
+            "openalex": True,
+            "semanticscholar": True,
+            "wikipedia": True,
+            "llm": s.has_llm,
+        },
+    }
+
+
+@app.get("/api/catalog/stats")
+def catalog_stats():
+    """How many videos the local catalog holds, by platform and level."""
+    return catalog.stats()
+
+
+@app.get("/api/home", response_model=HomeResponse)
+def home():
+    return pipeline.home(get_settings())
+
+
+@app.get("/api/feed")
+async def get_feed(
+    cat: str | None = Query(None, max_length=60),
+    dur: str | None = Query(None, pattern="^(short|medium|long|xlong)$"),
+    limit: int = Query(24, ge=1, le=100),
+    offset: int = Query(0, ge=0, le=100000),
+    seed: int | None = Query(None, ge=0, le=2**31),
+):
+    return await feed.get_feed(get_settings(), cat, dur, limit, offset, seed)
+
+
+@app.get("/api/search", response_model=SearchResponse)
+async def search(q: str = Query(..., min_length=2, max_length=300)):
+    return await pipeline.search(q, get_settings())
+
+
+@app.get("/api/resources", response_model=ResourcesResponse)
+async def find_resources(
+    q: str = Query(..., min_length=2, max_length=300),
+    kind: str = Query("all", pattern="^(all|papers|articles)$"),
+    page: int = Query(1, ge=1, le=50),
+    sort: str = Query("cited", pattern="^(cited|new|relevance)$"),
+    surveys: bool = False,
+):
+    return await resources.find(q, get_settings(), kind, page, sort, surveys)
+
+
+@app.get("/api/roadmaps")
+def list_roadmaps():
+    return roadmaps.listing()
+
+
+@app.get("/api/roadmaps/{slug}")
+def get_roadmap(slug: str):
+    r = roadmaps.get(slug)
+    if not r:
+        raise HTTPException(404, "unknown roadmap")
+    return r
+
+
+class RoadmapIn(BaseModel):
+    goal: str = Field(..., min_length=3, max_length=200)
+    level: str = Field("complete beginner", max_length=40)
+    hours_per_week: int = Field(5, ge=1, le=60)
+    background: str = Field("", max_length=400)
+
+
+@app.post("/api/roadmaps/generate")
+async def generate_roadmap(body: RoadmapIn):
+    s = get_settings()
+    if not s.has_llm:
+        raise HTTPException(503, "Personalised roadmaps need an LLM key. Set LLM_API_KEY in backend/.env (any OpenAI-compatible provider works).")
+    road = await roadmapgen.generate(body.goal, body.level, body.hours_per_week, body.background, s)
+    if not road:
+        raise HTTPException(502, "The model did not return a usable roadmap. Try again or rephrase your goal.")
+    return road
+
+
+@app.post("/api/feedback")
+def feedback(body: FeedbackIn):
+    if not body.video_id or len(body.video_id) > 40:
+        raise HTTPException(400, "bad video id")
+    db.add_feedback(body.video_id, body.query[:300], body.solved)
+    return {"ok": True}
