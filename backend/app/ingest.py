@@ -60,7 +60,11 @@ async def ingest_youtube(s: Settings, budget: int, max_pages: int, channels: lis
             continue
         if not st.get("playlist"):
             out["units"] += 1
-            pl = await yt_channels.uploads_playlist(handle, s)
+            try:
+                pl = await yt_channels.uploads_playlist(handle, s)
+            except yt_channels.ApiError as e:  # the key or quota is the problem, not this channel: stop, and do not mark channels as failed
+                out["errors"].append(f"YouTube refused the request: {e}")
+                return out
             if not pl:
                 out["errors"].append(f"could not resolve {handle}")
                 catalog.set_state(key, json.dumps({"done": True, "failed": True}))
@@ -111,7 +115,11 @@ async def ingest_shorts(s: Settings, budget: int, max_pages: int, channels: list
             continue
         if not st.get("playlist"):
             out["units"] += 1
-            pl = await yt_channels.uploads_playlist(handle, s)
+            try:
+                pl = await yt_channels.uploads_playlist(handle, s)
+            except yt_channels.ApiError as e:
+                out["errors"].append(f"YouTube refused the request: {e}")
+                return out
             if not pl or not pl.startswith("UU"):
                 catalog.set_state(key, json.dumps({"done": True, "failed": True}))
                 continue
@@ -137,6 +145,16 @@ async def ingest_shorts(s: Settings, budget: int, max_pages: int, channels: list
     return out
 
 
+async def check_key(s: Settings) -> str | None:
+    """None when the YouTube key works, otherwise the reason in plain words. Costs 1 quota unit."""
+    try:
+        async with youtube._client(timeout=20) as c:
+            r = await c.get(f"{youtube.API}/videos", params={"part": "id", "id": "dQw4w9WgXcQ", "key": s.youtube_api_key})
+    except Exception as e:
+        return f"could not reach YouTube at all ({e!r}): check your internet connection"
+    return None if r.status_code == 200 else yt_channels.api_error(r)
+
+
 SEARCH_COST = 101  # search.list (100) + videos.list (1)
 SEARCH_QUERIES = (  # (query, YouTube duration filter): the most watched full courses, then beginner tutorials
     ("{t} full course", "long"),
@@ -152,9 +170,9 @@ async def ingest_search(s: Settings, budget: int, topics: list[str]) -> dict:
     if not s.has_youtube:
         out["errors"].append("no YOUTUBE_API_KEY: search skipped")
         return out
-    for topic in topics:
-        toks = relevance.core_tokens(topic)
-        for template, length in SEARCH_QUERIES:
+    for template, length in SEARCH_QUERIES:  # every topic's best course first, then the beginner tutorials, so a small budget still covers all topics
+        for topic in topics:
+            toks = relevance.core_tokens(topic)
             q = template.format(t=topic)
             key = f"sq:{q}"
             if catalog.get_state(key):
@@ -168,7 +186,7 @@ async def ingest_search(s: Settings, budget: int, topics: list[str]) -> dict:
             async with youtube._client(timeout=20) as c:
                 r = await c.get(f"{youtube.API}/search", params=params)
             if r.status_code != 200:  # quota used up, or a transient error: stop and keep what we have
-                out["errors"].append(f"{q}: HTTP {r.status_code}")
+                out["errors"].append(f"{q}: {yt_channels.api_error(r)}")
                 return out
             out["units"] += SEARCH_COST
             out["queries"] += 1

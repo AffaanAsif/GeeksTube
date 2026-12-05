@@ -5,6 +5,10 @@ starts empty again and again. A file in the repository is part of every deploy, 
 at startup and is full from the first second. You build the pack on your own computer, where the
 YouTube key and quota are, then commit it:
 
+    python -m app.seedpack build        # one day of crawling, then the pack (the easy way)
+
+or step by step, over several days, for a bigger pack:
+
     python -m app.ingest --budget 9500                  # crawl channels (repeat on a few days; it resumes)
     python -m app.ingest --only search --search-budget 9500
     python -m app.seedpack export --limit 30000 --shorts 3000
@@ -150,6 +154,48 @@ def load_if_needed(path: str | None = None) -> int:
     return added
 
 
+async def _build(s, out: str, limit: int, shorts: int) -> dict:
+    """Everything in one go: crawl what fits in one day of YouTube quota, then write the pack."""
+    from . import ingest
+    problem = await ingest.check_key(s)
+    if problem:
+        if "quota" in problem.lower():
+            raise SystemExit(
+                "YouTube says today's free quota (10,000 units) is already used up, so nothing was collected:\n  " + problem +
+                "\n\nThe quota comes back every day at 1:00 PM Pakistan time (midnight in California). Run the same command "
+                "after that. Or make a new project in the Google Cloud console, enable 'YouTube Data API v3' there, create a key "
+                "and put it in .env: every project has its own 10,000 units. Also stop other things from using this key "
+                "(AUTO_INGEST on Render, the GitHub 'Refresh video catalog' workflow).")
+        raise SystemExit(
+            "The YouTube key does not work, so nothing was collected:\n  " + problem +
+            "\n\nFix it in the Google Cloud console (APIs & Services): enable 'YouTube Data API v3' for the key's project, "
+            "and set the key's restrictions to 'None' (or allow this API and no website/IP limit). Then run the command again.")
+    print("YouTube key works.", flush=True)
+    retry = catalog.clear_failed_channels()
+    if retry:
+        print(f"{retry} channels marked as failed by an earlier run will be tried again.", flush=True)
+    sd = ingest.seeds()
+    report: dict = {}
+    steps = (
+        ("channels", lambda: ingest.ingest_youtube(s, 3200, 10, sd["channels"])),   # newest 500 videos of each channel
+        ("shorts", lambda: ingest.ingest_shorts(s, 600, 2, sd["channels"])),
+        ("search", lambda: ingest.ingest_search(s, 5800, sd["topics"])),            # most-viewed course per topic
+        ("peertube", lambda: ingest.ingest_open("peertube", s, sd["topics"], 2)),   # free, no quota
+        ("archive", lambda: ingest.ingest_open("archive", s, sd["topics"], 2)),
+    )
+    for name, step in steps:
+        print(f"[{name}] working...", flush=True)
+        try:
+            report[name] = await step()
+        except Exception as e:  # one failing source must not lose the others
+            report[name] = {"error": repr(e)}
+        r = report[name]
+        print(f"[{name}] done: {r.get('videos', 0)} new videos, {r.get('units', 0)} quota units"
+              + (f", problems: {r.get('errors') or r.get('error')}" if r.get("errors") or r.get("error") else ""), flush=True)
+    report["pack"] = export(out, limit, shorts)
+    return report
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description="Build or inspect the curated video pack.")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -159,10 +205,20 @@ def main() -> None:
     e.add_argument("--shorts", type=int, default=3000, help="short videos to keep")
     e.add_argument("--min-views", type=int, default=2000, help="a YouTube video needs at least this many views")
     e.add_argument("--per-channel", type=int, help="most videos from one channel (default: limit/50, at least 40)")
+    b = sub.add_parser("build", help="crawl (one day of quota) and write the pack, in one command")
+    b.add_argument("--out", default=DEFAULT_PATH)
+    b.add_argument("--limit", type=int, default=30000)
+    b.add_argument("--shorts", type=int, default=3000)
     i = sub.add_parser("info", help="show what is in the local catalog and in the pack file")
     i.add_argument("--file", default=DEFAULT_PATH)
     a = p.parse_args()
-    if a.cmd == "export":
+    if a.cmd == "build":
+        import asyncio
+        s = get_settings()
+        if not s.has_youtube:
+            raise SystemExit("Put YOUTUBE_API_KEY=your_key in backend/.env first.")
+        print(json.dumps(asyncio.run(_build(s, a.out, a.limit, a.shorts))["pack"], indent=2))
+    elif a.cmd == "export":
         print(json.dumps(export(a.out, a.limit, a.shorts, a.min_views, a.per_channel), indent=2))
     else:
         meta, rows = read(a.file)

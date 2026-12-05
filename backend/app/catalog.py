@@ -290,6 +290,13 @@ def prune_stale(max_age_days: float) -> int:
     return len(ids)
 
 
+def clear_failed_channels() -> int:
+    """Forget channels marked 'failed' by an earlier run (for example while the YouTube key was broken), so they are tried again."""
+    with conn() as c:
+        return c.execute(
+            "DELETE FROM ingest_state WHERE (key LIKE 'yt:%' OR key LIKE 'ys:%') AND value LIKE '%\"failed\": true%'").rowcount
+
+
 def get_state(key: str) -> str | None:
     with conn() as c:
         r = c.execute("SELECT value FROM ingest_state WHERE key=?", (key,)).fetchone()
