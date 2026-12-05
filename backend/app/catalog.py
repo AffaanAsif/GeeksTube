@@ -46,6 +46,7 @@ CREATE TABLE IF NOT EXISTS ingest_state (
 );
 """
 
+SHORT_MAX = 180  # seconds; YouTube Shorts can be up to 3 minutes
 _FIXES = [("c++", "cpp"), ("c#", "csharp"), ("f#", "fsharp"), (".net", "dotnet"), ("node.js", "nodejs")]
 _WORD = re.compile(r"[a-z0-9]+")
 _ready: set[str] = set()
@@ -157,6 +158,8 @@ def search(query: str, limit: int = 60, candidates: int = 1500) -> list[dict]:
     hint = relevance.level_hint(query)
     out = []
     for r in rows:
+        if 0 < r["duration"] <= SHORT_MAX + 60:  # shorts live on their own page
+            continue
         if not relevance.is_relevant(toks, f"{r['title']} {r['channel']} {r['topics']}"):
             continue
         d = dict(r)
@@ -171,6 +174,31 @@ def search(query: str, limit: int = 60, candidates: int = 1500) -> list[dict]:
         out.append(d)
     out.sort(key=lambda d: (relevance.LEVEL_RANK[d["level"]], not d["course"], -d["_rank"]))
     return relevance.diversify(out, lambda d: d["channel"])[:limit]
+
+
+def shorts(query: str = "", limit: int = 12, offset: int = 0, seed: int = 0) -> tuple[list[dict], int | None]:
+    """Short videos. With a query: on-topic ones, best match first. Without: a stable shuffle so people can just scroll."""
+    import random
+    toks = relevance.core_tokens(query) if query.strip() else []
+    with conn() as c:
+        if toks:
+            m = match_query(toks)
+            if not m:
+                return [], None
+            try:
+                rows = c.execute(
+                    "SELECT v.* FROM vfts JOIN videos v ON v.video_id=vfts.video_id WHERE vfts MATCH ? "
+                    "AND v.duration BETWEEN 1 AND ? AND v.platform='youtube' ORDER BY bm25(vfts, 6.0, 1.0, 3.0, 0.5) LIMIT 400",
+                    (m, SHORT_MAX)).fetchall()
+            except sqlite3.OperationalError:
+                return [], None
+            rows = [r for r in rows if relevance.is_relevant(toks, f"{r['title']} {r['channel']} {r['topics']}")]
+        else:
+            rows = c.execute("SELECT * FROM videos WHERE duration BETWEEN 1 AND ? AND platform='youtube'", (SHORT_MAX,)).fetchall()
+            rows = sorted(rows, key=lambda r: r["video_id"])
+            random.Random(seed).shuffle(rows)
+    page = [dict(r) for r in rows[offset: offset + limit]]
+    return page, (offset + limit if offset + limit < len(rows) else None)
 
 
 def get(video_id: str) -> dict | None:

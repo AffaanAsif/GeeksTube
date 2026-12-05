@@ -72,6 +72,47 @@ async def ingest_youtube(s: Settings, budget: int, max_pages: int, channels: lis
     return out
 
 
+async def ingest_shorts(s: Settings, budget: int, max_pages: int, channels: list[str]) -> dict:
+    """Shorts from each channel's Shorts playlist ('UUSH' + channel id). Same cost as normal pages."""
+    out = {"videos": 0, "units": 0, "channels": 0, "errors": []}
+    if not s.has_youtube:
+        out["errors"].append("no YOUTUBE_API_KEY: shorts skipped")
+        return out
+    for handle in channels:
+        if out["units"] + PAGE_COST > budget:
+            break
+        key = f"ys:{handle.lower()}"
+        st = json.loads(catalog.get_state(key) or "{}")
+        if st.get("done"):
+            continue
+        if not st.get("playlist"):
+            out["units"] += 1
+            pl = await yt_channels.uploads_playlist(handle, s)
+            if not pl or not pl.startswith("UU"):
+                catalog.set_state(key, json.dumps({"done": True, "failed": True}))
+                continue
+            st = {"playlist": "UUSH" + pl[2:], "token": None, "done": False}
+        pages = 0
+        while pages < max_pages and out["units"] + PAGE_COST <= budget:
+            try:
+                vids, token = await yt_channels.page(st["playlist"], s, st.get("token"))
+            except Exception as e:  # no Shorts playlist for this channel, or quota: remember and move on
+                out["errors"].append(f"{handle}: {e}")
+                st["done"] = "404" in str(e) or st.get("done", False)
+                break
+            out["units"] += PAGE_COST
+            pages += 1
+            keep = [v for v in vids if 0 < v["duration"] <= catalog.SHORT_MAX]
+            out["videos"] += catalog.upsert(keep, source=f"short:{handle}")
+            st["token"] = token
+            if not token:
+                st["done"] = True
+                out["channels"] += 1
+                break
+        catalog.set_state(key, json.dumps(st))
+    return out
+
+
 async def ingest_open(kind: str, s: Settings, topics: list[str], max_pages: int) -> dict:
     """PeerTube or Internet Archive, per topic. Free, so no budget; limited only by max_pages."""
     out = {"videos": 0, "requests": 0, "errors": []}
@@ -112,6 +153,8 @@ async def run(s: Settings, budget: int = 9000, max_pages: int = 10, only: str | 
     t0 = time.time()
     if only in (None, "youtube"):
         report["youtube"] = await ingest_youtube(s, budget, max_pages, channels)
+    if only in (None, "shorts"):
+        report["shorts"] = await ingest_shorts(s, max(budget // 4, 200), 2, channels)
     if only in (None, "peertube"):
         report["peertube"] = await ingest_open("peertube", s, topics, max_pages)
     if only in (None, "archive"):
@@ -125,7 +168,7 @@ def main() -> None:
     p = argparse.ArgumentParser(description="Fill the GeeksTube video catalog.")
     p.add_argument("--budget", type=int, default=9000, help="YouTube quota units to spend this run")
     p.add_argument("--max-pages", type=int, default=10, help="pages per channel/topic per run")
-    p.add_argument("--only", choices=["youtube", "peertube", "archive"])
+    p.add_argument("--only", choices=["youtube", "shorts", "peertube", "archive"])
     p.add_argument("--topic", action="append", help="ingest only these topics (repeatable)")
     p.add_argument("--prune-days", type=float, help="delete videos not refreshed for this many days")
     a = p.parse_args()

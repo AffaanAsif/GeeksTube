@@ -211,3 +211,4 @@ helps other learners find it. See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURI
 - **English-only filter** that hides Spanish, Portuguese, French, German and Hindi titles (switchable).
 - Every recommendation shows who vouched for it (Hacker News, Stack Exchange, GitHub lists, forums).
 - **Courses**: free university lectures (MIT OpenCourseWare, Harvard CS50, Stanford, Berkeley, Yale, freeCodeCamp, Khan Academy, top AI courses) playable here without enrolling.
+- **Shorts**: a vertical, swipe-style feed of videos under 3 minutes. Scroll to learn at random, or search a topic to get only its shorts. Crawl with `python -m app.ingest --only shorts`.

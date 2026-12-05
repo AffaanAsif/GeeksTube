@@ -111,7 +111,7 @@ async def _api_details(ids: list[str], s: Settings) -> dict[str, dict]:
     return out
 
 
-async def search_ids(query: str, s: Settings, limit: int = 8) -> list[str]:
+async def search_ids(query: str, s: Settings, limit: int = 8, short: bool = False) -> list[str]:
     """Plain YouTube search, used as a fallback when threads give too few videos."""
     if not s.has_youtube:
         return []
@@ -125,6 +125,7 @@ async def search_ids(query: str, s: Settings, limit: int = 8) -> list[str]:
                 "videoEmbeddable": "true",
                 "maxResults": limit,
                 "key": s.youtube_api_key,
+                **({"videoDuration": "short"} if short else {}),
             },
         )
     if r.status_code != 200:

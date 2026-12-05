@@ -168,6 +168,20 @@ def one_video(video_id: str):
     return pipeline._from_catalog([d])[0]
 
 
+@app.get("/api/shorts")
+async def shorts_feed(q: str = Query("", max_length=100), offset: int = Query(0, ge=0), limit: int = Query(12, ge=1, le=30),
+                      seed: int = Query(0)):
+    s = get_settings()
+    q = q.strip()
+    if q and offset == 0:
+        await pipeline.shorts_fill(q, s)
+    rows, nxt = catalog.shorts(q, limit, offset, seed)
+    for d in rows:
+        d["_rank"] = 0.0
+        d["course"], d["free_course"] = bool(d["course"]), bool(d["free_course"])
+    return {"query": q, "videos": pipeline._from_catalog(rows), "next_offset": nxt}
+
+
 @app.get("/api/quiz")
 async def quiz(topic: str = Query(..., min_length=2, max_length=120), level: str = Query("beginner", max_length=30),
                n: int = Query(5, ge=3, le=10)):

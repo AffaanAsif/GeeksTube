@@ -74,3 +74,6 @@ export const QuizIcon = ({ className }: P) => (
 export const CapIcon = ({ className }: P) => (
   <svg {...base} className={className}><path d="M2 9l10-5 10 5-10 5z" /><path d="M6 11.5V16c0 1.5 3 3 6 3s6-1.5 6-3v-4.5" /></svg>
 );
+export const BoltIcon = ({ className }: P) => (
+  <svg {...base} className={className}><path d="M13 2L4 14h7l-1 8 9-12h-7z" /></svg>
+);

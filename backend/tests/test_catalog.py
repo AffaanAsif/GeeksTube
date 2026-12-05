@@ -303,3 +303,36 @@ def test_courses_listing_and_video_lookup():
     assert c.get("/api/courses/nope").status_code == 404
     assert c.get(f"/api/video/{ids[0]}").json()["title"].startswith("Introduction")
     assert c.get("/api/video/doesnotexist").status_code == 404
+
+
+def test_shorts_are_separate_from_topic_search(monkeypatch):
+    from fastapi.testclient import TestClient
+    from app import main
+    catalog.upsert([vid(1, "Python decorators in 45 seconds", "Ch", 45), vid(2, "Python loops explained", "Ch", 50),
+                    vid(3, "Git rebase in 30 seconds", "Ch", 30), vid(4, "Python full lecture on decorators", "Ch", 1800)])
+    assert [r["title"] for r in catalog.search("python decorators")] == ["Python full lecture on decorators"]
+    rows, nxt = catalog.shorts("python")
+    assert {r["title"] for r in rows} == {"Python decorators in 45 seconds", "Python loops explained"} and nxt is None
+    allrows, _ = catalog.shorts("", limit=10, seed=1)
+    assert len(allrows) == 3
+    assert catalog.shorts("", limit=2, seed=1)[0] == catalog.shorts("", limit=2, seed=1)[0]  # stable for a seed
+    monkeypatch.setattr(main, "get_settings", lambda: Settings(youtube_api_key=""))
+    r = TestClient(main.app).get("/api/shorts?q=git").json()
+    assert [v["title"] for v in r["videos"]] == ["Git rebase in 30 seconds"]
+
+
+def test_shorts_fill_stores_short_results(monkeypatch):
+    from app import pipeline
+    s = Settings(youtube_api_key="k")
+
+    async def ids(q, s, limit=8, short=False):
+        assert short and "#shorts" in q
+        return ["aaaaaaaaaaa", "bbbbbbbbbbb"]
+
+    async def det(i, s):
+        return {"aaaaaaaaaaa": vid(1, "Rust ownership in a minute", "X", 55) | {"video_id": "aaaaaaaaaaa"},
+                "bbbbbbbbbbb": vid(2, "Rust book walkthrough", "X", 900) | {"video_id": "bbbbbbbbbbb"}}
+    monkeypatch.setattr(pipeline.youtube, "search_ids", ids)
+    monkeypatch.setattr(pipeline.youtube, "details", det)
+    asyncio.run(pipeline.shorts_fill("rust", s))
+    assert [r["title"] for r in catalog.shorts("rust")[0]] == ["Rust ownership in a minute"]

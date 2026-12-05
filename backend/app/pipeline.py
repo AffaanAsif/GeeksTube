@@ -459,3 +459,28 @@ def home(s: Settings) -> HomeResponse:
         )
     )
     return HomeResponse(sections=sections, demo=False)
+
+
+SHORTS_ENOUGH = 8
+_shorts_asked: dict[str, float] = {}
+
+
+async def shorts_fill(query: str, s: Settings) -> None:
+    """A topic with few shorts in the catalog gets one YouTube search for shorts (100 quota units), at most once a day."""
+    import time
+    key = query.lower().strip()
+    if not s.has_youtube or time.time() - _shorts_asked.get(key, 0) < 86400:
+        return
+    if len(catalog.shorts(query, SHORTS_ENOUGH)[0]) >= SHORTS_ENOUGH:
+        return
+    _shorts_asked[key] = time.time()
+    if len(_shorts_asked) > 500:
+        _shorts_asked.pop(next(iter(_shorts_asked)))
+    try:
+        ids = await youtube.search_ids(f"{query} #shorts", s, limit=25, short=True)
+        info = await youtube.details(ids, s) if ids else {}
+    except Exception:  # never break the page for this
+        return
+    keep = [dict(v, topics=query) for v in info.values() if 0 < v["duration"] <= catalog.SHORT_MAX]
+    if keep:
+        catalog.upsert(keep, source=f"short:q:{key}")

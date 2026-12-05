@@ -74,3 +74,7 @@ export const getCourseProviders = () =>
 export const getCourseVideos = (slug: string, q = "") =>
   get<{ provider: string; site: string; videos: VideoResult[] }>(`/api/courses/${encodeURIComponent(slug)}?q=${encodeURIComponent(q)}`);
 export const getVideo = (id: string) => get<VideoResult>(`/api/video/${encodeURIComponent(id)}`);
+
+export const getShorts = (o: { q?: string; offset?: number; seed?: number } = {}) =>
+  get<{ query: string; videos: VideoResult[]; next_offset: number | null }>(
+    `/api/shorts?q=${encodeURIComponent(o.q ?? "")}&offset=${o.offset ?? 0}&limit=12&seed=${o.seed ?? 0}`);

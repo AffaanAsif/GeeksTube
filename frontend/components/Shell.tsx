@@ -5,12 +5,13 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { addQuery, getRecentQueries } from "@/lib/store";
 import {
-  CapIcon, ClockIcon, FlameBigIcon, GearIcon, GridIcon, HeartIcon, HistoryIcon, HomeIcon, HourglassIcon, InfoIcon, ListIcon,
+  BoltIcon, CapIcon, ClockIcon, FlameBigIcon, GearIcon, GridIcon, HeartIcon, HistoryIcon, HomeIcon, HourglassIcon, InfoIcon, ListIcon,
   MenuIcon, QuizIcon, RouteIcon, SearchIcon, TargetIcon,
 } from "./Icons";
 
 const NAV = [
   { href: "/", label: "Home", Icon: HomeIcon, opt: false },
+  { href: "/shorts", label: "Shorts", Icon: BoltIcon, opt: false },
   { href: "/courses", label: "Courses", Icon: CapIcon, opt: false },
   { href: "/roadmaps", label: "Roadmaps", Icon: RouteIcon, opt: false },
   { href: "/progress", label: "My progress", Icon: FlameBigIcon, opt: false },
