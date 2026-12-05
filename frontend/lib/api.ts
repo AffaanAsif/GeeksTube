@@ -68,7 +68,8 @@ export async function getQuiz(topic: string, level: string, n = 5) {
   return (await res.json()) as QuizResponse;
 }
 
-export type CourseProvider = { slug: string; name: string; blurb: string; site: string; videos: number };
+export type CourseProvider = { slug: string; name: string; blurb: string; site: string; videos: number; category: string };
+export type Shelf = { slug: string; name: string; category: string; blurb: string; site: string; count: number; videos: VideoResult[] };
 export const getCourseProviders = () =>
   get<{ providers: CourseProvider[]; links: { name: string; url: string; note: string }[] }>("/api/courses");
 export const getCourseVideos = (slug: string, q = "") =>
@@ -78,3 +79,13 @@ export const getVideo = (id: string) => get<VideoResult>(`/api/video/${encodeURI
 export const getShorts = (o: { q?: string; offset?: number; seed?: number } = {}) =>
   get<{ query: string; videos: VideoResult[]; next_offset: number | null }>(
     `/api/shorts?q=${encodeURIComponent(o.q ?? "")}&offset=${o.offset ?? 0}&limit=12&seed=${o.seed ?? 0}`);
+
+export const getShelves = () => get<{ shelves: Shelf[]; categories: string[] }>("/api/courses/shelves");
+export const searchCourses = (q: string) => get<{ query: string; videos: VideoResult[] }>(`/api/courses/search?q=${encodeURIComponent(q)}`);
+
+export type Problem = {
+  kind: "qa" | "issue"; site: string; title: string; url: string; score: number; answers: number;
+  tags: string[]; answer: string; answer_score: number;
+};
+export const getProblems = (q: string, sites = "") =>
+  get<{ query: string; sites: Record<string, string>; items: Problem[] }>(`/api/problems?q=${encodeURIComponent(q)}&sites=${encodeURIComponent(sites)}`);

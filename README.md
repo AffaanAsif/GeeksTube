@@ -212,3 +212,5 @@ helps other learners find it. See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURI
 - Every recommendation shows who vouched for it (Hacker News, Stack Exchange, GitHub lists, forums).
 - **Courses**: free university lectures (MIT OpenCourseWare, Harvard CS50, Stanford, Berkeley, Yale, freeCodeCamp, Khan Academy, top AI courses) playable here without enrolling.
 - **Shorts**: a vertical, swipe-style feed of videos under 3 minutes. Scroll to learn at random, or search a topic to get only its shorts. Crawl with `python -m app.ingest --only shorts`.
+- **Courses**: shelves of free lectures from 30 sources (universities, big tech, DevOps, AI, security, maths), searchable across all of them.
+- **Solve a problem**: solved questions from Stack Overflow, Stack Exchange sites and closed GitHub issues, each with a button to find videos on the same problem.

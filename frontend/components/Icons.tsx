@@ -77,3 +77,6 @@ export const CapIcon = ({ className }: P) => (
 export const BoltIcon = ({ className }: P) => (
   <svg {...base} className={className}><path d="M13 2L4 14h7l-1 8 9-12h-7z" /></svg>
 );
+export const WrenchIcon = ({ className }: P) => (
+  <svg {...base} className={className}><path d="M14.5 6.5a4 4 0 005 5L21 13l-8 8-4-4 8-8z" /><path d="M3 21l6-6" /></svg>
+);

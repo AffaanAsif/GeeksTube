@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from pydantic import BaseModel, Field
 
-from . import catalog, courses, db, feed, ingest, pipeline, quizgen, resources, roadmapgen, roadmaps
+from . import catalog, courses, problems, db, feed, ingest, pipeline, quizgen, resources, roadmapgen, roadmaps
 from .config import get_settings
 from .models import FeedbackIn, HomeResponse, ResourcesResponse, SearchResponse
 
@@ -146,8 +146,19 @@ async def generate_roadmap(body: RoadmapIn):
 @app.get("/api/courses")
 def course_providers():
     n = courses.counts()
-    return {"providers": [{"slug": p["slug"], "name": p["name"], "blurb": p["blurb"], "site": p["site"], "videos": n[p["slug"]]}
-                          for p in courses.PROVIDERS], "links": courses.LINKS}
+    return {"providers": [{"slug": p["slug"], "name": p["name"], "blurb": p["blurb"], "site": p["site"],
+                           "category": p["category"], "videos": n[p["slug"]]} for p in courses.PROVIDERS],
+            "categories": courses.CATEGORIES, "links": courses.LINKS}
+
+
+@app.get("/api/courses/shelves")
+def course_shelves():
+    return {"shelves": courses.rows(), "categories": courses.CATEGORIES}
+
+
+@app.get("/api/courses/search")
+def course_search(q: str = Query(..., min_length=2, max_length=100)):
+    return {"query": q, "videos": courses.search_all(q)}
 
 
 @app.get("/api/courses/{slug}")
@@ -180,6 +191,13 @@ async def shorts_feed(q: str = Query("", max_length=100), offset: int = Query(0,
         d["_rank"] = 0.0
         d["course"], d["free_course"] = bool(d["course"]), bool(d["free_course"])
     return {"query": q, "videos": pipeline._from_catalog(rows), "next_offset": nxt}
+
+
+@app.get("/api/problems")
+async def problems_search(q: str = Query(..., min_length=3, max_length=200), sites: str = Query("", max_length=200)):
+    chosen = tuple(x for x in sites.split(",") if x) or problems.DEFAULT_SITES
+    items = await problems.search(q, get_settings(), chosen)
+    return {"query": q, "sites": problems.SITES, "items": items}
 
 
 @app.get("/api/quiz")

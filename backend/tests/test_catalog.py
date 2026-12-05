@@ -336,3 +336,47 @@ def test_shorts_fill_stores_short_results(monkeypatch):
     monkeypatch.setattr(pipeline.youtube, "details", det)
     asyncio.run(pipeline.shorts_fill("rust", s))
     assert [r["title"] for r in catalog.shorts("rust")[0]] == ["Rust ownership in a minute"]
+
+
+def test_problems_search_and_excerpt():
+    import httpx
+    from app import problems
+    assert problems.excerpt("<p>Use <code>git stash</code> &amp; pop.</p><pre><code>git stash pop</code></pre>") == "Use git stash & pop.\n\ngit stash pop" or "git stash pop" in problems.excerpt("<pre><code>git stash pop</code></pre>")
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        u = str(req.url)
+        if "search/advanced" in u:
+            return httpx.Response(200, json={"items": [
+                {"question_id": 1, "accepted_answer_id": 11, "title": "How do I undo &quot;git add&quot;?", "link": "https://stackoverflow.com/q/1", "score": 50, "answer_count": 3, "tags": ["git"]},
+                {"question_id": 2, "title": "unanswered", "link": "x", "score": 1}]})
+        if "/answers/" in u:
+            return httpx.Response(200, json={"items": [{"answer_id": 11, "score": 70, "body": "<p>Run <code>git restore --staged .</code></p>"}]})
+        if "api.github.com" in u:
+            return httpx.Response(200, json={"items": [{"title": "git add fails", "html_url": "https://github.com/o/r/issues/1", "repository_url": "https://api.github.com/repos/o/r",
+                                                        "reactions": {"total_count": 4}, "comments": 9, "labels": [{"name": "bug"}]}]})
+        return httpx.Response(404)
+    real = httpx.AsyncClient
+    import app.problems as P
+    P.httpx.AsyncClient = lambda **kw: real(transport=httpx.MockTransport(handler), **kw)
+    try:
+        items = asyncio.run(P.search("undo git add", Settings(), sites=("stackoverflow",)))
+    finally:
+        P.httpx.AsyncClient = real
+    qa = [i for i in items if i["kind"] == "qa"]
+    assert len(qa) == 1 and qa[0]["title"] == 'How do I undo "git add"?' and "git restore --staged" in qa[0]["answer"]
+    assert items[0]["kind"] == "qa" and any(i["kind"] == "issue" for i in items)
+
+
+def test_course_shelves_and_search():
+    from fastapi.testclient import TestClient
+    from app import courses, main
+    courses._rows_cache.update(at=0.0, data=[])
+    catalog.upsert([vid(1, "Operating Systems Lecture 1", "MIT OpenCourseWare", 3000),
+                    vid(2, "Operating Systems full course", "freeCodeCamp.org", 20000),
+                    vid(3, "Operating systems in 5 minutes", "Someone", 300)])
+    c = TestClient(main.app)
+    shelves = {s["slug"]: s for s in c.get("/api/courses/shelves").json()["shelves"]}
+    assert set(shelves) == {"mit", "freecodecamp"} and shelves["mit"]["count"] == 1
+    titles = [v["title"] for v in c.get("/api/courses/search?q=operating systems").json()["videos"]]
+    assert "Operating systems in 5 minutes" not in titles and len(titles) == 2
+    assert len({p["slug"] for p in courses.PROVIDERS}) == len(courses.PROVIDERS) >= 25

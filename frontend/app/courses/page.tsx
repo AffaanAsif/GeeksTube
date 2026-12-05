@@ -4,7 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import VideoCard, { GridSkeleton } from "@/components/VideoCard";
-import { getCourseProviders, getCourseVideos, type CourseProvider } from "@/lib/api";
+import { getCourseProviders, getCourseVideos, getShelves, searchCourses, type CourseProvider, type Shelf } from "@/lib/api";
 import type { VideoResult } from "@/lib/types";
 
 function Courses() {
@@ -12,75 +12,96 @@ function Courses() {
   const router = useRouter();
   const slug = sp.get("p") ?? "";
   const q = sp.get("q") ?? "";
-  const [providers, setProviders] = useState<CourseProvider[] | null>(null);
+  const [shelves, setShelves] = useState<Shelf[] | null>(null);
+  const [categories, setCategories] = useState<string[]>([]);
+  const [providers, setProviders] = useState<CourseProvider[]>([]);
   const [links, setLinks] = useState<{ name: string; url: string; note: string }[]>([]);
+  const [cat, setCat] = useState("All");
   const [videos, setVideos] = useState<VideoResult[] | null>(null);
   const [input, setInput] = useState(q);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    getCourseProviders().then((d) => { setProviders(d.providers); setLinks(d.links); }).catch((e: Error) => setError(e.message));
+    getShelves().then((d) => { setShelves(d.shelves); setCategories(d.categories); }).catch((e: Error) => setError(e.message));
+    getCourseProviders().then((d) => { setProviders(d.providers); setLinks(d.links); }).catch(() => undefined);
   }, []);
 
+  // A provider page or a search across all providers
   useEffect(() => {
     setInput(q);
-    if (!slug) { setVideos(null); return; }
+    if (!slug && q.trim().length < 2) { setVideos(null); return; }
     let cancelled = false;
     setVideos(null);
-    getCourseVideos(slug, q).then((d) => !cancelled && setVideos(d.videos)).catch((e: Error) => !cancelled && setError(e.message));
+    const job = slug ? getCourseVideos(slug, q).then((d) => d.videos) : searchCourses(q).then((d) => d.videos);
+    job.then((v) => !cancelled && setVideos(v)).catch((e: Error) => !cancelled && setError(e.message));
     return () => { cancelled = true; };
   }, [slug, q]);
 
-  const current = providers?.find((p) => p.slug === slug);
+  const current = providers.find((p) => p.slug === slug);
+  const showing = slug || q.trim().length >= 2;
 
   if (error) return <div className="empty"><h2>Can&apos;t load courses</h2><p className="error">{error}</p></div>;
 
-  if (!slug) {
+  const search = (
+    <form onSubmit={(e) => { e.preventDefault(); const t = input.trim(); router.push(slug ? `/courses?p=${slug}&q=${encodeURIComponent(t)}` : t ? `/courses?q=${encodeURIComponent(t)}` : "/courses"); }}
+          style={{ display: "flex", gap: 8, marginBottom: 14, flexWrap: "wrap" }}>
+      <input aria-label="Search courses" className="pill" style={{ minWidth: 280, flex: 1 }} value={input} onChange={(e) => setInput(e.target.value)}
+             placeholder={slug ? `Search ${current?.name ?? "this provider"}` : "Search every course and lecture, for example operating systems"} />
+      <button className="pill on" type="submit">Search</button>
+      {current?.site && <a className="pill" href={current.site} target="_blank" rel="noreferrer">Official site</a>}
+    </form>
+  );
+
+  if (showing) {
     return (
       <>
-        <div className="section-head"><h2>Free courses</h2><span>Play full university lectures here, no enrolling</span></div>
-        <div className="grid">
-          {(providers ?? []).map((p) => (
-            <Link key={p.slug} href={`/courses?p=${p.slug}`} className="course-card">
-              <span className="course-mark" aria-hidden="true">{p.name.slice(0, 1)}</span>
-              <h3>{p.name}</h3>
-              <p className="sub">{p.blurb}</p>
-              <p className="sub small">{p.videos > 0 ? `${p.videos} lectures and courses` : "Filling up. Check back after the next update."}</p>
-            </Link>
-          ))}
+        <div className="section-head">
+          <h2>{slug ? current?.name ?? "Courses" : `Courses and lectures: ${q}`}</h2>
+          <Link href="/courses" className="evidence">Back to all courses</Link>
         </div>
-        {links.length > 0 && (
-          <>
-            <h3 style={{ margin: "28px 0 8px" }}>More free learning (opens the original site)</h3>
-            <ul className="plain">
-              {links.map((l) => (
-                <li key={l.url}><a href={l.url} target="_blank" rel="noreferrer">{l.name}</a> <span className="sub small">· {l.note}</span></li>
-              ))}
-            </ul>
-          </>
+        {search}
+        {!videos && <GridSkeleton n={8} />}
+        {videos && videos.length === 0 && (
+          <div className="empty"><h2>Nothing found</h2><p>{q ? "No lectures match that search. Try a broader topic." : "This provider has not been crawled yet."}</p></div>
         )}
+        {videos && videos.length > 0 && <div className="grid">{videos.map((v) => <VideoCard key={v.video_id} v={v} q="" />)}</div>}
       </>
     );
   }
 
+  const list = (shelves ?? []).filter((s) => cat === "All" || s.category === cat);
+  const empty = providers.filter((p) => p.videos === 0 && (cat === "All" || p.category === cat));
   return (
     <>
-      <div className="section-head">
-        <h2>{current?.name ?? "Courses"}</h2>
-        <Link href="/courses" className="evidence">All providers</Link>
+      <div className="section-head"><h2>Courses</h2><span>Free lectures from {providers.length || "many"} sources, played right here</span></div>
+      {search}
+      <div className="chips">
+        {["All", ...categories].map((c) => (
+          <button key={c} className={`chip${c === cat ? " on" : ""}`} onClick={() => setCat(c)}>{c}</button>
+        ))}
       </div>
-      <form onSubmit={(e) => { e.preventDefault(); router.push(`/courses?p=${slug}&q=${encodeURIComponent(input.trim())}`); }}
-            style={{ display: "flex", gap: 8, marginBottom: 16 }}>
-        <input aria-label="Search this provider" className="pill" style={{ minWidth: 260 }} value={input} onChange={(e) => setInput(e.target.value)} placeholder={`Search ${current?.name ?? "courses"}, for example algorithms`} />
-        <button className="pill on" type="submit">Search</button>
-        {current?.site && <a className="pill" href={current.site} target="_blank" rel="noreferrer">Official site</a>}
-      </form>
-      {!videos && <GridSkeleton n={8} />}
-      {videos && videos.length === 0 && (
-        <div className="empty"><h2>Nothing here yet</h2><p>{q ? "No lectures match that search." : "This provider has not been crawled yet."}</p></div>
+      {!shelves && <GridSkeleton n={8} />}
+      {shelves && list.length === 0 && (
+        <div className="empty"><h2>Courses are loading in</h2><p>The first crawl has not finished. Check back soon.</p></div>
       )}
-      {videos && videos.length > 0 && (
-        <div className="grid">{videos.map((v) => <VideoCard key={v.video_id} v={v} q="" />)}</div>
+      {list.map((s) => (
+        <section key={s.slug} className="shelf">
+          <div className="section-head">
+            <h3>{s.name} <span className="sub small">· {s.count} lectures</span></h3>
+            <Link href={`/courses?p=${s.slug}`} className="evidence">See all</Link>
+          </div>
+          <p className="sub small" style={{ margin: "0 0 8px" }}>{s.blurb}</p>
+          <div className="shelf-row">
+            {s.videos.map((v) => <div className="shelf-item" key={v.video_id}><VideoCard v={v} q="" /></div>)}
+          </div>
+        </section>
+      ))}
+      {empty.length > 0 && <p className="sub small">Still being collected: {empty.map((p) => p.name).join(", ")}.</p>}
+      {links.length > 0 && (
+        <>
+          <h3 style={{ margin: "24px 0 8px" }}>More free learning (opens the original site)</h3>
+          <ul className="plain">{links.map((l) => <li key={l.url}><a href={l.url} target="_blank" rel="noreferrer">{l.name}</a> <span className="sub small">· {l.note}</span></li>)}</ul>
+        </>
       )}
     </>
   );

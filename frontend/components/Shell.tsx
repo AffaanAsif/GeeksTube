@@ -6,11 +6,12 @@ import { useEffect, useState } from "react";
 import { addQuery, getRecentQueries } from "@/lib/store";
 import {
   BoltIcon, CapIcon, ClockIcon, FlameBigIcon, GearIcon, GridIcon, HeartIcon, HistoryIcon, HomeIcon, HourglassIcon, InfoIcon, ListIcon,
-  MenuIcon, QuizIcon, RouteIcon, SearchIcon, TargetIcon,
+  MenuIcon, QuizIcon, RouteIcon, SearchIcon, TargetIcon, WrenchIcon,
 } from "./Icons";
 
 const NAV = [
   { href: "/", label: "Home", Icon: HomeIcon, opt: false },
+  { href: "/problems", label: "Solve a problem", Icon: WrenchIcon, opt: false },
   { href: "/shorts", label: "Shorts", Icon: BoltIcon, opt: false },
   { href: "/courses", label: "Courses", Icon: CapIcon, opt: false },
   { href: "/roadmaps", label: "Roadmaps", Icon: RouteIcon, opt: false },
