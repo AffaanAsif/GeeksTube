@@ -26,4 +26,8 @@ export const SOURCE_LABEL: Record<string, string> = {
   reddit: "Reddit",
   stackexchange: "Stack Exchange",
   hackernews: "Hacker News",
+  github: "GitHub lists",
+  discourse: "Forums",
+  lobsters: "Lobsters",
+  lemmy: "Lemmy",
 };

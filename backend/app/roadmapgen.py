@@ -5,6 +5,8 @@ links, because models invent them. Each step is then filled live with videos, pa
 exactly like the hand-written roadmaps.
 """
 
+import logging
+
 from . import llm
 from .config import Settings
 
@@ -46,6 +48,8 @@ def _text(x, n: int) -> str:
 
 def clean(data: dict) -> dict | None:
     """Turn the model's answer into a roadmap in the same shape as roadmaps.json, or None."""
+    if not isinstance(data.get("steps"), list):  # some models wrap the plan: {"roadmap": {...}}
+        data = next((v for v in data.values() if isinstance(v, dict) and isinstance(v.get("steps"), list)), data)
     steps = []
     for st in (data.get("steps") or [])[:10]:
         if not isinstance(st, dict):
@@ -81,4 +85,8 @@ async def generate(goal: str, level: str, hours: int, background: str, s: Settin
         goal=goal[:200], level=level[:40] or "complete beginner", hours=hours,
         background=background[:400] or "none given",
     )
-    return clean(await llm._complete(prompt, s, max_tokens=2500, timeout=90))
+    data = await llm._complete(prompt, s, max_tokens=3500, timeout=90)
+    road = clean(data)
+    if road is None:
+        logging.getLogger("learntube.llm").warning("roadmap not usable; model returned: %s", str(data)[:400])
+    return road

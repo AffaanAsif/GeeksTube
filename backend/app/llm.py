@@ -90,7 +90,8 @@ async def _complete(prompt: str, s: Settings, max_tokens: int = 500, timeout: in
             if r.status_code != 200:
                 return {}
             return _json("".join(b.get("text", "") for b in r.json().get("content", [])))
-    except (httpx.HTTPError, KeyError, ValueError):
+    except (httpx.HTTPError, KeyError, ValueError, IndexError) as e:
+        logging.getLogger("learntube.llm").warning("LLM call failed: %r", e)
         return {}
 
 

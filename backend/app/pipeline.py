@@ -6,7 +6,7 @@ from . import catalog, db, edu, feed, fixtures, llm, platforms, ranking, relevan
 from .config import Settings
 from .models import HomeResponse, HomeSection, Segment, SearchResponse, VideoResult
 from .search_index import best_segment
-from .sources import archive, hackernews, peertube, reddit, stackexchange, youtube
+from .sources import archive, communities, hackernews, peertube, reddit, stackexchange, youtube
 
 MAX_CANDIDATES = 30  # videos shown for one search
 MAX_SEGMENTS = 12  # videos we fetch transcripts for (the rest start at the linked time)
@@ -73,10 +73,11 @@ async def search(query: str, s: Settings) -> SearchResponse:
         hackernews.search(query, s),
         hackernews.search_stories(query, s),
         llm.infer_gaps(query, s),
+        communities.all_open(query, s),
         return_exceptions=True,
     )
     mentions = []
-    for b in batches[:4]:
+    for b in [*batches[:4], batches[5]]:
         if isinstance(b, list):
             mentions.extend(b)
     gaps = batches[4] if isinstance(batches[4], list) else []
@@ -259,13 +260,13 @@ async def _topic_live(query: str, s: Settings) -> SearchResponse:
 
     searches = [
         reddit.search(query, s), stackexchange.search(query, s),
-        hackernews.search(query, s), hackernews.search_stories(query, s),
+        hackernews.search(query, s), hackernews.search_stories(query, s), communities.all_open(query, s),
     ]
     yt = [youtube.search_ids(t.format(t=topic), s, limit=12) for t in TOPIC_QUERIES]
     got = await asyncio.gather(*searches, *yt, return_exceptions=True)
-    mentions = [m for b in got[:4] if isinstance(b, list) for m in b]
+    mentions = [m for b in got[:5] if isinstance(b, list) for m in b]
     yt_ids: list[str] = []
-    for b in got[4:]:
+    for b in got[5:]:
         if isinstance(b, list):
             yt_ids.extend(x for x in b if x not in yt_ids)
 
@@ -299,7 +300,8 @@ async def _topic_live(query: str, s: Settings) -> SearchResponse:
         fit = LEVEL_FIT[level]
         if hint:
             fit = 1.0 if level == hint else (-0.6 if level == "advanced" and hint == "beginner" else 0.0)
-        score = ranking.score(a, 0.6) + fit + (0.8 if course else 0.0) + (edu.BOOST if free else 0.0)
+        score = (ranking.score(a, 0.6) + fit + (0.8 if course else 0.0) + (edu.BOOST if free else 0.0)
+                 - (0.0 if relevance.prominent(toks, d['title']) else 1.0))
         results.append(VideoResult(
             video_id=vid, title=d["title"], channel=d["channel"], duration=d["duration"],
             thumbnail=d["thumbnail"], published=d["published"],
@@ -310,7 +312,7 @@ async def _topic_live(query: str, s: Settings) -> SearchResponse:
 
     # learning order: beginner first, full courses ahead of single videos, best score within each
     results.sort(key=lambda r: (relevance.LEVEL_RANK[r.level], not r.course, -r.score))
-    results = results[:60]
+    results = relevance.diversify(results, lambda r: r.channel)[:60]
 
     note = None
     if not s.has_youtube:
@@ -365,7 +367,9 @@ async def _topic_search(query: str, s: Settings) -> SearchResponse:
                 level=lvl, course=relevance.is_course(v["title"], v["duration"]),
             )
 
-    results = sorted(merged.values(), key=lambda r: (relevance.LEVEL_RANK[r.level], not r.course, -r.score))[:60]
+    results = relevance.diversify(
+        sorted(merged.values(), key=lambda r: (relevance.LEVEL_RANK[r.level], not r.course, -r.score)),
+        lambda r: r.channel)[:60]
     _remember(results)
     note = live.note if not results else (
         "Some results come from other platforms (PeerTube, Internet Archive)." if any(r.platform != "youtube" for r in results) else live.note

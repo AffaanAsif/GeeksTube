@@ -242,3 +242,16 @@ def test_topic_detection():
     assert not r.is_topic_query("how to center a div")
     assert r.is_relevant(["c++"], "C++ Full Course") and not r.is_relevant(["c++"], "Vitamin C tips")
     assert r.level_hint("c++ for beginners") == "beginner"
+
+
+def test_prominent_and_diversify_and_unlabeled_levels():
+    from app import relevance as r
+    toks = ["docker"]
+    assert r.prominent(toks, "Docker Tutorial for Beginners")
+    assert r.prominent(toks, "Learn Docker in 2026")
+    assert not r.prominent(toks, "What is Grafana - Installation using Docker")
+    assert not r.prominent(toks, "Python FastAPI Tutorial (Part 19): Deploy with Docker")
+    assert r.classify_level("What is Docker? Docker container concept explained || Docker Tutorial 1") == "beginner"
+    items = [("a", i) for i in range(8)] + [("b", 1), ("c", 1)]
+    out = r.diversify(items, lambda x: x[0], per_channel=3)
+    assert [x[0] for x in out[:5]] == ["a", "a", "a", "b", "c"] and len(out) == 10

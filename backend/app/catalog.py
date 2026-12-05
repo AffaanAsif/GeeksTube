@@ -165,10 +165,11 @@ def search(query: str, limit: int = 60, candidates: int = 1500) -> list[dict]:
         fit = 0.0
         if hint:
             fit = 1.0 if d["level"] == hint else 0.0
-        d["_rank"] = -d.pop("rk") + fit + (0.8 if d["course"] else 0.0) + (0.7 if d["free_course"] else 0.0)
+        d["_rank"] = (-d.pop("rk") + fit + (0.8 if d["course"] else 0.0) + (0.7 if d["free_course"] else 0.0)
+                      - (0.0 if relevance.prominent(toks, d["title"]) else 1.0))
         out.append(d)
     out.sort(key=lambda d: (relevance.LEVEL_RANK[d["level"]], not d["course"], -d["_rank"]))
-    return out[:limit]
+    return relevance.diversify(out, lambda d: d["channel"])[:limit]
 
 
 def count() -> int:

@@ -44,7 +44,7 @@ PROBLEM = re.compile(
 _BEGINNER = re.compile(
     r"\b(beginners?|newbies?|noobs?|intro(?:duction|ductory)?|basics?|fundamentals?|crash course|"
     r"for dummies|getting started|from scratch|zero to hero|101|first (?:program|steps?)|absolute|"
-    r"from zero|step by step|full course|complete course|for kids|starter)\b|learn [\w+#. ]{1,30} in \d",
+    r"from zero|step by step|full course|complete course|for kids|starter|what (?:is|are)|explained|tutorial \d+|part 1|install(?:ing|ation)?)\b|learn [\w+#. ]{1,30} in \d",
     re.I,
 )
 _INTERMEDIATE = re.compile(
@@ -163,3 +163,27 @@ def is_course(title: str, duration: int) -> bool:
     if _COURSE.search(title or ""):
         return True
     return duration >= 4 * 3600
+
+
+_LINKERS = {"with", "using", "in", "and", "for", "on", "&", "vs", "to"}
+
+
+def prominent(query_tokens: list[str], title: str) -> bool:
+    """Is the topic the subject of the title, not a side note? 'Docker Tutorial 4' yes,
+    'Grafana installation using Docker' no. Used to rank, never to hide."""
+    words = tokens(title)[:5]
+    for i, w in enumerate(words):
+        if any(hit(t, w) for t in query_tokens) and not (i > 0 and words[i - 1] in _LINKERS):
+            return i <= 3
+    return False
+
+
+def diversify(items: list, channel_of, per_channel: int = 6) -> list:
+    """Keep the order, but let one channel fill at most per_channel slots; the rest go to the end."""
+    seen: dict[str, int] = {}
+    front, back = [], []
+    for it in items:
+        c = channel_of(it)
+        seen[c] = seen.get(c, 0) + 1
+        (front if seen[c] <= per_channel else back).append(it)
+    return front + back

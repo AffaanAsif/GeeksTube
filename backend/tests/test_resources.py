@@ -164,3 +164,19 @@ def test_generated_roadmap_is_cleaned_and_needs_a_key(monkeypatch):
     monkeypatch.setattr(llm, "_complete", fake)
     out = c.post("/api/roadmaps/generate", json={"goal": "learn go", "hours_per_week": 8})
     assert out.status_code == 200 and out.json()["steps"][0]["title"] == "Syntax"
+
+
+def test_json_reader_handles_messy_model_replies():
+    from app import llm
+    assert llm._json('```json\n{"a": 1}\n```') == {"a": 1}
+    assert llm._json('Sure! {"a": 1, "steps": [1,2,],}') == {"a": 1, "steps": [1, 2]}
+    messy = '{\n "hours": 6, // realistic\n "x": "a // b"\n}'
+    assert llm._json(messy)["hours"] == 6
+    assert llm._json("no json here") == {}
+
+
+def test_wrapped_roadmap_is_accepted():
+    from app import roadmapgen
+    step = {"title": "Basics", "level": "beginner", "hours": 5, "query": "docker basics"}
+    data = {"roadmap": {"title": "T", "steps": [step, dict(step, title="B"), dict(step, title="C")]}}
+    assert roadmapgen.clean(data)["steps"][0]["title"] == "Basics"
