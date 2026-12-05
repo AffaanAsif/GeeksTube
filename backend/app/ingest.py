@@ -152,9 +152,9 @@ async def ingest_search(s: Settings, budget: int, topics: list[str]) -> dict:
     if not s.has_youtube:
         out["errors"].append("no YOUTUBE_API_KEY: search skipped")
         return out
-    for template, length in SEARCH_QUERIES:  # every topic's best course first, then the beginner tutorials, so a small budget still covers all topics
-        for topic in topics:
-            toks = relevance.core_tokens(topic)
+    for topic in topics:
+        toks = relevance.core_tokens(topic)
+        for template, length in SEARCH_QUERIES:
             q = template.format(t=topic)
             key = f"sq:{q}"
             if catalog.get_state(key):

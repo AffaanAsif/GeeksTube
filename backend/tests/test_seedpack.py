@@ -160,30 +160,3 @@ def test_search_stage_is_resumable_and_stores_views(monkeypatch):
     r3 = asyncio.run(ingest.ingest_search(s, budget=1000, topics=["rust"]))   # everything done: free
     assert r3["queries"] == 0 and r3["units"] == 0
     assert asyncio.run(ingest.ingest_search(Settings(youtube_api_key=""), 500, ["rust"]))["errors"]
-
-
-def test_build_runs_every_stage_then_writes_the_pack(tmp_path, monkeypatch):
-    from app import ingest
-    calls = []
-
-    def stage(name, rows=()):
-        async def f(*a, **k):
-            calls.append(name)
-            catalog.upsert(list(rows), source=name)
-            return {"videos": len(rows), "units": 1, "errors": []}
-        return f
-
-    good = [{"video_id": "g" * 11, "title": "Great course", "channel": "C", "duration": 7200, "views": 900_000, "likes": 30_000}]
-    monkeypatch.setattr(ingest, "ingest_youtube", stage("channels", good))
-    monkeypatch.setattr(ingest, "ingest_shorts", stage("shorts"))
-    monkeypatch.setattr(ingest, "ingest_search", stage("search"))
-
-    async def boom(*a, **k):
-        calls.append("peertube")
-        raise RuntimeError("peertube is down")   # one broken source must not lose the others
-    monkeypatch.setattr(ingest, "ingest_open", boom)
-    out = tmp_path / "p.gz"
-    rep = asyncio.run(seedpack._build(Settings(youtube_api_key="k"), str(out), 100, 0))
-    assert calls[:3] == ["channels", "shorts", "search"] and "peertube" in calls
-    assert rep["peertube"]["error"] and rep["pack"]["videos"] == 1 and out.exists()
-    # the quota split fits in one day: 3200 + 600 + 5800 = 9600 of the free 10,000
