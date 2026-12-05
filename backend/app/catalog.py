@@ -160,6 +160,7 @@ def search(query: str, limit: int = 60, candidates: int = 1500) -> list[dict]:
         if not relevance.is_relevant(toks, f"{r['title']} {r['channel']} {r['topics']}"):
             continue
         d = dict(r)
+        d["level"] = relevance.classify_level(d["title"], d["channel"], d["duration"])  # current rules, not the ones at insert time
         d["course"] = bool(d["course"])
         d["free_course"] = bool(d["free_course"])
         fit = 0.0
@@ -170,6 +171,12 @@ def search(query: str, limit: int = 60, candidates: int = 1500) -> list[dict]:
         out.append(d)
     out.sort(key=lambda d: (relevance.LEVEL_RANK[d["level"]], not d["course"], -d["_rank"]))
     return relevance.diversify(out, lambda d: d["channel"])[:limit]
+
+
+def get(video_id: str) -> dict | None:
+    with conn() as c:
+        r = c.execute("SELECT * FROM videos WHERE video_id=?", (video_id,)).fetchone()
+    return dict(r) if r else None
 
 
 def count() -> int:

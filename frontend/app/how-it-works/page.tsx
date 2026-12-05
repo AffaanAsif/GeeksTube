@@ -1,4 +1,4 @@
-export const metadata = { title: "How it works | LearnTube" };
+export const metadata = { title: "How it works | GeeksTube" };
 
 const STEPS = [
   ["You describe the exact problem", "Paste the error or say what fails. No need to know the right keywords."],
@@ -12,9 +12,9 @@ const STEPS = [
 export default function HowItWorks() {
   return (
     <div className="how">
-      <h1>How LearnTube works</h1>
+      <h1>How GeeksTube works</h1>
       <p className="sub">
-        Courses make you enrol before you know what is inside. Video sites rank by popularity. LearnTube
+        Courses make you enrol before you know what is inside. Video sites rank by popularity. GeeksTube
         ranks by what people who had your problem actually said solved it.
       </p>
       <ol>
@@ -29,7 +29,7 @@ export default function HowItWorks() {
       </ol>
       <p className="sub small">
         Videos play in YouTube&apos;s own embedded player, so views and credit stay with the creators.
-        LearnTube is an independent project and is not affiliated with YouTube, Reddit, Stack Exchange or
+        GeeksTube is an independent project and is not affiliated with YouTube, Reddit, Stack Exchange or
         Hacker News.
       </p>
     </div>

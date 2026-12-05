@@ -1,5 +1,5 @@
 import type {
-  FeedResponse, HomeResponse, ResourcesResponse, Roadmap, RoadmapSummary, SearchResponse,
+  FeedResponse, HomeResponse, QuizResponse, VideoResult, ResourcesResponse, Roadmap, RoadmapSummary, SearchResponse,
 } from "./types";
 
 const BASE = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/$/, "");
@@ -57,3 +57,20 @@ export function getFeed(
   if (opts.seed !== undefined) p.set("seed", String(opts.seed));
   return get<FeedResponse>(`/api/feed?${p.toString()}`);
 }
+
+export async function getQuiz(topic: string, level: string, n = 5) {
+  const res = await fetch(`${BASE}/api/quiz?topic=${encodeURIComponent(topic)}&level=${encodeURIComponent(level)}&n=${n}`);
+  if (!res.ok) {
+    let msg = `Request failed (${res.status})`;
+    try { msg = (await res.json()).detail || msg; } catch { /* keep default */ }
+    throw new Error(msg);
+  }
+  return (await res.json()) as QuizResponse;
+}
+
+export type CourseProvider = { slug: string; name: string; blurb: string; site: string; videos: number };
+export const getCourseProviders = () =>
+  get<{ providers: CourseProvider[]; links: { name: string; url: string; note: string }[] }>("/api/courses");
+export const getCourseVideos = (slug: string, q = "") =>
+  get<{ provider: string; site: string; videos: VideoResult[] }>(`/api/courses/${encodeURIComponent(slug)}?q=${encodeURIComponent(q)}`);
+export const getVideo = (id: string) => get<VideoResult>(`/api/video/${encodeURIComponent(id)}`);

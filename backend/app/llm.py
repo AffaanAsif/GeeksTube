@@ -75,7 +75,7 @@ async def _complete(prompt: str, s: Settings, max_tokens: int = 500, timeout: in
                               "messages": [{"role": "user", "content": prompt}]},
                     )
                 if r.status_code != 200:
-                    logging.getLogger("learntube.llm").warning("LLM answered %s: %s", r.status_code, r.text[:300])
+                    logging.getLogger("geekstube.llm").warning("LLM answered %s: %s", r.status_code, r.text[:300])
                     return {}
                 return _json(r.json()["choices"][0]["message"]["content"])
             r = await client.post(
@@ -91,7 +91,7 @@ async def _complete(prompt: str, s: Settings, max_tokens: int = 500, timeout: in
                 return {}
             return _json("".join(b.get("text", "") for b in r.json().get("content", [])))
     except (httpx.HTTPError, KeyError, ValueError, IndexError) as e:
-        logging.getLogger("learntube.llm").warning("LLM call failed: %r", e)
+        logging.getLogger("geekstube.llm").warning("LLM call failed: %r", e)
         return {}
 
 

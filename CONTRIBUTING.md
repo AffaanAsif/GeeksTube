@@ -1,4 +1,4 @@
-# Contributing to LearnTube
+# Contributing to GeeksTube
 
 Thanks for helping people learn. The easiest ways to contribute:
 

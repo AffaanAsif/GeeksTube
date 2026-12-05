@@ -5,11 +5,11 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { CheckIcon, ClockIcon, HeartIcon, ReplayIcon } from "@/components/Icons";
 import { Avatar, Thumb, VerdictBadge, watchHref } from "@/components/VideoCard";
-import { getFeed, search, sendFeedback } from "@/lib/api";
+import { getFeed, getVideo, search, sendFeedback } from "@/lib/api";
 import { clock, plural, range, SOURCE_LABEL } from "@/lib/format";
 import {
-  addHistory, addToPlaylist, getHistory, getLiked, getPlaylists, getSaved, getSettings, isLiked, isSaved,
-  toggleLiked, toggleSaved, type Playlist,
+  addHistory, addToPlaylist, getHistory, getLiked, getNote, getPlaylists, getSaved, getSettings, isLiked, isSaved,
+  logActivity, setNote, toggleLiked, toggleSaved, type Playlist,
 } from "@/lib/store";
 import type { VideoResult } from "@/lib/types";
 
@@ -56,6 +56,8 @@ export default function WatchPage() {
   const [autoplay, setAutoplay] = useState(true);
   const [answered, setAnswered] = useState<null | boolean>(null);
   const [replay, setReplay] = useState(0);
+  const [note, setNoteText] = useState("");
+  const [noteSaved, setNoteSaved] = useState(false);
 
   // Find this video: first in the search for the same problem, then in local history/saved
   useEffect(() => {
@@ -70,6 +72,9 @@ export default function WatchPage() {
       search(q).then((d) => { fromSearch = d.results; merge(); }).catch(() => undefined);
     }
     getFeed({ limit: 150 }).then((d) => { fromFeed = d.videos; merge(); }).catch(() => undefined);
+    // Course lectures and other catalog videos are looked up by id
+    let one: VideoResult[] = [];
+    if (id) getVideo(id).then((v) => { one = [v]; if (!cancelled) setPool((p) => [...one, ...p]); }).catch(() => undefined);
     return () => {
       cancelled = true;
     };
@@ -85,9 +90,14 @@ export default function WatchPage() {
     setPlMsg("");
     setAutoplay(getSettings().autoplay);
     setAnswered(null);
+    setNoteText(getNote(id));
+    setNoteSaved(false);
   }, [id]);
   useEffect(() => {
-    if (video) addHistory(video, q);
+    if (video) {
+      addHistory(video, q);
+      logActivity(video);
+    }
   }, [video, q]);
 
   const start = s || video?.segment.start || 0;
@@ -204,6 +214,23 @@ export default function WatchPage() {
             <Link className="evidence" href={watchHref(related[0], q)}>Try the next best match</Link>
           )}
         </div>
+        )}
+
+        {video && !isDemo && (
+          <section className="notes">
+            <h2 style={{ fontSize: 18, fontWeight: 600, margin: "8px 0" }}>Your notes</h2>
+            <textarea
+              aria-label="Your notes for this video"
+              placeholder="Write what you learned in your own words. Notes stay in this browser."
+              value={note}
+              onChange={(e) => { setNoteText(e.target.value); setNoteSaved(false); }}
+              rows={4}
+            />
+            <button className="pill" onClick={() => { setNote(id, video.title, note); setNoteSaved(true); }}>
+              Save note
+            </button>
+            {noteSaved && <span className="sub" role="status"> Saved.</span>}
+          </section>
         )}
 
         {video && (

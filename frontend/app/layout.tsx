@@ -4,7 +4,7 @@ import Shell from "@/components/Shell";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "LearnTube",
+  title: "GeeksTube",
   description: "Find the exact video segment other people say solved your problem.",
 };
 

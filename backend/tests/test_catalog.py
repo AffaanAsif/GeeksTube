@@ -237,3 +237,69 @@ def test_auto_ingest_starts_only_when_enabled(monkeypatch):
         _t.sleep(0.2)
         assert c.get("/api/catalog/stats").status_code == 200
     assert calls == [123]
+
+
+def test_catalog_hits_get_community_evidence(monkeypatch):
+    from app.models import Mention
+    s = Settings(youtube_api_key="")
+    rows = [vid(i, f"Python lesson {i}", f"Ch{i}", 3000) for i in range(30)]
+    catalog.upsert(rows)
+    target = rows[7]["video_id"]
+
+    async def comm(query, s):
+        return {target: {"threads": 3, "upvotes": 40, "worked": 1, "sources": {"github": 2, "lemmy": 1},
+                         "near": None, "evidence": []}}
+    monkeypatch.setattr(pipeline, "_community_for", comm)
+
+    async def boom(*a, **k):
+        raise AssertionError("live lookup must not run")
+    monkeypatch.setattr(pipeline, "_topic_live", boom)
+    resp = asyncio.run(pipeline.search("python", s))
+    hit = next(r for r in resp.results if r.video_id == target)
+    assert hit.threads == 3 and hit.sources == {"github": 2, "lemmy": 1}
+
+
+def test_full_course_is_not_automatically_beginner():
+    from app import relevance as r
+    assert r.classify_level("Dynamic Programming 1D - Full Course - Python") is None
+    assert r.classify_level("Python Full Course for Beginners") == "beginner"
+
+
+def test_english_guess():
+    from app import relevance as r
+    assert r.is_english("Python Tutorial for Beginners")
+    assert not r.is_english("Curso completo de Python desde cero")
+    assert not r.is_english("Python tutorial in Hindi")
+    assert not r.is_english("পাইথন টিউটোরিয়াল")
+
+
+def test_quiz_validation_and_endpoint(monkeypatch):
+    from fastapi.testclient import TestClient
+    from app import main, quizgen
+    good = {"q": "What is 1+1?", "options": ["1", "2", "3", "4"], "answer": 1, "why": "Arithmetic."}
+    bad = [{"q": "x", "options": ["a", "b"], "answer": 0}, {"q": "y", "options": list("abcd"), "answer": 9}, "junk"]
+    assert quizgen.clean([good, *bad]) == [good]
+
+    async def fake(prompt, s, max_tokens=500, timeout=45):
+        return {"questions": [good, *bad]}
+    monkeypatch.setattr(quizgen.llm, "_complete", fake)
+    monkeypatch.setattr(main, "get_settings", lambda: Settings(llm_api_key="k", llm_provider="openai", llm_base_url="http://x", llm_model="m"))
+    r = TestClient(main.app).get("/api/quiz?topic=python")
+    assert r.status_code == 200 and r.json()["questions"] == [good]
+
+
+def test_courses_listing_and_video_lookup():
+    from fastapi.testclient import TestClient
+    from app import courses, main
+    catalog.upsert([vid(1, "Introduction to Algorithms Lecture 1", "MIT OpenCourseWare", 3000),
+                    vid(2, "Short clip", "MIT OpenCourseWare", 120),
+                    vid(3, "Intro to Python", "Someone Else", 3000)])
+    ids = [v.video_id for v in courses.listing("mit")]
+    assert len(ids) == 1
+    assert [v.video_id for v in courses.listing("mit", "algorithms")] == ids
+    assert courses.listing("mit", "kubernetes") == []
+    c = TestClient(main.app)
+    assert next(p for p in c.get("/api/courses").json()["providers"] if p["slug"] == "mit")["videos"] == 1
+    assert c.get("/api/courses/nope").status_code == 404
+    assert c.get(f"/api/video/{ids[0]}").json()["title"].startswith("Introduction")
+    assert c.get("/api/video/doesnotexist").status_code == 404

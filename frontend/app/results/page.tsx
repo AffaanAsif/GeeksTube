@@ -17,6 +17,13 @@ const LEVEL_LABEL: Record<(typeof LEVELS)[number], string> = {
   all: "All levels", course: "Full courses", beginner: "Beginner", intermediate: "Intermediate", advanced: "Advanced",
 };
 
+const TIMES = [
+  { key: "any", label: "Any length", max: Infinity },
+  { key: "15", label: "Under 15 min", max: 15 * 60 },
+  { key: "45", label: "Under 45 min", max: 45 * 60 },
+  { key: "120", label: "Under 2 hours", max: 120 * 60 },
+] as const;
+
 export default function ResultsPage() {
   const sp = useSearchParams();
   const q = sp.get("q") ?? "";
@@ -26,6 +33,8 @@ export default function ResultsPage() {
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("all");
   const [tab, setTab] = useState<Tab>("videos");
   const [level, setLevel] = useState<(typeof LEVELS)[number]>("all");
+  const [time, setTime] = useState<(typeof TIMES)[number]["key"]>("any");
+  const [englishOnly, setEnglishOnly] = useState(true);
 
   useEffect(() => {
     if (q.trim().length < 2) return;
@@ -35,6 +44,7 @@ export default function ResultsPage() {
     setFilter("all");
     setTab(tabParam === "papers" || tabParam === "articles" ? tabParam : "videos");
     setLevel("all");
+    setTime("any");
     search(q)
       .then((d) => !cancelled && setData(d))
       .catch((e: Error) => !cancelled && setError(e.message));
@@ -53,16 +63,19 @@ export default function ResultsPage() {
     return c;
   }, [data]);
   const hasLevels = counts.course + counts.beginner + counts.intermediate + counts.advanced > 0;
+  const nonEnglish = useMemo(() => (data?.results ?? []).filter((v) => v.english === false).length, [data]);
   const shown = useMemo(
     () =>
       data
         ? data.results.filter(
             (v) =>
+              (!englishOnly || v.english !== false) &&
+              (time === "any" || v.duration <= (TIMES.find((x) => x.key === time)?.max ?? Infinity)) &&
               (filter === "all" || (v.sources[filter] ?? 0) > 0) &&
               (level === "all" || (level === "course" ? !!v.course : (v.level || "").toLowerCase() === level)),
           )
         : [],
-    [data, filter, level],
+    [data, filter, level, time, englishOnly],
   );
 
   if (q.trim().length < 2) {
@@ -92,6 +105,21 @@ export default function ResultsPage() {
               {LEVEL_LABEL[l]} ({counts[l]})
             </button>
           ))}
+        </div>
+      )}
+      {tab === "videos" && data && (
+        <div className="chips">
+          {TIMES.map((x) => (
+            <button key={x.key} className={`chip${x.key === time ? " on" : ""}`} onClick={() => setTime(x.key)}>
+              {x.label}
+            </button>
+          ))}
+          {nonEnglish > 0 && (
+            <button className={`chip${englishOnly ? " on" : ""}`} onClick={() => setEnglishOnly((e) => !e)}>
+              {englishOnly ? `English only (${nonEnglish} hidden)` : "Showing all languages"}
+            </button>
+          )}
+          <Link className="chip" href={`/quiz?topic=${encodeURIComponent(q)}`}>Test yourself</Link>
         </div>
       )}
       {tab === "videos" && <div className="chips">

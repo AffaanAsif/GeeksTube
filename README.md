@@ -1,11 +1,11 @@
-# LearnTube
+# GeeksTube
 
 [![CI](https://github.com/YOUR_USERNAME/learntube/actions/workflows/ci.yml/badge.svg)](https://github.com/YOUR_USERNAME/learntube/actions)
 
 **Learn anything from the best free material the internet already recommends: videos at the exact
 moment that matters, research papers, articles and step-by-step roadmaps. Open source, no ads.**
 
-LearnTube is a YouTube-style learning site. Instead of ranking by views, it ranks by what real
+GeeksTube is a YouTube-style learning site. Instead of ranking by views, it ranks by what real
 communities (Hacker News, Stack Exchange, Reddit) recommend, and it links the exact moment in the video.
 
 > Screenshots: add `docs/home.png`, `docs/roadmap.png`, `docs/results.png` and show them here.
@@ -13,7 +13,7 @@ communities (Hacker News, Stack Exchange, Reddit) recommend, and it links the ex
 ## What you get
 
 - **Topic search with levels.** Search "C++" or "docker" and you get on-topic teaching videos sorted beginner, then intermediate, then advanced, with full courses first and filter chips (Full courses, Beginner, Intermediate, Advanced). Every video must name the topic in its title or channel, so unrelated videos are dropped. Needs a YouTube API key for full coverage.
-- **Problem search with exact moments.** Describe a concrete problem and LearnTube reads the public threads that solved it and jumps to the moment in the video.
+- **Problem search with exact moments.** Describe a concrete problem and GeeksTube reads the public threads that solved it and jumps to the moment in the video.
 - **Free course channels.** freeCodeCamp, MIT OpenCourseWare, CS50, Stanford, Khan Academy, 3Blue1Brown and more get a boost and a badge.
 - **Research papers, all of them.** arXiv, OpenAlex and Semantic Scholar (no keys). Each paper must mention the topic in its title or abstract. Sort by most cited, newest or best match, filter to surveys and tutorials, and press "Load more" to keep paging.
 - **Articles.** Wikipedia, dev.to and the best Hacker News stories, relevance-filtered and paged.
@@ -27,9 +27,15 @@ Add your own roadmap in minutes: see [CONTRIBUTING.md](CONTRIBUTING.md).
 - **Backend:** Python + FastAPI (`backend/`)
 - **Storage:** SQLite (search cache, user feedback). History and saved segments live in the browser.
 
+## Community sources (no approval needed)
+
+Besides Hacker News, Stack Exchange and Reddit (optional), GeeksTube reads GitHub "awesome" lists, Discourse forums
+(freeCodeCamp, Python, Rust and others), Lobsters and Lemmy. Add `GITHUB_TOKEN` (free) to raise the GitHub rate limit.
+Each source fails quietly, so one blocked site never breaks a search.
+
 ## The video catalog (many platforms, millions of videos)
 
-Searching YouTube live costs API quota and returns whatever its ranking likes. LearnTube also keeps its
+Searching YouTube live costs API quota and returns whatever its ranking likes. GeeksTube also keeps its
 own **catalog**: a local SQLite database with a full-text index (FTS5) that holds videos from several platforms.
 Searches read the catalog first (milliseconds), then fall back to live sources only when it has too little:
 
@@ -151,7 +157,7 @@ Short version for a class demo: see **DEPLOY.md** (step by step, free, no localh
 **Backend on Render**
 1. Push this repo to GitHub.
 2. In Render choose New, then Blueprint, and select the repo (it reads `render.yaml`). Or create a Web Service by hand with root `backend`, build `pip install -r requirements.txt`, start `uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
-3. Add the environment variables from the table above. Set `CORS_ORIGINS` to your Vercel URL (for example `https://learntube.vercel.app`).
+3. Add the environment variables from the table above. Set `CORS_ORIGINS` to your Vercel URL (for example `https://geekstube.vercel.app`).
 
 **Frontend on Vercel**
 1. Import the repo, set the root directory to `frontend`.
@@ -193,5 +199,15 @@ frontend/app/   home, roadmaps, browse (Longs), categories, results, watch, like
 
 ## Contributing and support
 
-Stars, issues and pull requests are welcome. If LearnTube helped you learn something, a star on GitHub
+Stars, issues and pull requests are welcome. If GeeksTube helped you learn something, a star on GitHub
 helps other learners find it. See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
+
+## What makes GeeksTube different
+
+- **Test yourself**: AI-written multiple-choice quiz for any topic (`/quiz`, needs an LLM key).
+- **Study-time filter**: show only videos that fit the time you have (under 15 min, 45 min, 2 hours).
+- **My progress**: daily goal, learning streak, a 7-day chart, and downloadable notes. Stored in your browser only.
+- **Notes under every video**, collected in one place.
+- **English-only filter** that hides Spanish, Portuguese, French, German and Hindi titles (switchable).
+- Every recommendation shows who vouched for it (Hacker News, Stack Exchange, GitHub lists, forums).
+- **Courses**: free university lectures (MIT OpenCourseWare, Harvard CS50, Stanford, Berkeley, Yale, freeCodeCamp, Khan Academy, top AI courses) playable here without enrolling.

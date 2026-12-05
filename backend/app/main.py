@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from pydantic import BaseModel, Field
 
-from . import catalog, db, feed, ingest, pipeline, resources, roadmapgen, roadmaps
+from . import catalog, courses, db, feed, ingest, pipeline, quizgen, resources, roadmapgen, roadmaps
 from .config import get_settings
 from .models import FeedbackIn, HomeResponse, ResourcesResponse, SearchResponse
 
@@ -27,7 +27,7 @@ async def _auto_ingest():
     """AUTO_INGEST=1: keep filling the video catalog in the background, once a day, so a hosted
     copy needs no terminal. Progress is saved, so each round continues where the last stopped."""
     s = get_settings()
-    log = logging.getLogger("learntube.ingest")
+    log = logging.getLogger("geekstube.ingest")
     while True:
         try:
             report = await ingest.run(s, budget=s.ingest_budget, max_pages=5)
@@ -39,7 +39,7 @@ async def _auto_ingest():
         await asyncio.sleep(24 * 3600)
 
 
-app = FastAPI(title="LearnTube API", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="GeeksTube API", version="0.1.0", lifespan=lifespan)
 settings = get_settings()
 app.add_middleware(
     CORSMiddleware,
@@ -141,6 +141,43 @@ async def generate_roadmap(body: RoadmapIn):
     if not road:
         raise HTTPException(502, "The model did not return a usable roadmap. Try again or rephrase your goal.")
     return road
+
+
+@app.get("/api/courses")
+def course_providers():
+    n = courses.counts()
+    return {"providers": [{"slug": p["slug"], "name": p["name"], "blurb": p["blurb"], "site": p["site"], "videos": n[p["slug"]]}
+                          for p in courses.PROVIDERS], "links": courses.LINKS}
+
+
+@app.get("/api/courses/{slug}")
+def course_list(slug: str, q: str = Query("", max_length=100)):
+    p = courses.provider(slug)
+    if not p:
+        raise HTTPException(404, "unknown provider")
+    return {"provider": p["name"], "site": p["site"], "videos": courses.listing(slug, q)}
+
+
+@app.get("/api/video/{video_id}")
+def one_video(video_id: str):
+    d = catalog.get(video_id)
+    if not d:
+        raise HTTPException(404, "not in the catalog")
+    d["_rank"] = 0.0
+    d["course"], d["free_course"] = bool(d["course"]), bool(d["free_course"])
+    return pipeline._from_catalog([d])[0]
+
+
+@app.get("/api/quiz")
+async def quiz(topic: str = Query(..., min_length=2, max_length=120), level: str = Query("beginner", max_length=30),
+               n: int = Query(5, ge=3, le=10)):
+    s = get_settings()
+    if not s.has_llm:
+        raise HTTPException(503, "Quizzes need an LLM key. Set LLM_API_KEY in the backend settings.")
+    qs = await quizgen.generate(topic, level, n, s)
+    if not qs:
+        raise HTTPException(502, "The model did not return a usable quiz. Try again.")
+    return {"topic": topic, "questions": qs}
 
 
 @app.post("/api/feedback")

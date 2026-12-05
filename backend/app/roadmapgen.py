@@ -1,4 +1,4 @@
-"""Personalised roadmaps: any LLM writes the plan, LearnTube fills each step with real material.
+"""Personalised roadmaps: any LLM writes the plan, GeeksTube fills each step with real material.
 
 The model only writes the plan (step titles, levels, hours and search phrases). It is never asked for
 links, because models invent them. Each step is then filled live with videos, papers and articles,
@@ -88,5 +88,5 @@ async def generate(goal: str, level: str, hours: int, background: str, s: Settin
     data = await llm._complete(prompt, s, max_tokens=3500, timeout=90)
     road = clean(data)
     if road is None:
-        logging.getLogger("learntube.llm").warning("roadmap not usable; model returned: %s", str(data)[:400])
+        logging.getLogger("geekstube.llm").warning("roadmap not usable; model returned: %s", str(data)[:400])
     return road

@@ -31,7 +31,7 @@ class Settings:
     reddit_client_id: str = field(default_factory=lambda: _env("REDDIT_CLIENT_ID"))
     reddit_client_secret: str = field(default_factory=lambda: _env("REDDIT_CLIENT_SECRET"))
     reddit_user_agent: str = field(
-        default_factory=lambda: _env("REDDIT_USER_AGENT", "learntube/0.1 (portfolio project)")
+        default_factory=lambda: _env("REDDIT_USER_AGENT", "geekstube/0.1 (portfolio project)")
     )
     stackexchange_key: str = field(default_factory=lambda: _env("STACKEXCHANGE_KEY"))
     github_token: str = field(default_factory=lambda: _env("GITHUB_TOKEN"))
@@ -47,7 +47,7 @@ class Settings:
             o.strip() for o in _env("CORS_ORIGINS", "http://localhost:3000").split(",") if o.strip()
         ]
     )
-    db_path: str = field(default_factory=lambda: _env("DB_PATH", "learntube.db"))
+    db_path: str = field(default_factory=lambda: _env("DB_PATH", "geekstube.db"))
     demo_flag: str = field(default_factory=lambda: _env("DEMO_MODE"))
     cache_ttl_hours: float = field(default_factory=lambda: float(_env("CACHE_TTL_HOURS", "24") or 24))
     snapshot_path: str = field(default_factory=lambda: _env("SNAPSHOT_PATH", "data/snapshot.json"))

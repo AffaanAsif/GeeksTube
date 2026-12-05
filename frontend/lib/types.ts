@@ -31,6 +31,7 @@ export type VideoResult = {
   platform?: "youtube" | "peertube" | "archive";
   embed_url?: string | null;
   url?: string | null;
+  english?: boolean;
 };
 
 export type SearchResponse = {
@@ -108,3 +109,6 @@ export type Roadmap = {
   capstone: { title: string; description: string };
   steps: RoadmapStep[];
 };
+
+export type QuizQuestion = { q: string; options: string[]; answer: number; why: string };
+export type QuizResponse = { topic: string; questions: QuizQuestion[] };

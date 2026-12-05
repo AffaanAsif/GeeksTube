@@ -97,6 +97,46 @@ export function removeFromPlaylist(id: string, videoId: string): Playlist[] {
   return list;
 }
 
+// Learning activity: one entry per video per day, used for the streak and the weekly chart
+export type Activity = { day: string; id: string; title: string; minutes: number };
+export const dayKey = (d = new Date()) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+export const getActivity = (): Activity[] => read<Activity[]>("gf_activity", []);
+
+export function logActivity(video: VideoResult) {
+  const day = dayKey();
+  const list = getActivity();
+  if (list.some((a) => a.day === day && a.id === video.video_id)) return;
+  const seg = video.segment.end > video.segment.start ? video.segment.end - video.segment.start : video.duration;
+  write("gf_activity", [...list, { day, id: video.video_id, title: video.title, minutes: Math.max(1, Math.round(seg / 60)) }].slice(-1500));
+}
+
+/** Consecutive days with activity, ending today (or yesterday, so the streak is not lost before you study today). */
+export function streak(list: Activity[]): number {
+  const days = new Set(list.map((a) => a.day));
+  const d = new Date();
+  if (!days.has(dayKey(d))) d.setDate(d.getDate() - 1);
+  let n = 0;
+  while (days.has(dayKey(d))) {
+    n++;
+    d.setDate(d.getDate() - 1);
+  }
+  return n;
+}
+
+export const getGoal = (): number => read<number>("gf_goal", 30);
+export const setGoal = (m: number) => write("gf_goal", m);
+
+// Personal notes, one text per video
+export const getAllNotes = () => read<Record<string, { text: string; title: string }>>("gf_notes_v2", {});
+export const getNote = (id: string): string => getAllNotes()[id]?.text ?? "";
+export function setNote(id: string, title: string, text: string) {
+  const all = getAllNotes();
+  if (text.trim()) all[id] = { text, title };
+  else delete all[id];
+  write("gf_notes_v2", all);
+}
+
 export type Settings = { autoplay: boolean };
 export const getSettings = (): Settings => ({ autoplay: true, ...read<Partial<Settings>>("gf_settings", {}) });
 export const setSettings = (s: Settings) => write("gf_settings", s);

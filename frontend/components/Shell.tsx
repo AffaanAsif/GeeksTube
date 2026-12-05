@@ -5,13 +5,16 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { addQuery, getRecentQueries } from "@/lib/store";
 import {
-  ClockIcon, GearIcon, GridIcon, HeartIcon, HistoryIcon, HomeIcon, HourglassIcon, InfoIcon, ListIcon,
-  MenuIcon, RouteIcon, SearchIcon, TargetIcon,
+  CapIcon, ClockIcon, FlameBigIcon, GearIcon, GridIcon, HeartIcon, HistoryIcon, HomeIcon, HourglassIcon, InfoIcon, ListIcon,
+  MenuIcon, QuizIcon, RouteIcon, SearchIcon, TargetIcon,
 } from "./Icons";
 
 const NAV = [
   { href: "/", label: "Home", Icon: HomeIcon, opt: false },
+  { href: "/courses", label: "Courses", Icon: CapIcon, opt: false },
   { href: "/roadmaps", label: "Roadmaps", Icon: RouteIcon, opt: false },
+  { href: "/progress", label: "My progress", Icon: FlameBigIcon, opt: false },
+  { href: "/quiz", label: "Quiz", Icon: QuizIcon, opt: false },
   { href: "/browse?dur=xlong", label: "Longs", Icon: HourglassIcon, opt: false },
   { href: "/liked", label: "Liked", Icon: HeartIcon, opt: true },
   { href: "/history", label: "History", Icon: HistoryIcon, opt: true },
@@ -81,9 +84,9 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           <button className="icon-btn" aria-label="Toggle menu" aria-expanded={!mini} type="button" onClick={toggleMenu}>
             <MenuIcon />
           </button>
-          <Link href="/" className="logo" aria-label="LearnTube home">
+          <Link href="/" className="logo" aria-label="GeeksTube home">
             <span className="logo-mark" aria-hidden="true"><TargetIcon /></span>
-            <span className="logo-text">LearnTube</span>
+            <span className="logo-text">GeeksTube</span>
           </Link>
         </div>
         <form className="search" onSubmit={submit} role="search">

@@ -65,3 +65,12 @@ export function TargetIcon() {
 export const RouteIcon = ({ className }: P) => (
   <svg {...base} className={className}><circle cx="6" cy="18" r="2.5" /><circle cx="18" cy="6" r="2.5" /><path d="M8.5 18H15a3 3 0 000-6H9a3 3 0 010-6h6.5" /></svg>
 );
+export const FlameBigIcon = ({ className }: P) => (
+  <svg {...base} className={className}><path d="M12 3c1 3-3 5-3 9a4 4 0 008 0c0-2-1-3-1-5 2 1 4 3 4 6a8 8 0 01-16 0c0-5 5-6 8-10z" /></svg>
+);
+export const QuizIcon = ({ className }: P) => (
+  <svg {...base} className={className}><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 015 .5c0 1.6-2.5 2-2.5 3.5M12 17h.01" /></svg>
+);
+export const CapIcon = ({ className }: P) => (
+  <svg {...base} className={className}><path d="M2 9l10-5 10 5-10 5z" /><path d="M6 11.5V16c0 1.5 3 3 6 3s6-1.5 6-3v-4.5" /></svg>
+);

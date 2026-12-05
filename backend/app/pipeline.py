@@ -326,17 +326,31 @@ async def _topic_live(query: str, s: Settings) -> SearchResponse:
 CATALOG_ENOUGH = 24  # this many on-topic videos in the catalog and we skip the live lookups
 
 
-def _from_catalog(rows: list[dict]) -> list[VideoResult]:
+def _from_catalog(rows: list[dict], agg: dict | None = None) -> list[VideoResult]:
     out = []
     for d in rows:
+        a = (agg or {}).get(d["video_id"])
         out.append(VideoResult(
             video_id=d["video_id"], title=d["title"], channel=d["channel"], duration=d["duration"],
             thumbnail=d["thumbnail"], published=d["published"],
             segment=Segment(start=0, end=0, from_transcript=False),
             level=d["level"], course=d["course"], free_course=d["free_course"] or edu.is_free_course(d["channel"]),
-            score=round(d["_rank"], 3),
+            threads=a["threads"] if a else 0, upvotes=a["upvotes"] if a else 0,
+            sources=a["sources"] if a else {}, evidence=a["evidence"] if a else [],
+            score=round(d["_rank"] + (ranking.score(a, 0.0) if a else 0.0), 3),
         ))
     return out
+
+
+async def _community_for(query: str, s: Settings) -> dict:
+    """Community recommendations for a topic, aggregated per video. Never raises, gives up after 15 s."""
+    try:
+        got = await asyncio.wait_for(asyncio.gather(
+            reddit.search(query, s), stackexchange.search(query, s), hackernews.search(query, s),
+            hackernews.search_stories(query, s), communities.all_open(query, s), return_exceptions=True), 15)
+    except asyncio.TimeoutError:
+        return {}
+    return ranking.aggregate([m for b in got if isinstance(b, list) for m in b])
 
 
 async def _topic_search(query: str, s: Settings) -> SearchResponse:
@@ -345,9 +359,15 @@ async def _topic_search(query: str, s: Settings) -> SearchResponse:
     The catalog answers instantly. When it holds fewer than CATALOG_ENOUGH on-topic videos, the
     live sources run and whatever they find is saved back, so the catalog grows with use.
     """
-    have = _from_catalog(catalog.search(query, limit=60))
-    if len(have) >= CATALOG_ENOUGH:
+    rows = catalog.search(query, limit=60)
+    if len(rows) >= CATALOG_ENOUGH:
+        # the catalog has the videos; community sources add who recommended them
+        agg = await _community_for(query, s)
+        have = _from_catalog(rows, agg)
+        have = relevance.diversify(
+            sorted(have, key=lambda r: (relevance.LEVEL_RANK[r.level], not r.course, -r.score)), lambda r: r.channel)
         return SearchResponse(query=query, results=have)
+    have = _from_catalog(rows)
 
     live = await _topic_live(query, s)
     merged = {r.video_id: r for r in have}

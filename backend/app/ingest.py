@@ -122,7 +122,7 @@ async def run(s: Settings, budget: int = 9000, max_pages: int = 10, only: str | 
 
 
 def main() -> None:
-    p = argparse.ArgumentParser(description="Fill the LearnTube video catalog.")
+    p = argparse.ArgumentParser(description="Fill the GeeksTube video catalog.")
     p.add_argument("--budget", type=int, default=9000, help="YouTube quota units to spend this run")
     p.add_argument("--max-pages", type=int, default=10, help="pages per channel/topic per run")
     p.add_argument("--only", choices=["youtube", "peertube", "archive"])

@@ -1,6 +1,6 @@
-# Put LearnTube online (no localhost)
+# Put GeeksTube online (no localhost)
 
-You end up with one web address, for example `https://learntube.vercel.app`. Open it from any phone or laptop.
+You end up with one web address, for example `https://geekstube.vercel.app`. Open it from any phone or laptop.
 Everything runs on the hosts' servers, so nothing has to run on your computer.
 
 Two free services are used:
@@ -10,14 +10,14 @@ Two free services are used:
 You need free accounts on GitHub, Render and Vercel. Total time: about 20 minutes.
 
 ## Step 1. Put the code on GitHub
-1. Create a new empty repository on github.com (for example `learntube`).
-2. Unzip `LearnTube.zip`. In Command Prompt, inside the folder:
+1. Create a new empty repository on github.com (for example `geekstube`).
+2. Unzip `GeeksTube.zip`. In Command Prompt, inside the folder:
    ```
    git init
    git add .
-   git commit -m "LearnTube"
+   git commit -m "GeeksTube"
    git branch -M main
-   git remote add origin https://github.com/AffaanAsif/learntube.git
+   git remote add origin https://github.com/AffaanAsif/geekstube.git
    git push -u origin main
    ```
 
@@ -42,11 +42,11 @@ Blueprint way:
 1. Go to vercel.com, then **Add New Project**, and choose the same repository.
 2. Set **Root Directory** to `frontend`.
 3. Under Environment Variables add `NEXT_PUBLIC_API_URL` = your Render address (no slash at the end).
-4. Deploy. Copy your website address, like `https://learntube.vercel.app`.
+4. Deploy. Copy your website address, like `https://geekstube.vercel.app`.
 
 ## Step 4. Connect them
 In Render, open your service, then Environment, and set `CORS_ORIGINS` to your Vercel address
-(for example `https://learntube.vercel.app`). Save. Render restarts by itself.
+(for example `https://geekstube.vercel.app`). Save. Render restarts by itself.
 
 Now open your Vercel address and search for `docker`. That is the address you show in class.
 

@@ -47,7 +47,7 @@ export default function NewRoadmapPage() {
     <div className="road">
       <p className="sub small"><Link href="/roadmaps">Roadmaps</Link> / Make my own</p>
       <h1 className="road-title">Make a roadmap for you</h1>
-      <p className="sub">Tell us your goal. An AI model writes the plan, and LearnTube fills every step with videos, papers and articles people recommend.</p>
+      <p className="sub">Tell us your goal. An AI model writes the plan, and GeeksTube fills every step with videos, papers and articles people recommend.</p>
       <form className="genform" onSubmit={submit}>
         <label>What do you want to be able to do?
           <input value={goal} onChange={(e) => setGoal(e.target.value)} placeholder="Build and deploy my own web apps with Rust" required minLength={3} maxLength={200} />

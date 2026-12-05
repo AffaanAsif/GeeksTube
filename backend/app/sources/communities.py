@@ -14,7 +14,7 @@ from ..config import Settings
 from ..extract import snippet_around, strip_html, videos_in_text
 from ..models import Mention
 
-UA = {"User-Agent": "learntube/1.0 (educational project)"}
+UA = {"User-Agent": "geekstube/1.0 (educational project)"}
 
 DISCOURSE_FORUMS = [
     ("forum.freecodecamp.org", "freeCodeCamp forum"),

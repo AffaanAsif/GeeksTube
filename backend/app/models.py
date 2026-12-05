@@ -1,6 +1,6 @@
 from pydantic import BaseModel, Field, model_validator
 
-from . import platforms
+from . import platforms, relevance
 
 
 class Mention(BaseModel):
@@ -55,12 +55,14 @@ class VideoResult(BaseModel):
     platform: str = "youtube"  # youtube | peertube | archive
     embed_url: str | None = None  # what the watch page puts in its player
     url: str | None = None  # the video's own page, for "open on original site"
+    english: bool = True  # a title that looks English; the site lets people filter on it
 
     @model_validator(mode="after")
     def _where(self):
         self.platform = platforms.kind(self.video_id)
         self.embed_url = platforms.embed_url(self.video_id)
         self.url = platforms.page_url(self.video_id)
+        self.english = relevance.is_english(self.title)
         return self
 
 

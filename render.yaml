@@ -17,7 +17,7 @@ services:
       - key: REDDIT_CLIENT_SECRET
         sync: false
       - key: REDDIT_USER_AGENT
-        value: "learntube/0.1 (by u/YOUR_REDDIT_USERNAME)"
+        value: "geekstube/0.1 (by u/YOUR_REDDIT_USERNAME)"
       - key: LLM_PROVIDER
         value: anthropic
       - key: LLM_API_KEY
@@ -25,7 +25,7 @@ services:
       - key: LLM_MODEL
         value: claude-sonnet-4-5
       - key: CORS_ORIGINS
-        sync: false          # your Vercel address, for example https://learntube.vercel.app
+        sync: false          # your Vercel address, for example https://geekstube.vercel.app
       - key: AUTO_INGEST
         value: "1"           # fills the video catalog in the background, once a day, no terminal needed
       - key: INGEST_BUDGET

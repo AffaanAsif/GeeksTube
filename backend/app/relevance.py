@@ -44,7 +44,7 @@ PROBLEM = re.compile(
 _BEGINNER = re.compile(
     r"\b(beginners?|newbies?|noobs?|intro(?:duction|ductory)?|basics?|fundamentals?|crash course|"
     r"for dummies|getting started|from scratch|zero to hero|101|first (?:program|steps?)|absolute|"
-    r"from zero|step by step|full course|complete course|for kids|starter|what (?:is|are)|explained|tutorial \d+|part 1|install(?:ing|ation)?)\b|learn [\w+#. ]{1,30} in \d",
+    r"from zero|step by step|for kids|starter|what (?:is|are)|explained|tutorial \d+|part 1|install(?:ing|ation)?)\b|learn [\w+#. ]{1,30} in \d",
     re.I,
 )
 _INTERMEDIATE = re.compile(
@@ -187,3 +187,17 @@ def diversify(items: list, channel_of, per_channel: int = 6) -> list:
         seen[c] = seen.get(c, 0) + 1
         (front if seen[c] <= per_channel else back).append(it)
     return front + back
+
+
+_NON_EN = re.compile(
+    r"\b(en espa[nñ]ol|espa[nñ]ol|em portugu[eê]s|portugu[eê]s|curso (completo|de)|aprende|aprenda|"
+    r"desde cero|do zero|para principiantes|tutoriel|en fran[cç]ais|auf deutsch|deutsch|"
+    r"in hindi|hindi me|hindi mein|in urdu|urdu me|in tamil|in telugu|in bangla|bahasa)\b", re.I)
+
+
+def is_english(title: str) -> bool:
+    """Conservative guess: false for a non-Latin script, or an obvious Spanish, Portuguese, French, German or Hindi marker."""
+    letters = [c for c in title if c.isalpha()]
+    if letters and sum(1 for c in letters if ord(c) > 0x24F) / len(letters) > 0.3:
+        return False
+    return not _NON_EN.search(title)
