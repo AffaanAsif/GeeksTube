@@ -86,3 +86,13 @@ Three things work together, and none needs a terminal:
 
 Free Render erases its disk when it redeploys, so after a redeploy the catalog refills over the next rounds.
 To make it permanent, use a host with a persistent disk (Render paid, Fly.io volume, or a small VPS).
+
+
+## What the home feed is made of
+
+The home page works like HackerTube: an endless grid of videos that developers keep recommending on Hacker News, plus every video the crawler has collected from YouTube channels, PeerTube and the Internet Archive. It refreshes by itself:
+
+- The backend rebuilds the Hacker News part every 6 hours in the background and the catalog every 12 hours (`AUTO_INGEST=1`).
+- `/api/admin/ingest?key=...&only=feed` rebuilds the Hacker News feed on demand; the GitHub Actions job calls the full crawl every 6 hours, which includes it.
+- The page itself reloads its grid every 10 minutes while you sit at the top of it.
+- Categories page: `/api/feed` now also returns a `tree` (top category, sub-topics and counts) and accepts `mode=recent|longs|gems|all` and `sub=`.

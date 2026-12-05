@@ -46,7 +46,7 @@ settings = get_settings()
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
-    allow_origin_regex=r"https://[a-z0-9-]+\.vercel\.app",  # any Vercel address works with no setup; custom domains go in CORS_ORIGINS
+    allow_origin_regex=r"https://([a-z0-9-]+\.vercel\.app|([a-z0-9-]+\.)?geekstube\.tech)",  # Vercel addresses and geekstube.tech work with no setup; other domains go in CORS_ORIGINS
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
@@ -94,8 +94,10 @@ async def get_feed(
     limit: int = Query(24, ge=1, le=100),
     offset: int = Query(0, ge=0, le=100000),
     seed: int | None = Query(None, ge=0, le=2**31),
+    mode: str | None = Query(None, pattern="^(recent|longs|gems|all)$"),
+    sub: str | None = Query(None, max_length=80),
 ):
-    return await feed.get_feed(get_settings(), cat, dur, limit, offset, seed)
+    return await feed.get_feed(get_settings(), cat, dur, limit, offset, seed, mode, sub)
 
 
 @app.get("/api/search", response_model=SearchResponse)
@@ -208,7 +210,7 @@ _ingest_job: dict = {"task": None, "report": None}
 
 
 @app.get("/api/admin/ingest")
-async def admin_ingest(key: str = Query("", max_length=200), only: str = Query("", pattern="^(youtube|shorts|peertube|archive)?$"),
+async def admin_ingest(key: str = Query("", max_length=200), only: str = Query("", pattern="^(youtube|shorts|peertube|archive|feed)?$"),
                        budget: int = Query(3000, ge=100, le=9000)):
     """Fill the catalog from a browser, for hosts with no terminal (Render free). Set ADMIN_KEY to switch it on.
     First call starts a background crawl and answers at once; call again to read the last report."""

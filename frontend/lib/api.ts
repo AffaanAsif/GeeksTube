@@ -47,10 +47,12 @@ export async function sendFeedback(videoId: string, query: string, solved: boole
 }
 
 export function getFeed(
-  opts: { cat?: string; dur?: string; limit?: number; offset?: number; seed?: number } = {},
+  opts: { cat?: string; sub?: string; mode?: string; dur?: string; limit?: number; offset?: number; seed?: number } = {},
 ) {
   const p = new URLSearchParams();
   if (opts.cat) p.set("cat", opts.cat);
+  if (opts.sub) p.set("sub", opts.sub);
+  if (opts.mode) p.set("mode", opts.mode);
   if (opts.dur) p.set("dur", opts.dur);
   if (opts.limit) p.set("limit", String(opts.limit));
   if (opts.offset) p.set("offset", String(opts.offset));

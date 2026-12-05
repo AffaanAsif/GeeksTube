@@ -16,11 +16,15 @@ const PAGE = 24;
  */
 export default function FeedGrid({
   cat = "",
+  sub = "",
+  mode = "",
   dur = "",
   onMeta,
   emptyHint,
 }: {
   cat?: string;
+  sub?: string;
+  mode?: string;
   dur?: string;
   onMeta?: (m: FeedMeta) => void;
   emptyHint?: string;
@@ -43,7 +47,7 @@ export default function FeedGrid({
     setLoading(true);
     const g = gen.current;
     try {
-      const r = await getFeed({ cat, dur, limit: PAGE, offset: next.current, seed: seed.current });
+      const r = await getFeed({ cat, sub, mode, dur, limit: PAGE, offset: next.current, seed: seed.current });
       if (g !== gen.current) return;
       setVideos((prev) => {
         const seen = new Set(prev.map((v) => v.video_id));
@@ -61,7 +65,7 @@ export default function FeedGrid({
         setLoading(false);
       }
     }
-  }, [cat, dur]);
+  }, [cat, sub, mode, dur]);
 
   // New filter or new visit: start over with a fresh seed
   useEffect(() => {

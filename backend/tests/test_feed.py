@@ -108,3 +108,37 @@ def test_demo_feed(monkeypatch):
     monkeypatch.setenv("DEMO_MODE", "1")
     out = asyncio.run(feed.get_feed(Settings(), None, None))
     assert out["demo"] and out["videos"] and out["categories"]
+
+
+def test_subcategories_and_tree():
+    tops = feed.categorize("Intro to the Linux kernel scheduler")
+    subs = feed.subcategorize("Intro to the Linux kernel scheduler", "Chan", tops)
+    assert len(subs) == len(tops)
+    assert any(s in ("Operating systems", "Linux and open source") for s in subs)
+    tree = feed._tree([{"video_id": "a", "title": "Docker and Kubernetes in production", "channel": "", "categories": ["Linux and systems"]}])
+    assert tree[0]["name"] == "Linux and systems" and tree[0]["count"] == 1
+    assert tree[0]["subs"][0]["name"] == "Cloud and DevOps"
+
+
+def test_modes_and_catalog_merge():
+    from app import catalog
+    db.save_feed([
+        {"video_id": "g" * 11, "title": "Hidden gem talk", "channel": "C", "duration": 5000, "categories": ["Programming"],
+         "threads": 1, "upvotes": 40, "score": 3, "published": "2020-01-01T00:00:00Z"},
+        {"video_id": "p" * 11, "title": "Popular talk", "channel": "C", "duration": 900, "categories": ["Programming"],
+         "threads": 9, "upvotes": 900, "score": 9, "published": "2024-01-01T00:00:00Z"},
+    ])
+    catalog.upsert([{"video_id": "c" * 11, "title": "Learn Python in two hours", "channel": "Ch", "duration": 7200,
+                     "thumbnail": "", "published": "2025-05-05T00:00:00Z"}], source="test")
+    s = Settings()
+    allv = asyncio.run(feed.get_feed(s, None, None))
+    assert {"g" * 11, "p" * 11, "c" * 11} <= {v["video_id"] for v in allv["videos"]}  # catalog videos join the feed
+    gems = asyncio.run(feed.get_feed(s, None, None, mode="gems"))
+    assert [v["video_id"] for v in gems["videos"]] == ["g" * 11]
+    longs = asyncio.run(feed.get_feed(s, None, None, mode="longs"))
+    assert {v["video_id"] for v in longs["videos"]} == {"g" * 11, "c" * 11}
+    recent = asyncio.run(feed.get_feed(s, None, None, mode="recent"))
+    assert recent["videos"][0]["video_id"] == "c" * 11
+    assert recent["tree"] and "subs" in recent["tree"][0]
+    sub = asyncio.run(feed.get_feed(s, "Python", None, sub="Python basics"))
+    assert [v["video_id"] for v in sub["videos"]] == ["c" * 11]

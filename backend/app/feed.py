@@ -32,8 +32,176 @@ CATEGORIES: dict[str, list[str]] = {
     "Hardware": ["hardware", "chip", "cpu", "gpu", "fpga", "circuit", "electronics", "semiconductor", "raspberry", "arduino", "embedded"],
     "Games and graphics": ["game", "games", "graphics", "shader", "rendering", "unity", "unreal", "opengl", "vulkan"],
     "Business and startups": ["startup", "founder", "business", "company", "career", "hiring", "management", "product", "economy"],
+    "Design and media": ["design", "animation", "graphic", "typography", "ux", "film", "music", "photography", "creative coding"],
+    "Computing history": ["history of", "retro", "vintage", "pioneer", "demoscene", "documentary", "legacy", "mainframe"],
+    "Engineering and making": ["mechanical", "3d printing", "cnc", "maker", "diy", "woodworking", "aerospace", "aviation", "civil", "manufacturing", "robotics", "electric vehicle"],
     "Talks and interviews": ["talk", "keynote", "interview", "conference", "lecture", "podcast", "conversation", "panel"],
 }
+
+
+# Second level: each top category has a few sub-topics, so the Categories page can show counts like
+# "Python, Ruby and scripting 120". A video gets the best-matching sub-topic of each of its categories.
+SUBS: dict[str, dict[str, list[str]]] = {
+    "AI and ML": {
+        "Machine learning and deep learning": ["machine learning", "deep learning", "neural", "training", "pytorch", "tensorflow"],
+        "LLMs and generative AI": ["llm", "gpt", "chatgpt", "openai", "transformer", "diffusion", "agents", "claude", "gemini"],
+        "Robotics and vision": ["robot", "vision", "autonomous", "self-driving", "speech", "nlp"],
+        "Data science and statistics": ["data", "statistics", "pandas", "analysis", "visualization"],
+    },
+    "Programming": {
+        "Software architecture and design": ["architecture", "design pattern", "microservice", "system design", "clean code"],
+        "Algorithms and data structures": ["algorithm", "data structure", "sorting", "graph", "dynamic programming", "leetcode"],
+        "Compilers and language design": ["compiler", "interpreter", "parser", "language design", "type system", "lisp", "functional"],
+        "Testing and debugging": ["testing", "debugging", "debugger", "profiling", "tdd"],
+        "Careers and open source": ["career", "open source", "interview", "hiring", "developer"],
+    },
+    "C and C++": {
+        "Modern C++": ["c++", "cpp", "stl", "template", "cppcon", "c++20", "c++17"],
+        "C and pointers": ["c programming", "pointers", "malloc", "memory", "c language"],
+    },
+    "Python": {
+        "Python basics": ["python", "beginner", "tutorial"],
+        "Python web and data": ["django", "flask", "pandas", "numpy", "fastapi"],
+    },
+    "Web development": {
+        "JavaScript and TypeScript": ["javascript", "typescript", "node", "js"],
+        "React and front end": ["react", "nextjs", "css", "html", "frontend", "svelte", "vue"],
+        "Browsers and the web": ["browser", "web", "http", "chrome", "firefox"],
+    },
+    "Rust and Go": {
+        "Rust": ["rust", "cargo"],
+        "Go and Zig": ["golang", "zig", "go "],
+    },
+    "Security": {
+        "Hacking and exploits": ["hack", "hacking", "exploit", "ctf", "pentest", "vulnerab", "cve"],
+        "Cryptography": ["crypto", "encryption", "cipher", "tls"],
+        "Reverse engineering and malware": ["reverse engineering", "malware", "binary", "disassembl"],
+        "Privacy and surveillance": ["privacy", "surveillance", "tracking", "tor"],
+    },
+    "Linux and systems": {
+        "Linux and open source": ["linux", "kernel", "unix", "bash", "shell", "ssh"],
+        "Cloud and DevOps": ["docker", "kubernetes", "devops", "cloud", "aws", "deployment"],
+        "Networking": ["network", "tcp", "dns", "routing", "packet"],
+        "Databases and storage": ["database", "sql", "postgres", "sqlite", "storage", "filesystem"],
+        "Operating systems": ["operating system", "kernel", "scheduler", "boot"],
+        "Distributed systems": ["distributed", "consensus", "scaling", "reliability"],
+    },
+    "Science and math": {
+        "Physics and space": ["physics", "space", "universe", "quantum", "cosmos", "astronomy"],
+        "Mathematics": ["math", "mathematics", "theorem", "proof", "algebra", "calculus"],
+        "Biology and chemistry": ["biology", "chemistry", "dna", "cell", "molecule"],
+        "Computation theory": ["complexity", "computability", "automata", "logic"],
+    },
+    "Hardware": {
+        "Computer architecture and CPUs": ["cpu", "architecture", "chip", "risc", "pipeline"],
+        "Electronics and circuits": ["circuit", "electronics", "fpga", "analog", "pcb"],
+        "Embedded and DIY": ["raspberry", "arduino", "embedded", "microcontroller"],
+        "Semiconductors": ["semiconductor", "lithography", "fab", "transistor"],
+    },
+    "Games and graphics": {
+        "Game programming and engines": ["game", "unity", "unreal", "godot", "engine"],
+        "Computer graphics and rendering": ["graphics", "shader", "rendering", "opengl", "vulkan", "ray tracing"],
+    },
+    "Business and startups": {
+        "Startups and founders": ["startup", "founder", "funding", "venture"],
+        "Product and management": ["product", "management", "leadership", "company", "hiring"],
+        "Economy": ["economy", "market", "finance", "investing"],
+    },
+    "Design and media": {
+        "UX and UI design": ["ux", "ui", "design", "interface"],
+        "Animation and film": ["animation", "film", "video production", "effects"],
+        "Music and creative coding": ["music", "synth", "creative coding", "generative"],
+    },
+    "Computing history": {
+        "History of computing": ["history of", "mainframe", "early computers", "legacy"],
+        "Retro and demoscene": ["retro", "vintage", "demoscene", "8-bit", "commodore", "amiga"],
+        "Tech stories and documentaries": ["documentary", "story", "pioneer", "interview"],
+    },
+    "Engineering and making": {
+        "Mechanical and aerospace": ["mechanical", "aerospace", "aviation", "engine", "rocket"],
+        "Making and DIY": ["diy", "maker", "3d printing", "cnc", "woodworking"],
+        "Robotics and vehicles": ["robotics", "electric vehicle", "car", "drone"],
+    },
+    "Talks and interviews": {
+        "Conference talks": ["talk", "keynote", "conference", "panel"],
+        "Interviews and podcasts": ["interview", "podcast", "conversation", "lecture"],
+    },
+}
+
+MODES = ("recent", "longs", "gems", "all")
+_sub_cache: dict[str, list[str]] = {}
+
+
+def subcategorize(title: str, channel: str, tops: list[str]) -> list[str]:
+    """For each top category of a video, its best-matching sub-topic (or "<top> (other)")."""
+    text = f" {title} {channel} ".lower()
+    words = set(_words(text))
+    out = []
+    for top in tops:
+        best, best_n = f"{top} (other)", 0
+        for name, keys in SUBS.get(top, {}).items():
+            n = 0
+            for w in keys:
+                n += (w in text) if " " in w.strip() else (w.strip() in words)
+            if n > best_n:
+                best, best_n = name, n
+        out.append(best)
+    return out
+
+
+def _subs_of(v: dict) -> list[str]:
+    vid = v.get("video_id", "")
+    got = _sub_cache.get(vid)
+    if got is None:
+        got = subcategorize(v.get("title", ""), v.get("channel", ""), v.get("categories", []))
+        if len(_sub_cache) > 60000:
+            _sub_cache.clear()
+        _sub_cache[vid] = got
+    return got
+
+
+def _catalog_items(known: set[str]) -> list[dict]:
+    """Videos from the crawled catalog, shaped like feed videos, so the feed also grows with every crawl."""
+    from . import catalog
+    out = []
+    try:
+        rows = catalog.feed_rows(15000)
+    except Exception:
+        return out
+    for d in rows:
+        if d["video_id"] in known:
+            continue
+        item = VideoResult(
+            video_id=d["video_id"], title=d["title"], channel=d["channel"], duration=d["duration"],
+            thumbnail=d["thumbnail"], published=d["published"], segment=Segment(start=0, end=0, from_transcript=False),
+            level=d["level"], course=bool(d["course"]), free_course=bool(d["free_course"]), score=1.0,
+        ).model_dump()
+        item["categories"] = categorize(d["title"], d["channel"])
+        out.append(item)
+    return out
+
+
+def _mode_filter(videos: list[dict], mode: str | None) -> list[dict]:
+    if mode == "longs":
+        return [v for v in videos if v.get("duration", 0) >= 3600]
+    if mode == "gems":  # recommended by only a few threads, but well liked
+        return [v for v in videos if 0 < v.get("threads", 0) <= 2 and v.get("upvotes", 0) >= 10]
+    return videos
+
+
+def _tree(videos: list[dict]) -> list[dict]:
+    top: dict[str, dict] = {}
+    for v in videos:
+        cats = v.get("categories", [])
+        for c, sub in zip(cats, _subs_of(v)):
+            t = top.setdefault(c, {"name": c, "count": 0, "subs": {}})
+            t["count"] += 1
+            t["subs"][sub] = t["subs"].get(sub, 0) + 1
+    rows = []
+    for t in sorted(top.values(), key=lambda x: -x["count"]):
+        subs = sorted(t["subs"].items(), key=lambda x: (x[0].endswith("(other)"), -x[1]))
+        rows.append({"name": t["name"], "count": t["count"], "subs": [{"name": n, "count": c} for n, c in subs]})
+    return rows
 
 DURATION = {  # bucket -> (min seconds, max seconds)
     "short": (0, 600),
@@ -226,7 +394,8 @@ def _order(videos: list[dict], seed: int) -> list[dict]:
 
 
 async def get_feed(
-    s: Settings, cat: str | None, dur: str | None, limit: int = 24, offset: int = 0, seed: int | None = None
+    s: Settings, cat: str | None, dur: str | None, limit: int = 24, offset: int = 0, seed: int | None = None,
+    mode: str | None = None, sub: str | None = None,
 ) -> dict:
     note = None
     if s.demo_mode:
@@ -251,6 +420,11 @@ async def get_feed(
             if AUTO_REFRESH:
                 _maybe_refresh_in_background(s, 0, 0)
 
+    if not demo:
+        videos = videos + _catalog_items({v["video_id"] for v in videos})
+    videos = _mode_filter(videos, mode)
+    tree = _tree(videos)
+
     counts: dict[str, int] = {}
     for v in videos:
         for c in v.get("categories", []):
@@ -260,15 +434,20 @@ async def get_feed(
     shown = [
         v for v in videos
         if (not cat or cat in v.get("categories", [])) and in_duration(v.get("duration", 0), dur)
+        and (not sub or sub in _subs_of(v))
     ]
     if seed is None:
         seed = random.randrange(1 << 30)
-    shown = _order(shown, seed)
+    if mode == "recent":
+        shown = sorted(shown, key=lambda v: (v.get("published") or "", v.get("score", 0)), reverse=True)
+    else:
+        shown = _order(shown, seed)
     page = shown[offset : offset + limit]
     nxt = offset + limit if offset + limit < len(shown) else None
     return {
         "videos": page,
         "categories": categories,
+        "tree": tree,
         "updated_at": updated,
         "demo": demo,
         "note": note,

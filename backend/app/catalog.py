@@ -207,6 +207,14 @@ def get(video_id: str) -> dict | None:
     return dict(r) if r else None
 
 
+def feed_rows(limit: int = 15000) -> list[dict]:
+    """Newest catalog videos that are long enough to teach something (not shorts), for the home feed."""
+    with conn() as c:
+        rows = c.execute(
+            "SELECT * FROM videos WHERE duration >= ? ORDER BY added_at DESC LIMIT ?", (SHORT_MAX + 60, limit)).fetchall()
+    return [dict(r) for r in rows]
+
+
 def count() -> int:
     with conn() as c:
         return c.execute("SELECT COUNT(*) FROM videos").fetchone()[0]

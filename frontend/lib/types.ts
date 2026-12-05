@@ -57,6 +57,7 @@ export type FeedVideo = VideoResult & { categories: string[] };
 export type FeedResponse = {
   videos: FeedVideo[];
   categories: { name: string; count: number }[];
+  tree: { name: string; count: number; subs: { name: string; count: number }[] }[];
   updated_at: number;
   demo: boolean;
   note: string | null;

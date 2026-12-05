@@ -31,3 +31,15 @@ export const SOURCE_LABEL: Record<string, string> = {
   lobsters: "Lobsters",
   lemmy: "Lemmy",
 };
+
+export function ago(iso?: string | null): string {
+  if (!iso) return "";
+  const t = Date.parse(iso);
+  if (!t) return "";
+  const days = Math.max(0, Math.floor((Date.now() - t) / 86400000));
+  if (days < 1) return "today";
+  if (days < 30) return `${days} day${days === 1 ? "" : "s"} ago`;
+  if (days < 365) { const m = Math.floor(days / 30); return `${m} month${m === 1 ? "" : "s"} ago`; }
+  const y = Math.floor(days / 365);
+  return `${y} year${y === 1 ? "" : "s"} ago`;
+}

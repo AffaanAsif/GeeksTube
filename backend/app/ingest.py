@@ -184,6 +184,12 @@ async def run(s: Settings, budget: int = 9000, max_pages: int = 10, only: str | 
         report["peertube"] = await ingest_open("peertube", s, topics, max_pages)
     if only in (None, "archive"):
         report["archive"] = await ingest_open("archive", s, topics, max_pages)
+    if only in (None, "feed"):  # videos Hacker News recommends, the HackerTube-style feed
+        from . import feed
+        try:
+            report["feed"] = {"stored": await feed.refresh(s)}
+        except Exception as e:
+            report["feed"] = {"error": repr(e)}
     report["seconds"] = round(time.time() - t0, 1)
     report["catalog"] = catalog.stats()
     return report
@@ -193,7 +199,7 @@ def main() -> None:
     p = argparse.ArgumentParser(description="Fill the GeeksTube video catalog.")
     p.add_argument("--budget", type=int, default=9000, help="YouTube quota units to spend this run")
     p.add_argument("--max-pages", type=int, default=10, help="pages per channel/topic per run")
-    p.add_argument("--only", choices=["youtube", "shorts", "peertube", "archive"])
+    p.add_argument("--only", choices=["youtube", "shorts", "peertube", "archive", "feed"])
     p.add_argument("--topic", action="append", help="ingest only these topics (repeatable)")
     p.add_argument("--prune-days", type=float, help="delete videos not refreshed for this many days")
     a = p.parse_args()
