@@ -5,6 +5,7 @@ empty result and the app still works (it just shows fewer details).
 """
 
 import json
+import logging
 import re
 
 import httpx
@@ -36,13 +37,18 @@ Judge ONLY from the excerpt. Reply with JSON only:
 
 
 def _json(text: str) -> dict:
-    m = re.search(r"\{.*\}", text, re.DOTALL)
+    """Pull a JSON object out of a model reply. Tolerates code fences, // comments and trailing commas."""
+    m = re.search(r"\{.*\}", text or "", re.DOTALL)
     if not m:
         return {}
-    try:
-        return json.loads(m.group(0))
-    except json.JSONDecodeError:
-        return {}
+    raw = m.group(0)
+    for candidate in (raw, re.sub(r",(\s*[}\]])", r"\1", re.sub(r"(?m)^\s*//.*$|(?<=[,\d\"\]}])\s+//[^\n\"]*$", "", raw))):
+        try:
+            data = json.loads(candidate)
+            return data if isinstance(data, dict) else {}
+        except json.JSONDecodeError:
+            continue
+    return {}
 
 
 async def _complete(prompt: str, s: Settings, max_tokens: int = 500, timeout: int = 45) -> dict:
@@ -58,9 +64,18 @@ async def _complete(prompt: str, s: Settings, max_tokens: int = 500, timeout: in
                         "model": s.llm_model,
                         "max_tokens": max_tokens,
                         "messages": [{"role": "user", "content": prompt}],
+                        "response_format": {"type": "json_object"},  # Groq, OpenAI and Gemini accept this
                     },
                 )
+                if r.status_code == 400 and "response_format" in r.text:  # a provider that does not
+                    r = await client.post(
+                        f"{s.llm_base_url}/chat/completions",
+                        headers={"Authorization": f"Bearer {s.llm_api_key}"},
+                        json={"model": s.llm_model, "max_tokens": max_tokens,
+                              "messages": [{"role": "user", "content": prompt}]},
+                    )
                 if r.status_code != 200:
+                    logging.getLogger("learntube.llm").warning("LLM answered %s: %s", r.status_code, r.text[:300])
                     return {}
                 return _json(r.json()["choices"][0]["message"]["content"])
             r = await client.post(

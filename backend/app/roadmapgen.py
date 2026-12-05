@@ -17,7 +17,8 @@ Background: {background}
 
 Write 5 to 8 steps in learning order, from the first thing they should do to the final skill. Steps
 must start at their level (skip what they already know) and the last step must be advanced.
-Reply with JSON only:
+Use only the words beginner, intermediate or advanced for level, and a whole number of hours (a realistic estimate).
+Reply with one JSON object only, no comments, no markdown, in exactly this shape:
 {{
  "title": "short roadmap title",
  "description": "one sentence",
@@ -25,8 +26,8 @@ Reply with JSON only:
  "steps": [
   {{
    "title": "step name",
-   "level": "beginner" | "intermediate" | "advanced",
-   "hours": 6,                       // realistic hours for this step
+   "level": "beginner",
+   "hours": 6,
    "summary": "one sentence on what is learned",
    "outcome": "what they can do afterwards, starting with a verb",
    "query": "a YouTube search for a course on this step, 2 to 5 words, name the subject",
