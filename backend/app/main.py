@@ -186,6 +186,8 @@ async def shorts_feed(q: str = Query("", max_length=100), offset: int = Query(0,
     q = q.strip()
     if q and offset == 0:
         await pipeline.shorts_fill(q, s)
+    elif not q and offset == 0:
+        await pipeline.shorts_seed(s)
     rows, nxt = catalog.shorts(q, limit, offset, seed)
     for d in rows:
         d["_rank"] = 0.0

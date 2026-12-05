@@ -380,3 +380,24 @@ def test_course_shelves_and_search():
     titles = [v["title"] for v in c.get("/api/courses/search?q=operating systems").json()["videos"]]
     assert "Operating systems in 5 minutes" not in titles and len(titles) == 2
     assert len({p["slug"] for p in courses.PROVIDERS}) == len(courses.PROVIDERS) >= 25
+
+
+def test_shorts_page_fills_itself_when_empty(monkeypatch):
+    from fastapi.testclient import TestClient
+    from app import main, pipeline
+    calls = []
+
+    async def ids(q, s, limit=8, short=False):
+        calls.append(q)
+        n = len(calls)
+        return [f"s{n:010d}"[:11]]
+
+    async def det(i, s):
+        return {x: vid(1, f"Quick tip {x}", "Ch", 40) | {"video_id": x} for x in i}
+    monkeypatch.setattr(pipeline.youtube, "search_ids", ids)
+    monkeypatch.setattr(pipeline.youtube, "details", det)
+    monkeypatch.setattr(main, "get_settings", lambda: Settings(youtube_api_key="k"))
+    r = TestClient(main.app).get("/api/shorts").json()
+    assert len(calls) == len(pipeline.SEED_TOPICS) and len(r["videos"]) == len(pipeline.SEED_TOPICS)
+    TestClient(main.app).get("/api/shorts")  # the guard is remembered: no second round of searches
+    assert len(calls) == len(pipeline.SEED_TOPICS)

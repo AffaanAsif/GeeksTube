@@ -462,20 +462,21 @@ def home(s: Settings) -> HomeResponse:
 
 
 SHORTS_ENOUGH = 8
-_shorts_asked: dict[str, float] = {}
+SEED_TOPICS = ["python", "javascript", "git", "docker", "sql", "react", "linux", "machine learning"]
 
 
 async def shorts_fill(query: str, s: Settings) -> None:
     """A topic with few shorts in the catalog gets one YouTube search for shorts (100 quota units), at most once a day."""
     import time
     key = query.lower().strip()
-    if not s.has_youtube or time.time() - _shorts_asked.get(key, 0) < 86400:
+    if not s.has_youtube:
+        return
+    state = f"shq:{key}"  # remembered in the database, so a restart does not repeat the search
+    if time.time() - float(catalog.get_state(state) or 0) < 86400:
         return
     if len(catalog.shorts(query, SHORTS_ENOUGH)[0]) >= SHORTS_ENOUGH:
         return
-    _shorts_asked[key] = time.time()
-    if len(_shorts_asked) > 500:
-        _shorts_asked.pop(next(iter(_shorts_asked)))
+    catalog.set_state(state, str(time.time()))
     try:
         ids = await youtube.search_ids(f"{query} #shorts", s, limit=25, short=True)
         info = await youtube.details(ids, s) if ids else {}
@@ -484,3 +485,10 @@ async def shorts_fill(query: str, s: Settings) -> None:
     keep = [dict(v, topics=query) for v in info.values() if 0 < v["duration"] <= catalog.SHORT_MAX]
     if keep:
         catalog.upsert(keep, source=f"short:q:{key}")
+
+
+async def shorts_seed(s: Settings) -> None:
+    """First visit to Shorts on an empty catalog: gather a starter set now, so nobody has to run a crawl first."""
+    if not s.has_youtube or len(catalog.shorts("", 12)[0]) >= 12:
+        return
+    await asyncio.gather(*[shorts_fill(t, s) for t in SEED_TOPICS], return_exceptions=True)

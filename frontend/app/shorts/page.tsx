@@ -131,7 +131,7 @@ function Shorts() {
       </div>
       {error && items.length === 0 && <div className="empty"><h2>Can&apos;t load shorts</h2><p className="error">{error}</p></div>}
       {!loading && !error && items.length === 0 && (
-        <div className="empty"><h2>No shorts yet{q ? ` for ${q}` : ""}</h2><p>{q ? "Try a broader topic." : "Shorts appear after the first crawl. Check back soon."}</p></div>
+        <div className="empty"><h2>No shorts yet{q ? ` for ${q}` : ""}</h2><p>{q ? "Try a broader topic." : "Gathering shorts for you. Refresh in a few seconds."}</p></div>
       )}
       <div className="shorts" ref={box} tabIndex={0} aria-label="Shorts feed. Use the up and down arrow keys.">
         {items.map((v) => <Short key={v.video_id} v={v} active={v.video_id === active || (!active && v === items[0])} />)}
