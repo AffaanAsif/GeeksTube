@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import secrets
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Query
@@ -24,19 +25,20 @@ async def lifespan(_: FastAPI):
 
 
 async def _auto_ingest():
-    """AUTO_INGEST=1: keep filling the video catalog in the background, once a day, so a hosted
+    """AUTO_INGEST=1: keep filling the video catalog in the background, twice a day, so a hosted
     copy needs no terminal. Progress is saved, so each round continues where the last stopped."""
     s = get_settings()
     log = logging.getLogger("geekstube.ingest")
     while True:
         try:
-            report = await ingest.run(s, budget=s.ingest_budget, max_pages=5)
+            # twice a day, each round with half of the daily quota; finished channels are re-checked for new uploads
+            report = await ingest.run(s, budget=max(s.ingest_budget // 2, 500), max_pages=5)
             log.info("catalog now %s", report["catalog"])
         except asyncio.CancelledError:
             raise
         except Exception:
-            log.exception("auto ingest failed; will retry tomorrow")
-        await asyncio.sleep(24 * 3600)
+            log.exception("auto ingest failed; will retry later")
+        await asyncio.sleep(12 * 3600)
 
 
 app = FastAPI(title="GeeksTube API", version="0.1.0", lifespan=lifespan)
@@ -200,6 +202,40 @@ async def problems_search(q: str = Query(..., min_length=3, max_length=200), sit
     chosen = tuple(x for x in sites.split(",") if x) or problems.DEFAULT_SITES
     items = await problems.search(q, get_settings(), chosen)
     return {"query": q, "sites": problems.SITES, "items": items}
+
+
+_ingest_job: dict = {"task": None, "report": None}
+
+
+@app.get("/api/admin/ingest")
+async def admin_ingest(key: str = Query("", max_length=200), only: str = Query("", pattern="^(youtube|shorts|peertube|archive)?$"),
+                       budget: int = Query(3000, ge=100, le=9000)):
+    """Fill the catalog from a browser, for hosts with no terminal (Render free). Set ADMIN_KEY to switch it on.
+    First call starts a background crawl and answers at once; call again to read the last report."""
+    s = get_settings()
+    if not s.admin_key or not secrets.compare_digest(key, s.admin_key):
+        raise HTTPException(404, "not found")
+    job = _ingest_job
+    running = job["task"] is not None and not job["task"].done()
+    if running:
+        return {"status": "running", "last_report": job["report"]}
+
+    async def go():
+        try:
+            job["report"] = await ingest.run(s, budget=budget, max_pages=5, only=only or None)
+        except Exception as e:  # keep the reason so it can be read back
+            job["report"] = {"error": repr(e)}
+    job["task"] = asyncio.create_task(go())
+    return {"status": "started", "only": only or "all", "budget": budget, "note": "Open this same address again in a minute to see the report."}
+
+
+@app.get("/api/admin/report")
+def admin_report(key: str = Query("", max_length=200)):
+    s = get_settings()
+    if not s.admin_key or not secrets.compare_digest(key, s.admin_key):
+        raise HTTPException(404, "not found")
+    running = _ingest_job["task"] is not None and not _ingest_job["task"].done()
+    return {"running": running, "report": _ingest_job["report"], "catalog": catalog.stats()}
 
 
 @app.get("/api/quiz")

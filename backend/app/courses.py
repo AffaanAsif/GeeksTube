@@ -87,6 +87,8 @@ def listing(slug: str, q: str = "", limit: int = 60) -> list[VideoResult]:
     for d in rows:
         if toks and not relevance.is_relevant(toks, f"{d['title']} {d['channel']} {d['topics']}"):
             continue
+        if p["platform"] and not relevance.is_english(d["title"]):  # open platforms are mixed-language: keep the shelf readable
+            continue
         out.append(VideoResult(
             video_id=d["video_id"], title=d["title"], channel=d["channel"], duration=d["duration"],
             thumbnail=d["thumbnail"], published=d["published"], segment=Segment(start=0, end=0, from_transcript=False),

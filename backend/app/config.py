@@ -35,6 +35,7 @@ class Settings:
     )
     stackexchange_key: str = field(default_factory=lambda: _env("STACKEXCHANGE_KEY"))
     github_token: str = field(default_factory=lambda: _env("GITHUB_TOKEN"))
+    admin_key: str = field(default_factory=lambda: _env("ADMIN_KEY"))  # empty = the admin endpoint is switched off
     contact_email: str = field(default_factory=lambda: _env("CONTACT_EMAIL"))
     llm_provider: str = field(default_factory=lambda: _env("LLM_PROVIDER", "anthropic").lower())
     llm_api_key: str = field(default_factory=lambda: _env("LLM_API_KEY"))

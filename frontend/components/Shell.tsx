@@ -4,28 +4,35 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { addQuery, getRecentQueries } from "@/lib/store";
-import {
-  BoltIcon, CapIcon, ClockIcon, FlameBigIcon, GearIcon, GridIcon, HeartIcon, HistoryIcon, HomeIcon, HourglassIcon, InfoIcon, ListIcon,
-  MenuIcon, QuizIcon, RouteIcon, SearchIcon, TargetIcon, WrenchIcon,
-} from "./Icons";
+import { SearchIcon } from "./Icons";
 
-const NAV = [
-  { href: "/", label: "Home", Icon: HomeIcon, opt: false },
-  { href: "/problems", label: "Solve a problem", Icon: WrenchIcon, opt: false },
-  { href: "/shorts", label: "Shorts", Icon: BoltIcon, opt: false },
-  { href: "/courses", label: "Courses", Icon: CapIcon, opt: false },
-  { href: "/roadmaps", label: "Roadmaps", Icon: RouteIcon, opt: false },
-  { href: "/progress", label: "My progress", Icon: FlameBigIcon, opt: false },
-  { href: "/quiz", label: "Quiz", Icon: QuizIcon, opt: false },
-  { href: "/browse?dur=xlong", label: "Longs", Icon: HourglassIcon, opt: false },
-  { href: "/liked", label: "Liked", Icon: HeartIcon, opt: true },
-  { href: "/history", label: "History", Icon: HistoryIcon, opt: true },
-  { href: "/watch-later", label: "Watch later", Icon: ClockIcon, opt: false },
-  { href: "/categories", label: "Categories", Icon: GridIcon, opt: false },
-  { href: "/playlists", label: "Playlists", Icon: ListIcon, opt: true },
-  { href: "/settings", label: "Settings", Icon: GearIcon, opt: true },
-  { href: "/how-it-works", label: "How it works", Icon: InfoIcon, opt: true },
+const MAIN = [
+  { href: "/problems", label: "Solve a problem" },
+  { href: "/courses", label: "Courses" },
+  { href: "/shorts", label: "Shorts" },
+  { href: "/roadmaps", label: "Roadmaps" },
+  { href: "/progress", label: "Progress" },
 ];
+const MORE = [
+  { href: "/quiz", label: "Quiz" },
+  { href: "/browse?dur=xlong", label: "Long videos" },
+  { href: "/categories", label: "Categories" },
+  { href: "/liked", label: "Liked" },
+  { href: "/history", label: "History" },
+  { href: "/watch-later", label: "Watch later" },
+  { href: "/playlists", label: "Playlists" },
+  { href: "/settings", label: "Settings" },
+  { href: "/how-it-works", label: "How it works" },
+];
+
+export function LogoMark() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <polyline points="6,5 14,12 6,19" />
+      <line x1="15" y1="19.5" x2="21" y2="19.5" />
+    </svg>
+  );
+}
 
 export default function Shell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -33,18 +40,6 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const params = useSearchParams();
   const [q, setQ] = useState("");
   const [recent, setRecent] = useState<string[]>([]);
-  const [mini, setMini] = useState(false);
-
-  useEffect(() => {
-    try { setMini(localStorage.getItem("pp_mini") === "1"); } catch { /* storage unavailable */ }
-  }, []);
-
-  function toggleMenu() {
-    setMini((m) => {
-      try { localStorage.setItem("pp_mini", m ? "0" : "1"); } catch { /* storage unavailable */ }
-      return !m;
-    });
-  }
 
   useEffect(() => {
     setQ(pathname === "/results" ? params.get("q") ?? "" : "");
@@ -52,10 +47,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   }, [pathname, params]);
 
   function isActive(href: string) {
-    const [path, query] = href.split("?");
-    if (path === "/roadmaps") return pathname.startsWith("/roadmaps");
-    if (pathname !== path) return false;
-    return query ? params.toString() === query : path !== "/browse" || !params.get("dur");
+    return pathname === href || pathname.startsWith(href + "/");
   }
 
   // Press "/" anywhere to jump to the search box
@@ -80,24 +72,19 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className={mini ? "shell mini" : "shell"}>
+    <div className="shell">
       <header className="topbar">
-        <div className="top-left">
-          <button className="icon-btn" aria-label="Toggle menu" aria-expanded={!mini} type="button" onClick={toggleMenu}>
-            <MenuIcon />
-          </button>
-          <Link href="/" className="logo" aria-label="GeeksTube home">
-            <span className="logo-mark" aria-hidden="true"><TargetIcon /></span>
-            <span className="logo-text">GeeksTube</span>
-          </Link>
-        </div>
+        <Link href="/" className="logo" aria-label="GeeksTube home">
+          <LogoMark />
+          <span className="logo-text">geekstube</span>
+        </Link>
         <form className="search" onSubmit={submit} role="search">
           <label htmlFor="q" className="sr-only">Search videos or describe a problem</label>
           <input
             id="q"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Search videos or describe a problem"
+            placeholder="Search a topic or paste an error"
             list="recent-queries"
             autoComplete="off"
           />
@@ -106,29 +93,18 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           </datalist>
           <button type="submit" aria-label="Search"><SearchIcon /></button>
         </form>
-        <div className="top-right">
-          <span className="avatar" style={{ background: "#8e44ad" }} aria-hidden="true">L</span>
-        </div>
+        <nav className="topnav" aria-label="Main">
+          {MAIN.map(({ href, label }) => (
+            <Link key={href} href={href} className={isActive(href) ? "active" : ""}>{label}</Link>
+          ))}
+        </nav>
+        <details className="more-menu">
+          <summary>More</summary>
+          <div className="panel">
+            {MORE.map(({ href, label }) => <Link key={href} href={href}>{label}</Link>)}
+          </div>
+        </details>
       </header>
-
-      <nav className="sidebar" aria-label="Main">
-        {NAV.map(({ href, label, Icon, opt }) => (
-          <Link
-            key={href}
-            href={href}
-            className={`side-item${opt ? " opt" : ""}${isActive(href) ? " active" : ""}`}
-          >
-            <Icon />
-            <span>{label}</span>
-          </Link>
-        ))}
-        <div className="side-sep" />
-        <p className="side-note">
-          Videos play in YouTube&apos;s own player. Picks come from public threads on Hacker News,
-          Stack Exchange and Reddit.
-        </p>
-      </nav>
-
       <main className="main">{children}</main>
     </div>
   );

@@ -231,12 +231,12 @@ def test_auto_ingest_starts_only_when_enabled(monkeypatch):
     with TestClient(main.app):
         pass
     assert calls == []
-    monkeypatch.setattr(main, "get_settings", lambda: Settings(auto_ingest=True, ingest_budget=123))
+    monkeypatch.setattr(main, "get_settings", lambda: Settings(auto_ingest=True, ingest_budget=1000))
     with TestClient(main.app) as c:
         import time as _t
         _t.sleep(0.2)
         assert c.get("/api/catalog/stats").status_code == 200
-    assert calls == [123]
+    assert calls == [500]
 
 
 def test_catalog_hits_get_community_evidence(monkeypatch):
@@ -401,3 +401,49 @@ def test_shorts_page_fills_itself_when_empty(monkeypatch):
     assert len(calls) == len(pipeline.SEED_TOPICS) and len(r["videos"]) == len(pipeline.SEED_TOPICS)
     TestClient(main.app).get("/api/shorts")  # the guard is remembered: no second round of searches
     assert len(calls) == len(pipeline.SEED_TOPICS)
+
+
+def test_admin_ingest_needs_key_and_reports(monkeypatch):
+    import asyncio as aio
+    from fastapi.testclient import TestClient
+    from app import main
+    monkeypatch.setattr(main, "get_settings", lambda: Settings(admin_key="secret", youtube_api_key=""))
+    called = {}
+
+    async def fake_run(s, budget=0, max_pages=0, only=None, **kw):
+        called["only"] = only
+        return {"catalog": {"total": 1}}
+    monkeypatch.setattr(main.ingest, "run", fake_run)
+    c = TestClient(main.app)
+    assert c.get("/api/admin/ingest").status_code == 404
+    assert c.get("/api/admin/ingest?key=wrong").status_code == 404
+    assert c.get("/api/admin/report?key=wrong").status_code == 404
+    r = c.get("/api/admin/ingest?key=secret&only=youtube").json()
+    assert r["status"] == "started"
+    import time
+    time.sleep(0.2)
+    rep = c.get("/api/admin/report?key=secret").json()
+    assert rep["report"] == {"catalog": {"total": 1}} and called["only"] == "youtube"
+    monkeypatch.setattr(main, "get_settings", lambda: Settings(admin_key="", youtube_api_key=""))
+    assert c.get("/api/admin/ingest?key=").status_code == 404  # switched off when no ADMIN_KEY
+
+
+def test_finished_channel_is_rechecked_for_new_uploads(monkeypatch):
+    import asyncio, json, time
+    from app import ingest, catalog
+    from app.sources import yt_channels
+
+    key = "yt:@refreshtest"
+    catalog.set_state(key, json.dumps({"playlist": "UUx", "done": True, "at": time.time() - 3 * 86400}))
+    pages = []
+
+    async def fake_page(pl, s, token=None):
+        pages.append(token)
+        return [{"video_id": "newvid12345", "platform": "youtube", "title": "Fresh upload", "channel": "c",
+                 "description": "", "duration": 600, "published": "2026-12-01", "thumbnail": ""}], None
+
+    monkeypatch.setattr(yt_channels, "page", fake_page)
+    out = asyncio.run(ingest.ingest_youtube(Settings(youtube_api_key="k"), 100, 3, ["@refreshtest"]))
+    assert pages == [None] and out["videos"] == 1 and out["units"] == 2
+    again = asyncio.run(ingest.ingest_youtube(Settings(youtube_api_key="k"), 100, 3, ["@refreshtest"]))
+    assert again["units"] == 0  # checked just now, so it is left alone

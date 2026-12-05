@@ -64,3 +64,25 @@ Now open your Vercel address and search for `docker`. That is the address you sh
 - **Keep keys secret.** Never put them in GitHub. Render and Vercel store them for you.
 - **A real domain** (for example `learntube.com`) can be added in Vercel under Settings, then Domains. It costs about $10 a year.
 - I have not deployed this myself, because I cannot reach Render or Vercel from here. The files are standard, but if a step fails, send me the error message.
+
+## Filling the catalog when your host has no terminal (Render free)
+
+1. On Render, open your backend service, then Environment, and add `ADMIN_KEY` (any long random text) and `AUTO_INGEST=1`. Save, and let it redeploy.
+2. Open `https://YOUR-BACKEND.onrender.com/api/admin/ingest?key=YOUR_KEY` in a browser. It starts the crawl in the background and answers at once.
+3. After a few minutes, open `https://YOUR-BACKEND.onrender.com/api/admin/report?key=YOUR_KEY` to see the report, any errors and the catalog size.
+4. Optional: add `&only=youtube`, `&only=shorts`, `&only=peertube` or `&only=archive` to crawl one source. Needs `YOUTUBE_API_KEY` for YouTube.
+
+Free Render wipes its disk on each redeploy, so run step 2 again after a redeploy. Without `ADMIN_KEY` the endpoint does not exist (404).
+
+## Keeping the catalog growing by itself
+Three things work together, and none needs a terminal:
+1. **The backend re-checks every crawled channel for new uploads** (every 2 days, 2 quota units per channel) and
+   crawls PeerTube and Internet Archive topics again after a week. It runs twice a day while the backend is awake
+   (`AUTO_INGEST=1`).
+2. **A GitHub schedule wakes the backend every 6 hours** (`.github/workflows/refresh-catalog.yml`), so the crawl keeps
+   running even though free Render sleeps. In your GitHub repo open Settings, Secrets and variables, Actions, and add
+   two secrets: `BACKEND_URL` (your Render address, no slash at the end) and `ADMIN_KEY` (the same value as on Render).
+3. **The home page reloads its videos every 10 minutes** while it is open, and has a Refresh link.
+
+Free Render erases its disk when it redeploys, so after a redeploy the catalog refills over the next rounds.
+To make it permanent, use a host with a persistent disk (Render paid, Fly.io volume, or a small VPS).

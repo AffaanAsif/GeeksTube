@@ -21,6 +21,8 @@ from .sources import archive, peertube, yt_channels
 SEEDS = Path(__file__).resolve().parent / "seeds.json"
 MIN_SECONDS = 240
 PAGE_COST = 2  # playlistItems.list (1) + videos.list (1)
+YT_REFRESH = 2 * 86400    # a finished channel is re-checked for new uploads every 2 days (one page, 2 units)
+OPEN_REFRESH = 7 * 86400  # a finished PeerTube / Archive topic is crawled again after a week
 
 
 def seeds() -> dict:
@@ -43,6 +45,17 @@ async def ingest_youtube(s: Settings, budget: int, max_pages: int, channels: lis
         key = f"yt:{handle.lower()}"
         st = json.loads(catalog.get_state(key) or "{}")
         if st.get("done"):
+            if st.get("failed") or not st.get("playlist") or time.time() - st.get("at", 0) < YT_REFRESH:
+                continue
+            try:  # the channel is fully crawled: just look at its newest page for new uploads
+                vids, _ = await yt_channels.page(st["playlist"], s, None)
+            except Exception as e:
+                out["errors"].append(f"{handle}: {e}")
+                continue
+            out["units"] += PAGE_COST
+            out["videos"] += catalog.upsert([v for v in vids if _keep(v)], source=f"yt:{handle}")
+            st["at"] = time.time()
+            catalog.set_state(key, json.dumps(st))
             continue
         if not st.get("playlist"):
             out["units"] += 1
@@ -65,7 +78,7 @@ async def ingest_youtube(s: Settings, budget: int, max_pages: int, channels: lis
             out["videos"] += catalog.upsert([v for v in vids if _keep(v)], source=f"yt:{handle}")
             st["token"] = token
             if not token:
-                st["done"] = True
+                st["done"], st["at"] = True, time.time()
                 out["channels"] += 1
                 break
         catalog.set_state(key, json.dumps(st))
@@ -84,6 +97,16 @@ async def ingest_shorts(s: Settings, budget: int, max_pages: int, channels: list
         key = f"ys:{handle.lower()}"
         st = json.loads(catalog.get_state(key) or "{}")
         if st.get("done"):
+            if st.get("failed") or not st.get("playlist") or time.time() - st.get("at", 0) < YT_REFRESH:
+                continue
+            try:
+                vids, _ = await yt_channels.page(st["playlist"], s, None)
+            except Exception:
+                continue
+            out["units"] += PAGE_COST
+            out["videos"] += catalog.upsert([v for v in vids if 0 < v["duration"] <= catalog.SHORT_MAX], source=f"short:{handle}")
+            st["at"] = time.time()
+            catalog.set_state(key, json.dumps(st))
             continue
         if not st.get("playlist"):
             out["units"] += 1
@@ -106,7 +129,7 @@ async def ingest_shorts(s: Settings, budget: int, max_pages: int, channels: list
             out["videos"] += catalog.upsert(keep, source=f"short:{handle}")
             st["token"] = token
             if not token:
-                st["done"] = True
+                st["done"], st["at"] = True, time.time()
                 out["channels"] += 1
                 break
         catalog.set_state(key, json.dumps(st))
@@ -121,8 +144,10 @@ async def ingest_open(kind: str, s: Settings, topics: list[str], max_pages: int)
         jobs = [(c, f"pt:{topic}:{c}") for c in peertube.CATEGORIES] if kind == "peertube" else [(None, f"ia:{topic}")]
         for cat, key in jobs:
             st = json.loads(catalog.get_state(key) or "{}")
-            if st.get("done"):
+            if st.get("done") and time.time() - st.get("at", 0) < OPEN_REFRESH:
                 continue
+            if st.get("done"):  # a week old: crawl this topic again for new uploads
+                st = {}
             pos = int(st.get("pos", 0))
             for _ in range(max_pages):
                 if kind == "peertube":
@@ -137,7 +162,7 @@ async def ingest_open(kind: str, s: Settings, topics: list[str], max_pages: int)
                 out["videos"] += catalog.upsert(good, source=f"{kind}:{topic}")
                 pos += step
                 if not vids or done(pos):
-                    st["done"] = True
+                    st["done"], st["at"] = True, time.time()
                     break
             st["pos"] = pos
             catalog.set_state(key, json.dumps(st))
