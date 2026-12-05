@@ -1,6 +1,5 @@
 # GeeksTube
 
-[![CI](https://github.com/YOUR_USERNAME/learntube/actions/workflows/ci.yml/badge.svg)](https://github.com/YOUR_USERNAME/learntube/actions)
 
 **Learn anything from the best free material the internet already recommends: videos at the exact
 moment that matters, research papers, articles and step-by-step roadmaps. Open source, no ads.**
