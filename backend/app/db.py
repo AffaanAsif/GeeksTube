@@ -160,6 +160,13 @@ def save_feed(videos: list[dict], prune_days: float | None = None) -> None:
             c.execute("DELETE FROM feed WHERE updated_at < ?", (now - prune_days * 86400,))
 
 
+def feed_stamp() -> tuple[int, float]:
+    """(how many videos the stored feed has, when it was last updated): a cheap check that reads no payloads."""
+    with conn() as c:
+        n, t = c.execute("SELECT COUNT(*), MAX(updated_at) FROM feed").fetchone()
+    return n, float(t or 0.0)
+
+
 def load_feed() -> tuple[list[dict], float]:
     """Return (videos, updated_at). updated_at is 0 when the feed is empty."""
     with conn() as c:

@@ -2,9 +2,8 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import FeedGrid, { type FeedMeta } from "@/components/FeedGrid";
-import { getFeed } from "@/lib/api";
 
 const DURATIONS = [
   { key: "", label: "Any length" },
@@ -33,11 +32,7 @@ export default function BrowsePage() {
   const dur = sp.get("dur") ?? "";
   const mode = sp.get("mode") ?? "";
   const [meta, setMeta] = useState<FeedMeta | null>(null);
-  const [categories, setCategories] = useState<FeedMeta["categories"]>([]);
-
-  useEffect(() => {
-    getFeed({ limit: 1 }).then((r) => setCategories(r.categories)).catch(() => undefined);
-  }, []);
+  const categories = meta?.categories ?? [];
 
   return (
     <>

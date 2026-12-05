@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from pydantic import BaseModel, Field
 
-from . import catalog, courses, problems, db, feed, ingest, pipeline, quizgen, resources, roadmapgen, roadmaps
+from . import catalog, courses, problems, db, feed, ingest, pipeline, quizgen, resources, roadmapgen, roadmaps, seedpack
 from .config import get_settings
 from .models import FeedbackIn, HomeResponse, ResourcesResponse, SearchResponse
 
@@ -18,6 +18,11 @@ async def lifespan(_: FastAPI):
     with db.conn():  # create tables on startup
         pass
     db.import_snapshot(get_settings().snapshot_path)  # ships real results with the app
+    try:  # the curated video pack ships inside the repository, so a restart never starts from zero
+        added = await asyncio.to_thread(seedpack.load_if_needed)
+        logging.getLogger("geekstube").info("video pack: %s videos added", added)
+    except Exception:
+        logging.getLogger("geekstube").exception("could not load the video pack")
     task = asyncio.create_task(_auto_ingest()) if get_settings().auto_ingest else None
     yield
     if task:

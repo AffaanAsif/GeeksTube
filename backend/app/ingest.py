@@ -1,6 +1,7 @@
 """Fill the video catalog in the background. Resumable, quota-aware, safe to stop at any time.
 
     python -m app.ingest --budget 9000          # YouTube channels + PeerTube + Internet Archive
+    python -m app.ingest --only search --search-budget 9500   # most-viewed courses per topic (100 units a query)
     python -m app.ingest --only peertube        # free sources only, no key needed
     python -m app.ingest --prune-days 30        # remove videos not refreshed in 30 days
 
@@ -16,7 +17,7 @@ from pathlib import Path
 
 from . import catalog, platforms, relevance
 from .config import Settings, get_settings
-from .sources import archive, peertube, yt_channels
+from .sources import archive, peertube, yt_channels, youtube
 
 SEEDS = Path(__file__).resolve().parent / "seeds.json"
 MIN_SECONDS = 240
@@ -136,6 +137,50 @@ async def ingest_shorts(s: Settings, budget: int, max_pages: int, channels: list
     return out
 
 
+SEARCH_COST = 101  # search.list (100) + videos.list (1)
+SEARCH_QUERIES = (  # (query, YouTube duration filter): the most watched full courses, then beginner tutorials
+    ("{t} full course", "long"),
+    ("{t} tutorial for beginners", "any"),
+)
+
+
+async def ingest_search(s: Settings, budget: int, topics: list[str]) -> dict:
+    """Most-watched videos per topic, found by YouTube search sorted by views. This is what finds the great
+    courses that are not on a channel in seeds.json. Each query costs 101 units (about 98 a day), so it is
+    resumable: every finished query is remembered and never paid for twice."""
+    out = {"videos": 0, "units": 0, "queries": 0, "errors": []}
+    if not s.has_youtube:
+        out["errors"].append("no YOUTUBE_API_KEY: search skipped")
+        return out
+    for template, length in SEARCH_QUERIES:  # every topic's best course first, then the beginner tutorials, so a small budget still covers all topics
+        for topic in topics:
+            toks = relevance.core_tokens(topic)
+            q = template.format(t=topic)
+            key = f"sq:{q}"
+            if catalog.get_state(key):
+                continue
+            if out["units"] + SEARCH_COST > budget:
+                return out
+            params = {"part": "id", "q": q, "type": "video", "order": "viewCount", "maxResults": 50,
+                      "videoEmbeddable": "true", "key": s.youtube_api_key}
+            if length != "any":
+                params["videoDuration"] = length
+            async with youtube._client(timeout=20) as c:
+                r = await c.get(f"{youtube.API}/search", params=params)
+            if r.status_code != 200:  # quota used up, or a transient error: stop and keep what we have
+                out["errors"].append(f"{q}: HTTP {r.status_code}")
+                return out
+            out["units"] += SEARCH_COST
+            out["queries"] += 1
+            ids = [i["id"]["videoId"] for i in r.json().get("items", []) if i.get("id", {}).get("videoId")]
+            info = await youtube._api_details(ids, s) if ids else {}
+            good = [dict(v, topics=topic) for v in info.values()
+                    if _keep(v) and relevance.is_relevant(toks, f"{v['title']} {v['channel']}")]
+            out["videos"] += catalog.upsert(good, source=f"search:{topic}")
+            catalog.set_state(key, "1")
+    return out
+
+
 async def ingest_open(kind: str, s: Settings, topics: list[str], max_pages: int) -> dict:
     """PeerTube or Internet Archive, per topic. Free, so no budget; limited only by max_pages."""
     out = {"videos": 0, "requests": 0, "errors": []}
@@ -170,7 +215,7 @@ async def ingest_open(kind: str, s: Settings, topics: list[str], max_pages: int)
 
 
 async def run(s: Settings, budget: int = 9000, max_pages: int = 10, only: str | None = None,
-              topics: list[str] | None = None, channels: list[str] | None = None) -> dict:
+              topics: list[str] | None = None, channels: list[str] | None = None, search_budget: int = 0) -> dict:
     sd = seeds()
     channels = channels if channels is not None else sd["channels"]
     topics = topics if topics is not None else sd["topics"]
@@ -180,6 +225,8 @@ async def run(s: Settings, budget: int = 9000, max_pages: int = 10, only: str | 
         report["youtube"] = await ingest_youtube(s, budget, max_pages, channels)
     if only in (None, "shorts"):
         report["shorts"] = await ingest_shorts(s, max(budget // 4, 200), 2, channels)
+    if only == "search" or (only is None and search_budget):  # never part of the automatic daily run
+        report["search"] = await ingest_search(s, search_budget or budget, topics)
     if only in (None, "peertube"):
         report["peertube"] = await ingest_open("peertube", s, topics, max_pages)
     if only in (None, "archive"):
@@ -199,14 +246,15 @@ def main() -> None:
     p = argparse.ArgumentParser(description="Fill the GeeksTube video catalog.")
     p.add_argument("--budget", type=int, default=9000, help="YouTube quota units to spend this run")
     p.add_argument("--max-pages", type=int, default=10, help="pages per channel/topic per run")
-    p.add_argument("--only", choices=["youtube", "shorts", "peertube", "archive", "feed"])
+    p.add_argument("--only", choices=["youtube", "shorts", "search", "peertube", "archive", "feed"])
+    p.add_argument("--search-budget", type=int, default=0, help="quota units for search-by-views (100 per query); 0 = skip")
     p.add_argument("--topic", action="append", help="ingest only these topics (repeatable)")
     p.add_argument("--prune-days", type=float, help="delete videos not refreshed for this many days")
     a = p.parse_args()
     s = get_settings()
     if a.prune_days:
         print("pruned", catalog.prune_stale(a.prune_days))
-    print(json.dumps(asyncio.run(run(s, a.budget, a.max_pages, a.only, a.topic)), indent=2))
+    print(json.dumps(asyncio.run(run(s, a.budget, a.max_pages, a.only, a.topic, search_budget=a.search_budget)), indent=2))
 
 
 if __name__ == "__main__":

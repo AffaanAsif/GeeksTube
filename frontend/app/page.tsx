@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import FeedGrid, { type FeedMeta } from "@/components/FeedGrid";
-import { getFeed } from "@/lib/api";
 
 const MODES = [
   { key: "", label: "Mixed for you" },
@@ -22,13 +21,8 @@ export default function HomePage() {
   const [mode, setMode] = useState("");
   const [dur, setDur] = useState("");
   const [cat, setCat] = useState("");
-  const [cats, setCats] = useState<FeedMeta["categories"]>([]);
   const [meta, setMeta] = useState<FeedMeta | null>(null);
   const [nonce, setNonce] = useState(0);
-
-  useEffect(() => {
-    getFeed({ limit: 1 }).then((r) => setCats(r.categories)).catch(() => undefined);
-  }, []);
 
   // New videos arrive by themselves: refresh the grid every 10 minutes, but only if you are at the top
   useEffect(() => {
@@ -64,7 +58,7 @@ export default function HomePage() {
           <div><h4>Topic</h4>
             <div className="chips">
               <button className={`chip${cat === "" ? " on" : ""}`} onClick={() => setCat("")}>All topics</button>
-              {cats.map((c) => (
+              {(meta?.categories ?? []).map((c) => (
                 <button key={c.name} className={`chip${cat === c.name ? " on" : ""}`} onClick={() => setCat(c.name)}>{c.name}</button>
               ))}
             </div></div>

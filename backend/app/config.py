@@ -53,6 +53,7 @@ class Settings:
     cache_ttl_hours: float = field(default_factory=lambda: float(_env("CACHE_TTL_HOURS", "24") or 24))
     snapshot_path: str = field(default_factory=lambda: _env("SNAPSHOT_PATH", "data/snapshot.json"))
 
+    seed_path: str = field(default_factory=lambda: _env("CATALOG_SEED", "data/catalog.seed.jsonl.gz"))
     auto_ingest: bool = field(default_factory=lambda: _env("AUTO_INGEST") in ("1", "true", "yes"))
     ingest_budget: int = field(default_factory=lambda: int(_env("INGEST_BUDGET", "8000") or 8000))
 

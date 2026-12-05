@@ -7,12 +7,14 @@ import re
 import time
 
 from . import db, fixtures, ranking, relevance
-from .config import Settings
+from .config import Settings, get_settings
 from .models import Segment, VideoResult
 from .sources import hackernews, youtube
 
 REFRESH_AFTER = 6 * 3600  # seconds before the feed is rebuilt in the background
 FEED_SIZE = 10000  # videos kept in the feed
+CATALOG_IN_FEED = 15000  # best catalog videos mixed into the feed; the rest of the catalog stays searchable
+POOL_TTL = 600  # seconds the prepared feed is reused before it is rebuilt
 QUICK_SIZE = 48  # videos fetched synchronously the very first time, so the page is not empty
 FULL_ENOUGH = 300  # below this many videos a full crawl is still worth running
 CHUNK = 60  # videos looked up per batch, and saved after each batch
@@ -161,23 +163,24 @@ def _subs_of(v: dict) -> list[str]:
 
 
 def _catalog_items(known: set[str]) -> list[dict]:
-    """Videos from the crawled catalog, shaped like feed videos, so the feed also grows with every crawl."""
+    """The best crawled catalog videos, shaped like feed videos, so the feed also grows with every crawl."""
     from . import catalog
     out = []
     try:
-        rows = catalog.feed_rows(15000)
+        rows = catalog.feed_rows(CATALOG_IN_FEED)
     except Exception:
         return out
     for d in rows:
         if d["video_id"] in known:
             continue
-        item = VideoResult(
-            video_id=d["video_id"], title=d["title"], channel=d["channel"], duration=d["duration"],
-            thumbnail=d["thumbnail"], published=d["published"], segment=Segment(start=0, end=0, from_transcript=False),
-            level=d["level"], course=bool(d["course"]), free_course=bool(d["free_course"]), score=1.0,
-        ).model_dump()
-        item["categories"] = categorize(d["title"], d["channel"])
-        out.append(item)
+        out.append({
+            "video_id": d["video_id"], "title": d["title"], "channel": d["channel"], "duration": d["duration"],
+            "thumbnail": d["thumbnail"], "published": d["published"],
+            "segment": {"start": 0, "end": 0, "from_transcript": False},
+            "level": d["level"], "course": bool(d["course"]), "free_course": bool(d["free_course"]),
+            "score": d["score"] or 1.0, "threads": 0, "upvotes": 0, "worked": 0, "sources": [], "evidence": [],
+            "categories": categorize(d["title"], d["channel"]),
+        })
     return out
 
 
@@ -352,6 +355,7 @@ async def refresh(s: Settings, limit: int | None = None) -> int:
 
 
 _refreshing = False
+_first_lock = asyncio.Lock()
 _last_try = 0.0
 
 
@@ -393,43 +397,108 @@ def _order(videos: list[dict], seed: int) -> list[dict]:
     return [v for _, v in keyed]
 
 
+class _Pool:
+    """The prepared feed, built once and shared by every request.
+
+    Building it means reading thousands of rows, parsing them and sorting them into categories. Doing that
+    for every page load is what ran a small server out of memory, so it happens once every few minutes
+    (or when Hacker News data changes), and each request only slices the finished list.
+    """
+    key: tuple | None = None
+    built: float = 0.0
+    videos: list[dict] = []
+    updated: float = 0.0
+    views: dict[str | None, dict] = {}  # mode -> {"videos", "tree", "categories"}
+
+
+_pool = _Pool()
+_pool_lock = asyncio.Lock()
+
+
+def _prepare(mode: str | None) -> dict:
+    """Videos for one mode with the category tree and counts, cached next to the pool."""
+    got = _pool.views.get(mode)
+    if got is None:
+        vids = _mode_filter(_pool.videos, mode)
+        counts: dict[str, int] = {}
+        for v in vids:
+            for c in v.get("categories", []):
+                counts[c] = counts.get(c, 0) + 1
+        got = {
+            "videos": vids,
+            "tree": _tree(vids),
+            "categories": [{"name": k, "count": n} for k, n in sorted(counts.items(), key=lambda x: -x[1])],
+        }
+        _pool.views[mode] = got
+    return got
+
+
+def _build_pool() -> tuple[list[dict], float]:
+    videos, updated = db.load_feed()
+    for v in videos:
+        v.pop("evidence", None)  # the grid never shows it, and it is the heaviest part of an item
+    videos = videos + _catalog_items({v["video_id"] for v in videos})
+    return videos, updated
+
+
+async def _shared_pool(updated_now: float) -> None:
+    """Rebuild the shared pool when the stored feed changed or the cache is old."""
+    key = (get_settings().db_path, updated_now)
+    fresh = _pool.key == key and time.time() - _pool.built < POOL_TTL
+    if fresh:
+        return
+    async with _pool_lock:
+        if _pool.key == key and time.time() - _pool.built < POOL_TTL:
+            return
+        videos, updated = await asyncio.to_thread(_build_pool)
+        _pool.videos, _pool.updated, _pool.views = videos, updated, {}
+        _pool.key, _pool.built = key, time.time()
+
+
 async def get_feed(
     s: Settings, cat: str | None, dur: str | None, limit: int = 24, offset: int = 0, seed: int | None = None,
     mode: str | None = None, sub: str | None = None,
 ) -> dict:
     note = None
+    demo = False
     if s.demo_mode:
-        videos, updated, demo = _demo_pool(), time.time(), True
+        demo, updated = True, time.time()
+        videos = _demo_pool()
     else:
-        demo = False
-        videos, updated = db.load_feed()
-        if not videos:
-            try:
-                await asyncio.wait_for(refresh(s, limit=QUICK_SIZE), timeout=50)
-            except Exception:
-                pass
-            videos, updated = db.load_feed()
-        if videos:
-            _maybe_refresh_in_background(s, len(videos), updated)
+        from . import catalog
+        count, updated = db.feed_stamp()
+        if count == 0 and catalog.count() == 0:
+            async with _first_lock:  # many requests at once (a cold start) share one fetch
+                if db.feed_stamp()[0] == 0:
+                    try:
+                        await asyncio.wait_for(refresh(s, limit=QUICK_SIZE), timeout=25)
+                    except Exception:
+                        pass
+            count, updated = db.feed_stamp()
+        if count or catalog.count():  # the curated catalog alone is enough to fill the page
+            _maybe_refresh_in_background(s, count, updated)
+            await _shared_pool(updated)
         else:
-            videos, updated, demo = _demo_pool(), time.time(), True
+            demo, updated = True, time.time()
             note = (
                 "Could not reach Hacker News, so these are sample videos. Check your internet "
                 "connection and restart the backend."
             )
             if AUTO_REFRESH:
                 _maybe_refresh_in_background(s, 0, 0)
-
-    if not demo:
-        videos = videos + _catalog_items({v["video_id"] for v in videos})
-    videos = _mode_filter(videos, mode)
-    tree = _tree(videos)
-
-    counts: dict[str, int] = {}
-    for v in videos:
-        for c in v.get("categories", []):
-            counts[c] = counts.get(c, 0) + 1
-    categories = [{"name": k, "count": n} for k, n in sorted(counts.items(), key=lambda x: -x[1])]
+        videos = _demo_pool() if demo else []
+    if demo:
+        view = {"videos": _mode_filter(videos, mode)}
+        view["tree"] = _tree(view["videos"])
+        counts: dict[str, int] = {}
+        for v in view["videos"]:
+            for c in v.get("categories", []):
+                counts[c] = counts.get(c, 0) + 1
+        view["categories"] = [{"name": k, "count": n} for k, n in sorted(counts.items(), key=lambda x: -x[1])]
+    else:
+        view = _prepare(mode)
+        updated = _pool.updated
+    videos, tree, categories = view["videos"], view["tree"], view["categories"]
 
     shown = [
         v for v in videos

@@ -34,6 +34,8 @@ def _video(item: dict) -> dict:
         "published": sn.get("publishedAt"),
         "duration": parse_duration(item.get("contentDetails", {}).get("duration", "")),
         "description": sn.get("description", "")[:1200],
+        "views": int(item.get("statistics", {}).get("viewCount") or 0),
+        "likes": int(item.get("statistics", {}).get("likeCount") or 0),
     }
 
 
@@ -97,7 +99,7 @@ async def _api_details(ids: list[str], s: Settings) -> dict[str, dict]:
             r = await client.get(
                 f"{API}/videos",
                 params={
-                    "part": "snippet,contentDetails,status",
+                    "part": "snippet,contentDetails,status,statistics",
                     "id": ",".join(chunk),
                     "key": s.youtube_api_key,
                 },

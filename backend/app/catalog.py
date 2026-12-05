@@ -12,7 +12,7 @@ import sqlite3
 import time
 from contextlib import contextmanager
 
-from . import platforms, relevance
+from . import platforms, quality, relevance
 from .config import get_settings
 
 SCHEMA = """
@@ -30,6 +30,9 @@ CREATE TABLE IF NOT EXISTS videos (
   course INTEGER NOT NULL DEFAULT 0,
   free_course INTEGER NOT NULL DEFAULT 0,
   source TEXT NOT NULL DEFAULT '',
+  views INTEGER NOT NULL DEFAULT 0,
+  likes INTEGER NOT NULL DEFAULT 0,
+  score REAL NOT NULL DEFAULT 0,
   added_at REAL NOT NULL,
   checked_at REAL NOT NULL
 );
@@ -68,6 +71,11 @@ def conn():
     try:
         if path not in _ready:
             c.executescript(SCHEMA)
+            for col, kind in (("views", "INTEGER"), ("likes", "INTEGER"), ("score", "REAL")):  # databases made before these existed
+                try:
+                    c.execute(f"ALTER TABLE videos ADD COLUMN {col} {kind} NOT NULL DEFAULT 0")
+                except sqlite3.OperationalError:
+                    pass
             _ready.add(path)
         yield c
         c.commit()
@@ -96,19 +104,21 @@ def upsert(videos: list[dict], source: str = "") -> int:
                 v.get("thumbnail") or "", level, course, int(bool(v.get("free_course"))),
                 v.get("source") or source,
             )
+            views, likes = int(v.get("views") or 0), int(v.get("likes") or 0)
+            sc = quality.score(views, likes, duration, bool(course), bool(v.get("free_course")))
             if row:
                 c.execute(
                     "UPDATE videos SET platform=?,title=?,channel=?,description=?,topics=?,duration=?,"
-                    "published=?,thumbnail=?,level=?,course=?,free_course=?,source=?,checked_at=? WHERE video_id=?",
-                    (*vals, now, vid),
+                    "published=?,thumbnail=?,level=?,course=?,free_course=?,source=?,views=?,likes=?,score=?,checked_at=? WHERE video_id=?",
+                    (*vals, views, likes, sc, now, vid),
                 )
                 c.execute("DELETE FROM vfts WHERE video_id=?", (vid,))
             else:
                 c.execute(
                     "INSERT INTO videos(platform,title,channel,description,topics,duration,published,"
-                    "thumbnail,level,course,free_course,source,added_at,checked_at,video_id) "
-                    "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                    (*vals, now, now, vid),
+                    "thumbnail,level,course,free_course,source,views,likes,score,added_at,checked_at,video_id) "
+                    "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    (*vals, views, likes, sc, now, now, vid),
                 )
                 new += 1
             c.execute(
@@ -207,12 +217,50 @@ def get(video_id: str) -> dict | None:
     return dict(r) if r else None
 
 
-def feed_rows(limit: int = 15000) -> list[dict]:
-    """Newest catalog videos that are long enough to teach something (not shorts), for the home feed."""
+FEED_COLUMNS = "video_id, title, channel, duration, thumbnail, published, level, course, free_course, score"
+
+
+def feed_rows(limit: int = 8000) -> list[dict]:
+    """The best catalog videos that are long enough to teach something (not shorts), for the home feed.
+
+    Only the columns the grid shows are read (not descriptions), so even a big catalog stays small in memory.
+    """
     with conn() as c:
         rows = c.execute(
-            "SELECT * FROM videos WHERE duration >= ? ORDER BY added_at DESC LIMIT ?", (SHORT_MAX + 60, limit)).fetchall()
+            f"SELECT {FEED_COLUMNS} FROM videos WHERE duration >= ? ORDER BY score DESC, added_at DESC LIMIT ?",
+            (SHORT_MAX + 60, limit)).fetchall()
     return [dict(r) for r in rows]
+
+
+def bulk_load(rows: list[dict]) -> int:
+    """Insert many ready-made rows (from a seed pack) in one transaction. Existing ids are left alone. Returns how many were added."""
+    now = time.time()
+    added = 0
+    with conn() as c:
+        have = {r[0] for r in c.execute("SELECT video_id FROM videos")}
+        for v in rows:
+            vid = v.get("video_id")
+            if not vid or vid in have or not v.get("title"):
+                continue
+            title, channel = v["title"], v.get("channel") or ""
+            topics, desc = v.get("topics") or "", (v.get("description") or "")[:600]
+            duration = int(v.get("duration") or 0)
+            c.execute(
+                "INSERT INTO videos(video_id,platform,title,channel,description,topics,duration,published,thumbnail,"
+                "level,course,free_course,source,views,likes,score,added_at,checked_at) "
+                "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (vid, platforms.kind(vid), title, channel, desc, topics, duration, v.get("published"),
+                 v.get("thumbnail") or "", v.get("level") or relevance.classify_level(title, channel, duration),
+                 int(bool(v.get("course"))), int(bool(v.get("free_course"))), v.get("source") or "seed",
+                 int(v.get("views") or 0), int(v.get("likes") or 0), float(v.get("score") or 0), now, now),
+            )
+            c.execute(
+                "INSERT INTO vfts(title,channel,topics,description,video_id) VALUES(?,?,?,?,?)",
+                (fts_text(title), fts_text(channel), fts_text(topics), fts_text(desc), vid),
+            )
+            have.add(vid)
+            added += 1
+    return added
 
 
 def count() -> int:

@@ -33,6 +33,8 @@ export default function FeedGrid({
   const [done, setDone] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [slow, setSlow] = useState(false);
+  const tries = useRef(0);
   const next = useRef<number | null>(0);
   const seed = useRef(0);
   const busy = useRef(false);
@@ -56,9 +58,17 @@ export default function FeedGrid({
       next.current = r.next_offset;
       setDone(r.next_offset === null);
       setError(null);
+      tries.current = 0;
       onMetaRef.current?.({ categories: r.categories, demo: r.demo, note: r.note, total: r.total });
     } catch (e) {
-      if (g === gen.current) setError((e as Error).message);
+      if (g === gen.current) {
+        setError((e as Error).message);
+        // A free server that was asleep needs a minute to wake up: keep trying quietly
+        if (tries.current < 15) {
+          tries.current += 1;
+          setTimeout(() => { if (g === gen.current && next.current !== null) void loadMore(); }, 5000);
+        }
+      }
     } finally {
       if (g === gen.current) {
         busy.current = false;
@@ -66,6 +76,12 @@ export default function FeedGrid({
       }
     }
   }, [cat, sub, mode, dur]);
+
+  useEffect(() => {
+    if (!loading || videos.length > 0) { setSlow(false); return; }
+    const t = setTimeout(() => setSlow(true), 6000);
+    return () => clearTimeout(t);
+  }, [loading, videos.length]);
 
   // New filter or new visit: start over with a fresh seed
   useEffect(() => {
@@ -93,7 +109,8 @@ export default function FeedGrid({
     return () => io.disconnect();
   }, [videos.length, done, error, loadMore]);
 
-  if (error && videos.length === 0) {
+  const waking = videos.length === 0 && (slow || (!!error && tries.current < 15));
+  if (error && videos.length === 0 && !waking) {
     return (
       <div className="empty">
         <h2>Can&apos;t reach the server</h2>
@@ -112,6 +129,11 @@ export default function FeedGrid({
   }
   return (
     <>
+      {waking && (
+        <div className="notice">
+          The server is waking up (the free plan sleeps when nobody visits). This can take up to a minute. The videos will appear by themselves.
+        </div>
+      )}
       {videos.length === 0 && <GridSkeleton n={12} />}
       {videos.length > 0 && (
         <div className="grid">
