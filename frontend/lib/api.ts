@@ -82,7 +82,8 @@ export const getShorts = (o: { q?: string; offset?: number; seed?: number } = {}
   get<{ query: string; videos: VideoResult[]; next_offset: number | null }>(
     `/api/shorts?q=${encodeURIComponent(o.q ?? "")}&offset=${o.offset ?? 0}&limit=12&seed=${o.seed ?? 0}`);
 
-export const getShelves = () => get<{ shelves: Shelf[]; categories: string[] }>("/api/courses/shelves");
+export const getShelves = (category = "", offset = 0, limit = 8) =>
+  get<{ shelves: Shelf[]; categories: string[]; total: number }>(`/api/courses/shelves?category=${encodeURIComponent(category === "All" ? "" : category)}&offset=${offset}&limit=${limit}`);
 export const searchCourses = (q: string) => get<{ query: string; videos: VideoResult[] }>(`/api/courses/search?q=${encodeURIComponent(q)}`);
 
 export type Problem = {
