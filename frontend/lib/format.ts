@@ -43,3 +43,9 @@ export function ago(iso?: string | null): string {
   const y = Math.floor(days / 365);
   return `${y} year${y === 1 ? "" : "s"} ago`;
 }
+
+export function compact(n: number): string {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(n >= 10_000_000 ? 0 : 1)}M`;
+  if (n >= 1_000) return `${Math.round(n / 1_000)}K`;
+  return String(n);
+}

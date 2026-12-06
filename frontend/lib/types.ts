@@ -26,6 +26,8 @@ export type VideoResult = {
   verdict: "solves" | "partial" | "basics" | null;
   evidence: Evidence[];
   score: number;
+  views?: number;
+  likes?: number;
   free_course?: boolean;
   course?: boolean;
   platform?: "youtube" | "peertube" | "archive";
