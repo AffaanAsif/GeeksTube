@@ -477,11 +477,23 @@ def _prepare(mode: str | None) -> dict:
     return got
 
 
+# School-exam and test-prep videos are not what this feed is for; they stay in the catalog and in search.
+_OFF_TOPIC = re.compile(
+    r"\b(class|grade|std)\.? ?(6|7|8|9|10|11|12)(th)?\b|\b(jee|neet|upsc|ssc|dsssb|ncert|cbse|icse|gcse|mdcat|ecat|css exam|board exams?|aptitude|reasoning tricks?|short trick|ielts|sat prep)\b",
+    re.I,
+)
+
+
+def _on_topic(v: dict) -> bool:
+    return not _OFF_TOPIC.search(v.get("title", ""))
+
+
 def _build_pool() -> tuple[list[dict], float]:
     videos, updated = db.load_feed()
     for v in videos:
         v.pop("evidence", None)  # the grid never shows it, and it is the heaviest part of an item
     videos = videos + _catalog_items({v["video_id"] for v in videos})
+    videos = [v for v in videos if _on_topic(v)]
     return videos, updated
 
 
