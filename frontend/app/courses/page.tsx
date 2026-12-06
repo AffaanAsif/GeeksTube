@@ -14,6 +14,8 @@ function Courses() {
   const slug = sp.get("p") ?? "";
   const q = sp.get("q") ?? "";
   const [shelves, setShelves] = useState<Shelf[] | null>(null);
+  const [total, setTotal] = useState(0);
+  const [more, setMore] = useState(false);
   const [categories, setCategories] = useState<string[]>([]);
   const [providers, setProviders] = useState<CourseProvider[]>([]);
   const [links, setLinks] = useState<{ name: string; url: string; note: string }[]>([]);
@@ -23,9 +25,27 @@ function Courses() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    getShelves().then((d) => { setShelves(d.shelves); setCategories(d.categories); }).catch((e: Error) => setError(e.message));
     getCourseProviders().then((d) => { setProviders(d.providers); setLinks(d.links); }).catch(() => undefined);
   }, []);
+
+  // Shelves load a few at a time, for the chosen category only, so the page stays quick
+  useEffect(() => {
+    let cancelled = false;
+    setShelves(null);
+    getShelves(cat, 0, 8).then((d) => { if (cancelled) return; setShelves(d.shelves); setTotal(d.total); setCategories(d.categories); })
+      .catch((e: Error) => !cancelled && setError(e.message));
+    return () => { cancelled = true; };
+  }, [cat]);
+
+  const loadMore = () => {
+    if (!shelves || more) return;
+    setMore(true);
+    getShelves(cat, shelves.length, 8)
+      .then((d) => setShelves((cur) => [...(cur ?? []), ...d.shelves]))
+      .catch((e: Error) => setError(e.message))
+      .finally(() => setMore(false));
+  };
+
 
   // A provider page or a search across all providers
   useEffect(() => {
@@ -70,7 +90,7 @@ function Courses() {
     );
   }
 
-  const list = (shelves ?? []).filter((s) => cat === "All" || s.category === cat);
+  const list = shelves ?? [];
   const empty = providers.filter((p) => p.videos === 0 && (cat === "All" || p.category === cat));
   return (
     <>
@@ -98,6 +118,11 @@ function Courses() {
           </div>
         </section>
       ))}
+      {shelves && shelves.length < total && (
+        <div style={{ display: "flex", justifyContent: "center", margin: "8px 0 20px" }}>
+          <button className="pill" onClick={loadMore} disabled={more}>{more ? "Loading" : `Show more sources (${total - shelves.length} left)`}</button>
+        </div>
+      )}
       {empty.length > 0 && <p className="sub small">Still being collected: {empty.map((p) => p.name).join(", ")}.</p>}
       {links.length > 0 && (
         <>
