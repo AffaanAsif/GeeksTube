@@ -35,7 +35,7 @@ export default async function HomePage() {
           problem and get videos that solve it.
         </p>
         <p>
-          <Link href="/courses">Free courses</Link> · <Link href="/roadmaps">Roadmaps</Link> ·{" "}
+          <Link href="/learn">Learn for free</Link> · <Link href="/learn/python">Python</Link> · <Link href="/learn/web-development">Web development</Link> · <Link href="/learn/machine-learning">Machine learning</Link> · <Link href="/courses">Free courses</Link> · <Link href="/roadmaps">Roadmaps</Link> ·{" "}
           <Link href="/categories">Topics</Link> · <Link href="/shorts">Shorts</Link> ·{" "}
           <Link href="/problems">Solve a problem</Link> · <Link href="/quiz">Quizzes</Link> ·{" "}
           <Link href="/how-it-works">How it works</Link>
