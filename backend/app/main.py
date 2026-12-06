@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 
 from pydantic import BaseModel, Field
 
@@ -23,6 +24,12 @@ async def lifespan(_: FastAPI):
         logging.getLogger("geekstube").info("video pack: %s videos added", added)
     except Exception:
         logging.getLogger("geekstube").exception("could not load the video pack")
+    async def _warm():  # build the shared feed now, so the first visitor does not wait for it
+        try:
+            await feed._shared_pool(db.feed_stamp()[1])
+        except Exception:
+            logging.getLogger("geekstube").exception("feed warm-up failed")
+    warm = asyncio.create_task(_warm())
     task = asyncio.create_task(_auto_ingest()) if get_settings().auto_ingest else None
     yield
     if task:
@@ -55,6 +62,15 @@ app.add_middleware(
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
+app.add_middleware(GZipMiddleware, minimum_size=500)
+
+
+@app.middleware("http")
+async def cache_headers(request, call_next):
+    resp = await call_next(request)
+    if request.method == "GET" and request.url.path in ("/api/feed", "/api/courses/shelves", "/api/catalog/stats"):
+        resp.headers["Cache-Control"] = "public, max-age=300"
+    return resp
 
 
 @app.get("/api/health")
