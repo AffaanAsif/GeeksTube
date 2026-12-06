@@ -4,12 +4,13 @@ import secrets
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Query
+from fastapi import Path as UrlPath
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 
 from pydantic import BaseModel, Field
 
-from . import catalog, courses, problems, db, feed, ingest, pipeline, quizgen, resources, roadmapgen, roadmaps, seedpack
+from . import catalog, courselib, courses, problems, db, feed, ingest, pipeline, quizgen, resources, roadmapgen, roadmaps, seedpack
 from .config import get_settings
 from .models import FeedbackIn, HomeResponse, ResourcesResponse, SearchResponse
 
@@ -24,6 +25,10 @@ async def lifespan(_: FastAPI):
         logging.getLogger("geekstube").info("video pack: %s videos added", added)
     except Exception:
         logging.getLogger("geekstube").exception("could not load the video pack")
+    try:  # the recommended-course pack ships inside the repository too
+        logging.getLogger("geekstube").info("course pack: %s courses loaded", await asyncio.to_thread(courselib.load_if_needed))
+    except Exception:
+        logging.getLogger("geekstube").exception("could not load the course pack")
     async def _warm():  # build the shared feed now, so the first visitor does not wait for it
         try:
             await feed._shared_pool(db.feed_stamp()[1])
@@ -168,6 +173,20 @@ async def generate_roadmap(body: RoadmapIn):
     if not road:
         raise HTTPException(502, "The model did not return a usable roadmap. Try again or rephrase your goal.")
     return road
+
+
+@app.get("/api/recommended-courses")
+def recommended_courses(topic: str = Query("", max_length=100), level: str = Query("", pattern="^(beginner|intermediate|advanced)?$"),
+                        limit: int = Query(24, ge=1, le=60), offset: int = Query(0, ge=0)):
+    return {"courses": courselib.listing(topic, level, limit, offset), "total": courselib.count()}
+
+
+@app.get("/api/recommended-courses/{course_id}")
+def recommended_course(course_id: str = UrlPath(..., pattern="^PL[A-Za-z0-9_-]{10,40}$")):
+    d = courselib.get(course_id)
+    if not d:
+        raise HTTPException(404, "unknown course")
+    return d
 
 
 @app.get("/api/courses")
