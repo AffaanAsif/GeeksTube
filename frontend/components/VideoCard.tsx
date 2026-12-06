@@ -29,7 +29,7 @@ export function Thumb({ v, q, progress }: { v: VideoResult; q: string; progress?
         </div>
       ) : (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={v.thumbnail} alt="" loading="lazy" onError={() => setBroken(true)} />
+        <img src={v.thumbnail} alt="" loading="lazy" decoding="async" width={320} height={180} onError={() => setBroken(true)} />
       )}
       {hasSeg && v.segment.end > v.segment.start && (
         <span className="badge seg">Segment {range(v.segment.start, v.segment.end)}</span>
