@@ -32,12 +32,13 @@ function Quiz() {
   return (
     <div className="quiz">
       <div className="section-head"><h2>Test yourself</h2><span>Questions written by AI for any topic</span></div>
-      <form onSubmit={(e) => { e.preventDefault(); if (input.trim().length >= 2) router.push(`/quiz?topic=${encodeURIComponent(input.trim())}`); }}
-            style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
-        <input aria-label="Quiz topic" className="pill" style={{ minWidth: 260 }} value={input} onChange={(e) => setInput(e.target.value)} placeholder="A topic, for example Docker networking" />
-        <select aria-label="Level" className="pill" value={level} onChange={(e) => setLevel(e.target.value)}>
-          {LEVELS.map((l) => <option key={l} value={l}>{l}</option>)}
-        </select>
+      <form className="qform" onSubmit={(e) => { e.preventDefault(); if (input.trim().length >= 2) router.push(`/quiz?topic=${encodeURIComponent(input.trim())}`); }}>
+        <input aria-label="Quiz topic" className="pill" value={input} onChange={(e) => setInput(e.target.value)} placeholder="A topic, for example Docker networking" />
+        <div className="seg" role="radiogroup" aria-label="Level">
+          {LEVELS.map((l) => (
+            <button key={l} type="button" role="radio" aria-checked={l === level} className={l === level ? "on" : ""} onClick={() => setLevel(l)}>{l}</button>
+          ))}
+        </div>
         <button className="pill on" type="submit">Make quiz</button>
       </form>
 
@@ -47,14 +48,14 @@ function Quiz() {
 
       {qs?.map((q, i) => (
         <div className="ev" key={i} style={{ marginBottom: 12 }}>
-          <p style={{ margin: "0 0 8px", fontWeight: 500 }}>{i + 1}. {q.q}</p>
+          <p style={{ margin: "0 0 10px", fontWeight: 500 }}>{i + 1}. {q.q}</p>
           {q.options.map((o, j) => {
             const chosen = picked[i] === j;
             const right = done && j === q.answer;
             const wrong = done && chosen && j !== q.answer;
             return (
-              <button key={j} type="button" className={`chip${chosen ? " on" : ""}`} disabled={done}
-                style={{ display: "block", width: "100%", textAlign: "left", margin: "4px 0", outline: right ? "2px solid #2e7d32" : wrong ? "2px solid #c62828" : undefined }}
+              <button key={j} type="button" disabled={done}
+                className={`opt${chosen ? " on" : ""}${right ? " right" : ""}${wrong ? " wrong" : ""}`}
                 onClick={() => setPicked((p) => ({ ...p, [i]: j }))}>
                 {o}
               </button>
