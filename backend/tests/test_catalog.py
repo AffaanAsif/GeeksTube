@@ -370,7 +370,6 @@ def test_problems_search_and_excerpt():
 def test_course_shelves_and_search():
     from fastapi.testclient import TestClient
     from app import courses, main
-    courses._rows_cache.update(at=0.0, data=[])
     catalog.upsert([vid(1, "Operating Systems Lecture 1", "MIT OpenCourseWare", 3000),
                     vid(2, "Operating Systems full course", "freeCodeCamp.org", 20000),
                     vid(3, "Operating systems in 5 minutes", "Someone", 300)])
@@ -380,6 +379,19 @@ def test_course_shelves_and_search():
     titles = [v["title"] for v in c.get("/api/courses/search?q=operating systems").json()["videos"]]
     assert "Operating systems in 5 minutes" not in titles and len(titles) == 2
     assert len({p["slug"] for p in courses.PROVIDERS}) == len(courses.PROVIDERS) >= 25
+
+
+def test_course_shelves_load_in_slices():
+    from fastapi.testclient import TestClient
+    from app import main
+    catalog.upsert([vid(1, "Operating Systems Lecture 1", "MIT OpenCourseWare", 3000),
+                    vid(2, "Operating Systems full course", "freeCodeCamp.org", 20000)])
+    c = TestClient(main.app)
+    first = c.get("/api/courses/shelves?limit=1").json()
+    assert len(first["shelves"]) == 1 and first["total"] == 2
+    second = c.get("/api/courses/shelves?offset=1&limit=1").json()
+    assert len(second["shelves"]) == 1 and second["shelves"][0]["slug"] != first["shelves"][0]["slug"]
+    assert c.get("/api/courses/shelves?category=Math and science&limit=5").json()["total"] <= 2
 
 
 def test_shorts_page_fills_itself_when_empty(monkeypatch):
