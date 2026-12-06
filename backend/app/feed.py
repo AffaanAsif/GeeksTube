@@ -181,7 +181,7 @@ def _catalog_items(known: set[str]) -> list[dict]:
             "thumbnail": d["thumbnail"], "published": d["published"],
             "segment": {"start": 0, "end": 0, "from_transcript": False},
             "level": d["level"], "course": bool(d["course"]), "free_course": bool(d["free_course"]),
-            "score": d["score"] or 1.0, "threads": 0, "upvotes": 0, "worked": 0, "sources": [], "evidence": [],
+            "score": d["score"] or 1.0, "views": d["views"] or 0, "likes": d["likes"] or 0, "threads": 0, "upvotes": 0, "worked": 0, "sources": [], "evidence": [],
             "categories": categorize(d["title"], d["channel"]),
         })
     return out

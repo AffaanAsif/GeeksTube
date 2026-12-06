@@ -217,7 +217,7 @@ def get(video_id: str) -> dict | None:
     return dict(r) if r else None
 
 
-FEED_COLUMNS = "video_id, title, channel, duration, thumbnail, published, level, course, free_course, score"
+FEED_COLUMNS = "video_id, title, channel, duration, thumbnail, published, level, course, free_course, score, views, likes"
 
 
 def feed_rows(limit: int = 8000) -> list[dict]:
