@@ -11,7 +11,6 @@ moment that matters, research papers, articles and step-by-step roadmaps. Open s
 GeeksTube is a YouTube-style learning site. Instead of ranking by views, it ranks by what real
 communities (Hacker News, Stack Exchange, Reddit) recommend, and it links the exact moment in the video.
 
-> Screenshots: add `docs/home.png`, `docs/roadmap.png`, `docs/results.png` and show them here.
 
 ## What you get
 
