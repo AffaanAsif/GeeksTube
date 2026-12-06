@@ -32,7 +32,7 @@ async def lifespan(_: FastAPI):
     async def _warm():  # build the shared feed now, so the first visitor does not wait for it
         try:
             await feed._shared_pool(db.feed_stamp()[1])
-            await asyncio.to_thread(courses.rows)  # course shelves and counts, cached for the first visitor
+            await asyncio.to_thread(courses.rows, 12, "", 0, 8)  # the first page of shelves, cached for the first visitor
             await asyncio.to_thread(courses.counts)
         except Exception:
             logging.getLogger("geekstube").exception("feed warm-up failed")
@@ -198,8 +198,9 @@ def course_providers():
 
 
 @app.get("/api/courses/shelves")
-def course_shelves():
-    return {"shelves": courses.rows(), "categories": courses.CATEGORIES}
+def course_shelves(category: str = Query("", max_length=40), offset: int = Query(0, ge=0), limit: int = Query(8, ge=1, le=40)):
+    return {"shelves": courses.rows(12, category, offset, limit), "categories": courses.CATEGORIES,
+            "total": courses.shelf_total(category)}
 
 
 @app.get("/api/courses/search")
