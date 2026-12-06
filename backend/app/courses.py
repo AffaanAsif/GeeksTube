@@ -229,20 +229,22 @@ def _listing(slug: str, q: str = "", limit: int = 60) -> list[VideoResult]:
     return out
 
 
-_rows_cache: dict = {"at": 0.0, "data": []}
 
 
-def rows(per_row: int = 12) -> list[dict]:
-    """One shelf per provider that has videos, like a streaming home screen. Cached for ten minutes."""
-    import time
-    stamp = (catalog.conn_id(), catalog.count())
-    if time.time() - _rows_cache["at"] < 600 and _rows_cache["data"] and _rows_cache.get("stamp") == stamp:
-        return _rows_cache["data"]
+def rows(per_row: int = 12, category: str = "", offset: int = 0, limit: int = 0) -> list[dict]:
+    """Shelves, one per provider that has videos, like a streaming home screen.
+    Only the requested slice is built (each shelf is cached), so a page of 8 shelves stays quick
+    however many providers there are. limit=0 means every shelf."""
     n = counts()
-    out = [{"slug": p["slug"], "name": p["name"], "category": p["category"], "blurb": p["blurb"], "site": p["site"],
-            "count": n[p["slug"]], "videos": listing(p["slug"], "", per_row)} for p in PROVIDERS if n[p["slug"]] > 0]
-    _rows_cache.update(at=time.time(), data=out, stamp=stamp)
-    return out
+    live = [p for p in PROVIDERS if n[p["slug"]] > 0 and (not category or category == "All" or p["category"] == category)]
+    part = live[offset:offset + limit] if limit else live[offset:]
+    return [{"slug": p["slug"], "name": p["name"], "category": p["category"], "blurb": p["blurb"], "site": p["site"],
+             "count": n[p["slug"]], "videos": listing(p["slug"], "", per_row)} for p in part]
+
+
+def shelf_total(category: str = "") -> int:
+    n = counts()
+    return sum(1 for p in PROVIDERS if n[p["slug"]] > 0 and (not category or category == "All" or p["category"] == category))
 
 
 def search_all(q: str, limit: int = 48) -> list[VideoResult]:
