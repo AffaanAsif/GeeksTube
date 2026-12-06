@@ -67,16 +67,40 @@ def _where(p: dict) -> tuple[str, list[str]]:
     return "(" + " OR ".join("lower(channel) LIKE ?" for _ in p["match"]) + ")", [f"%{m}%" for m in p["match"]]
 
 
+import time as _time
+
+_TTL = 900  # seconds; the catalog only changes when a new pack or ingest lands
+_cache: dict = {}
+
+
+def _cached(key, build):
+    stamp = (catalog.conn_id(), catalog.count())  # a different database or a changed catalog drops the cache
+    hit = _cache.get(key)
+    if hit and hit[2] == stamp and _time.time() - hit[0] < _TTL:
+        return hit[1]
+    val = build()
+    _cache[key] = (_time.time(), val, stamp)
+    return val
+
+
 def counts() -> dict[str, int]:
-    out = {}
-    with catalog.conn() as c:
-        for p in PROVIDERS:
-            w, args = _where(p)
-            out[p["slug"]] = c.execute(f"SELECT COUNT(*) FROM videos WHERE {w} AND duration >= 600", args).fetchone()[0]
-    return out
+    def build():
+        out = {}
+        with catalog.conn() as c:
+            for p in PROVIDERS:
+                w, args = _where(p)
+                out[p["slug"]] = c.execute(f"SELECT COUNT(*) FROM videos WHERE {w} AND duration >= 600", args).fetchone()[0]
+        return out
+    return _cached("counts", build)
 
 
 def listing(slug: str, q: str = "", limit: int = 60) -> list[VideoResult]:
+    if not q.strip():  # the plain shelf never changes between catalog updates, so keep it
+        return _cached(("listing", slug, limit), lambda: _listing(slug, q, limit))
+    return _listing(slug, q, limit)
+
+
+def _listing(slug: str, q: str = "", limit: int = 60) -> list[VideoResult]:
     p = _BY_SLUG[slug]
     w, args = _where(p)
     with catalog.conn() as c:
@@ -105,12 +129,13 @@ _rows_cache: dict = {"at": 0.0, "data": []}
 def rows(per_row: int = 12) -> list[dict]:
     """One shelf per provider that has videos, like a streaming home screen. Cached for ten minutes."""
     import time
-    if time.time() - _rows_cache["at"] < 600 and _rows_cache["data"]:
+    stamp = (catalog.conn_id(), catalog.count())
+    if time.time() - _rows_cache["at"] < 600 and _rows_cache["data"] and _rows_cache.get("stamp") == stamp:
         return _rows_cache["data"]
     n = counts()
     out = [{"slug": p["slug"], "name": p["name"], "category": p["category"], "blurb": p["blurb"], "site": p["site"],
             "count": n[p["slug"]], "videos": listing(p["slug"], "", per_row)} for p in PROVIDERS if n[p["slug"]] > 0]
-    _rows_cache.update(at=time.time(), data=out)
+    _rows_cache.update(at=time.time(), data=out, stamp=stamp)
     return out
 
 

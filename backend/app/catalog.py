@@ -310,3 +310,8 @@ def set_state(key: str, value: str) -> None:
             "ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at",
             (key, value, time.time()),
         )
+
+
+def conn_id() -> str:
+    """Which database file is in use; lets caches notice a switch (tests, a new pack)."""
+    return get_settings().db_path

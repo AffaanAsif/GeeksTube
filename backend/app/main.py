@@ -27,6 +27,8 @@ async def lifespan(_: FastAPI):
     async def _warm():  # build the shared feed now, so the first visitor does not wait for it
         try:
             await feed._shared_pool(db.feed_stamp()[1])
+            await asyncio.to_thread(courses.rows)  # course shelves and counts, cached for the first visitor
+            await asyncio.to_thread(courses.counts)
         except Exception:
             logging.getLogger("geekstube").exception("feed warm-up failed")
     warm = asyncio.create_task(_warm())
