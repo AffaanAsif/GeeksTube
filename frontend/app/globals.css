@@ -242,6 +242,8 @@ button { cursor: pointer; }
 .shelf-row { display: flex; gap: 14px; overflow-x: auto; padding-bottom: 10px; scroll-snap-type: x proximity; }
 .shelf-item { flex: 0 0 280px; scroll-snap-align: start; }
 .answer { white-space: pre-wrap; font: inherit; font-size: 14px; margin: 0 0 8px; padding: 10px; border-radius: 8px; background: rgba(127,127,127,.12); max-height: 220px; overflow: auto; }
+.shelf-row { scrollbar-width: none; padding-bottom: 0; }
+.shelf-row::-webkit-scrollbar { display: none; }
 
 
 
