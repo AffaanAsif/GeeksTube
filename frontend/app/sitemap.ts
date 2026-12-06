@@ -1,13 +1,33 @@
 import type { MetadataRoute } from "next";
+import { apiServer, SITE } from "@/lib/server";
 
-const SITE = "https://www.geekstube.tech";
+export const revalidate = 3600;
+
 const PAGES: [string, number, MetadataRoute.Sitemap[number]["changeFrequency"]][] = [
   ["/", 1.0, "daily"], ["/courses", 0.9, "daily"], ["/browse", 0.8, "daily"], ["/categories", 0.8, "weekly"],
   ["/roadmaps", 0.8, "weekly"], ["/shorts", 0.6, "daily"], ["/problems", 0.6, "weekly"], ["/quiz", 0.5, "weekly"],
   ["/how-it-works", 0.5, "monthly"],
 ];
 
-export default function sitemap(): MetadataRoute.Sitemap {
+type Feed = { videos: { video_id: string }[] };
+type Roads = { slug: string }[];
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
-  return PAGES.map(([path, priority, changeFrequency]) => ({ url: SITE + path, lastModified: now, changeFrequency, priority }));
+  const out: MetadataRoute.Sitemap = PAGES.map(([path, priority, changeFrequency]) => ({
+    url: SITE + path, lastModified: now, changeFrequency, priority,
+  }));
+  const [roads, feed, courses] = await Promise.all([
+    apiServer<Roads>("/api/roadmaps"),
+    apiServer<Feed>("/api/feed?limit=60&seed=7", 3600, 10000),
+    apiServer<Feed>("/api/feed?limit=60&seed=11&mode=longs", 3600, 10000),
+  ]);
+  for (const r of roads ?? []) out.push({ url: `${SITE}/roadmaps/${r.slug}`, lastModified: now, changeFrequency: "monthly", priority: 0.7 });
+  const seen = new Set<string>();
+  for (const v of [...(feed?.videos ?? []), ...(courses?.videos ?? [])]) {
+    if (seen.has(v.video_id)) continue;
+    seen.add(v.video_id);
+    out.push({ url: `${SITE}/video/${encodeURIComponent(v.video_id)}`, lastModified: now, changeFrequency: "monthly", priority: 0.6 });
+  }
+  return out;
 }

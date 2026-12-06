@@ -46,7 +46,7 @@ export default async function HomePage() {
             <ul>
               {top.map((v) => (
                 <li key={v.video_id}>
-                  <Link href={`/watch?v=${encodeURIComponent(v.video_id)}`}>{v.title}</Link> <small>{v.channel}</small>
+                  <Link href={`/video/${encodeURIComponent(v.video_id)}`}>{v.title}</Link> <small>{v.channel}</small>
                 </li>
               ))}
             </ul>

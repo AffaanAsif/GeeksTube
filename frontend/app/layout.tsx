@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 } },
   openGraph: { type: "website", url: SITE, siteName: "GeeksTube", title: "GeeksTube: the best free programming videos and courses", description: DESC, locale: "en_US" },
-  twitter: { card: "summary", title: "GeeksTube", description: DESC },
+  twitter: { card: "summary_large_image", title: "GeeksTube", description: DESC },
   // Paste the Search Console token here (the content="..." value) if you verify with the HTML tag method.
   verification: { google: process.env.NEXT_PUBLIC_GOOGLE_VERIFICATION || undefined },
 };
