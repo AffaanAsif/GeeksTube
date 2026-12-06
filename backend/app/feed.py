@@ -391,13 +391,54 @@ def _demo_pool() -> list[dict]:
     return pool
 
 
-def _order(videos: list[dict], seed: int) -> list[dict]:
+COURSE_SHARE = 5  # at most one course in every five videos on the home feed
+LONG_AFTER = 5400  # videos longer than 90 minutes start losing rank on the home feed
+
+
+def _feed_score(v: dict) -> float:
+    """Home-feed score: quality without the course bonus, a penalty for marathon videos, and a lift for
+    videos that people (Hacker News threads) actually recommended."""
+    sc = v.get("score", 0)
+    if v.get("course"):
+        sc -= 0.8
+    if v.get("free_course"):
+        sc -= 0.5
+    dur = v.get("duration", 0) or 0
+    if dur > LONG_AFTER:
+        sc -= min((dur - LONG_AFTER) / 3600, 4.0) * 1.2  # 3 h is about -1.8, 6 h and up is -4.8
+    if v.get("threads", 0) > 0:
+        sc += 1.5 + min(v["threads"], 5) * 0.3
+    return sc
+
+
+def _order(videos: list[dict], seed: int, mode: str | None = None) -> list[dict]:
     """Best videos first, with a seeded dash of randomness: the same seed gives the same order
-    (so paging is stable) and a new seed gives a fresh mix."""
+    (so paging is stable) and a new seed gives a fresh mix.
+
+    The home feed favours single, productive videos people recommend: courses and very long videos rank
+    lower and courses are spread out (one in five at most) so they cannot flood the page. The 'longs'
+    mode is the place for long videos, so it keeps the plain order."""
     rng = random.Random(seed)
-    keyed = [(v.get("score", 0) + rng.uniform(0, SHUFFLE), v) for v in sorted(videos, key=lambda v: v["video_id"])]
+    plain = mode == "longs"
+    keyed = [((v.get("score", 0) if plain else _feed_score(v)) + rng.uniform(0, SHUFFLE), v)
+             for v in sorted(videos, key=lambda v: v["video_id"])]
     keyed.sort(key=lambda x: x[0], reverse=True)
-    return [v for _, v in keyed]
+    ordered = [v for _, v in keyed]
+    if plain:
+        return ordered
+    singles = [v for v in ordered if not v.get("course")]
+    courses = [v for v in ordered if v.get("course")]
+    out: list[dict] = []
+    i = j = 0
+    while i < len(singles) or j < len(courses):
+        for _ in range(COURSE_SHARE - 1):
+            if i < len(singles):
+                out.append(singles[i]); i += 1
+        if j < len(courses):
+            out.append(courses[j]); j += 1
+        elif i >= len(singles):
+            break
+    return out
 
 
 class _Pool:
@@ -513,7 +554,7 @@ async def get_feed(
     if mode == "recent":
         shown = sorted(shown, key=lambda v: (v.get("published") or "", v.get("score", 0)), reverse=True)
     else:
-        shown = _order(shown, seed)
+        shown = _order(shown, seed, mode)
     page = shown[offset : offset + limit]
     nxt = offset + limit if offset + limit < len(shown) else None
     return {
