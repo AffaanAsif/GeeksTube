@@ -11,7 +11,7 @@ def _p(slug, name, cat, blurb, match, site="", platform=""):
     return {"slug": slug, "name": name, "category": cat, "blurb": blurb, "match": match, "site": site, "platform": platform}
 
 
-CATEGORIES = ["Universities", "Big Tech", "Tech education", "Cloud and DevOps", "AI and data", "Security", "Math and science", "Open archives"]
+CATEGORIES = ["Universities", "Big Tech", "Tech education", "Cloud and DevOps", "AI and data", "Security", "Math and science", "Business and finance", "Design and creative", "Engineering", "Health and medicine", "Humanities", "Languages", "Careers and skills", "Trades and hands-on", "Media and creators", "More tech", "Open archives"]
 
 PROVIDERS = [
     _p("mit", "MIT OpenCourseWare", "Universities", "Full lecture series from MIT classes, free for everyone.", ["mit opencourseware", "mit ocw", "mit csail", "mit 6."], "https://ocw.mit.edu"),
