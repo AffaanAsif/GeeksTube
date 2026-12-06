@@ -373,3 +373,56 @@ body { background: var(--bg); }
 .search input { width: 100%; }
 @media (max-width: 640px) { .top-left { min-width: 0; gap: 2px; } .logo svg { width: 24px; height: 24px; } }
 .makeown { background: var(--bg-chip); color: var(--text); }
+
+/* ---------- minimal filters, levels, forms ---------- */
+.chips { gap: 8px; padding: 0 0 4px; margin: 0 0 10px; }
+.chip {
+  display: inline-flex; align-items: center; height: 34px; padding: 0 14px;
+  border: 1px solid var(--line); border-radius: 999px; background: transparent;
+  color: var(--text-2); font-size: 13.5px; font-weight: 500; white-space: nowrap;
+  transition: color .15s, border-color .15s, background .15s;
+}
+.chip:hover { color: var(--text); border-color: var(--text-2); background: transparent; }
+.chip.on, .chip.on:hover { background: var(--text); color: var(--bg); border-color: var(--text); }
+.genform .chip { height: 40px; padding: 0 22px; }
+
+/* segmented level picker */
+.seg {
+  display: inline-flex; gap: 2px; padding: 3px; max-width: 100%; overflow-x: auto;
+  border: 1px solid var(--line); border-radius: 999px; background: var(--bg-elev); scrollbar-width: none;
+}
+.seg::-webkit-scrollbar { display: none; }
+.seg button {
+  height: 32px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent;
+  color: var(--text-2); font-size: 13.5px; font-weight: 500; text-transform: capitalize;
+  white-space: nowrap; cursor: pointer; transition: color .15s, background .15s;
+}
+.seg button:hover { color: var(--text); }
+.seg button.on { background: var(--text); color: var(--bg); }
+
+/* aligned forms */
+.qform { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 20px; }
+.qform input.pill { flex: 1; min-width: 240px; }
+input.pill {
+  height: 40px; padding: 0 18px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--bg-input); transition: border-color .15s;
+}
+input.pill:focus { border-color: var(--accent); outline: none; }
+form .pill { height: 40px; padding: 0 20px; }
+.genform .fieldrow { display: grid; gap: 6px; font-size: 14px; color: var(--text-2); }
+
+/* roadmap button */
+.road-top { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin: 0 0 20px; }
+.road-top .sub { margin: 0; }
+.cta {
+  display: inline-flex; align-items: center; gap: 10px; height: 42px; padding: 0 18px 0 14px;
+  border-radius: 999px; background: var(--accent); color: var(--bg);
+  font-size: 14.5px; font-weight: 600; letter-spacing: -.1px;
+  transition: transform .15s, box-shadow .15s;
+}
+.cta svg { width: 18px; height: 18px; flex: none; }
+.cta .arrow { transition: transform .15s; }
+.cta:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(139, 92, 246, .35); }
+.cta:hover .arrow { transform: translateX(3px); }
+.cta:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
+
