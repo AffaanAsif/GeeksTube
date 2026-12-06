@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import Shell from "@/components/Shell";
 import "./globals.css";
 
-const SITE = "https://geekstube.tech";
+const SITE = "https://www.geekstube.tech";
 const DESC = "GeeksTube is a free home for learning tech without the noise: the best programming videos and full courses that developers recommend, with roadmaps, quizzes and answers to real problems.";
 
 export const metadata: Metadata = {
