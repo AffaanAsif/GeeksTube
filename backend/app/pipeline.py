@@ -2,7 +2,7 @@
 
 import asyncio
 
-from . import catalog, db, edu, feed, fixtures, llm, platforms, ranking, relevance
+from . import catalog, db, edu, feed, fixtures, livefetch, llm, platforms, ranking, relevance
 from .config import Settings
 from .models import HomeResponse, HomeSection, Segment, SearchResponse, VideoResult
 from .search_index import best_segment
@@ -59,6 +59,8 @@ async def search(query: str, s: Settings) -> SearchResponse:
             ),
         )
         return resp  # demo results are not cached
+
+    await livefetch.rescue(query, s)  # the catalog is thin for this search: ask YouTube once and keep the answer
 
     if relevance.is_topic_query(query):
         resp = await _topic_search(query, s)
