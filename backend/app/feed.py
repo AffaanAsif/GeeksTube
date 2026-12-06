@@ -393,6 +393,7 @@ def _demo_pool() -> list[dict]:
 
 COURSE_SHARE = 5  # at most one course in every five videos on the home feed
 LONG_AFTER = 5400  # videos longer than 90 minutes start losing rank on the home feed
+RECOMMENDED_LIFT = 12.0  # bigger than any quality score, so every recommended video comes before every generic one
 
 
 def _feed_score(v: dict) -> float:
@@ -406,8 +407,8 @@ def _feed_score(v: dict) -> float:
     dur = v.get("duration", 0) or 0
     if dur > LONG_AFTER:
         sc -= min((dur - LONG_AFTER) / 3600, 4.0) * 1.2  # 3 h is about -1.8, 6 h and up is -4.8
-    if v.get("threads", 0) > 0:
-        sc += 1.5 + min(v["threads"], 5) * 0.3
+    if v.get("threads", 0) > 0:  # people recommended it: always above videos nobody recommended
+        sc += RECOMMENDED_LIFT + min(v["threads"], 6) * 0.5
     return sc
 
 
