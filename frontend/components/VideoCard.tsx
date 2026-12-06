@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ago, clock, colorFor, plural, range } from "@/lib/format";
+import { ago, clock, colorFor, compact, plural, range } from "@/lib/format";
 import { LevelBadges } from "@/components/LevelBadges";
 import type { VideoResult } from "@/lib/types";
 
@@ -54,7 +54,10 @@ export function Avatar({ name, id }: { name: string; id: string }) {
 }
 
 export function EvidenceLine({ v }: { v: VideoResult }) {
-  if (!v.threads) return <p className="sub small">From a YouTube search, no thread mentions yet</p>;
+  if (!v.threads) {
+    const bits = [v.views ? `${compact(v.views)} views` : "", v.likes ? `${compact(v.likes)} likes` : ""].filter(Boolean);
+    return <p className="sub small">{bits.length ? `Top pick · ${bits.join(" · ")}` : "Top pick from our curated catalog"}</p>;
+  }
   return (
     <p className="sub small">
       <span className="evidence">Recommended in {plural(v.threads, "thread")}</span>
