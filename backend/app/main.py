@@ -75,7 +75,7 @@ async def cache_headers(request, call_next):
     return resp
 
 
-@app.get("/api/health")
+@app.api_route("/api/health", methods=["GET", "HEAD"])  # uptime monitors often probe with HEAD
 def health():
     s = get_settings()
     return {
