@@ -52,9 +52,14 @@ export default function NewRoadmapPage() {
         <label>What do you want to be able to do?
           <input value={goal} onChange={(e) => setGoal(e.target.value)} placeholder="Build and deploy my own web apps with Rust" required minLength={3} maxLength={200} />
         </label>
-        <label>Where are you now?
-          <select value={level} onChange={(e) => setLevel(e.target.value)}>{LEVELS.map((l) => <option key={l}>{l}</option>)}</select>
-        </label>
+        <div className="fieldrow">
+          Where are you now?
+          <div className="seg" role="radiogroup" aria-label="Level">
+            {LEVELS.map((l) => (
+              <button key={l} type="button" role="radio" aria-checked={l === level} className={l === level ? "on" : ""} onClick={() => setLevel(l)}>{l}</button>
+            ))}
+          </div>
+        </div>
         <label>Hours per week
           <input type="number" min={1} max={60} value={hours} onChange={(e) => setHours(Number(e.target.value) || 1)} />
         </label>
