@@ -2,6 +2,7 @@
 
 import asyncio
 import math
+import os
 import random
 import re
 import time
@@ -19,7 +20,9 @@ QUICK_SIZE = 48  # videos fetched synchronously the very first time, so the page
 FULL_ENOUGH = 300  # below this many videos a full crawl is still worth running
 CHUNK = 60  # videos looked up per batch, and saved after each batch
 SHUFFLE = 4.0  # how much random variety is mixed into the ranking on every page load
-AUTO_REFRESH = True  # tests switch this off
+# The curated video pack is the feed now. A background crawl of Hacker News would only burn the small
+# free server's CPU and keep rebuilding the feed while people browse, so it is off unless FEED_REFRESH=1.
+AUTO_REFRESH = os.getenv("FEED_REFRESH", "0") == "1"
 
 CATEGORIES: dict[str, list[str]] = {
     "AI and ML": ["ai", "gpt", "llm", "neural", "machine learning", "deep learning", "transformer", "diffusion", "karpathy", "agents", "chatgpt", "openai"],
