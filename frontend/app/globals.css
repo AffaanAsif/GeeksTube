@@ -426,3 +426,16 @@ form .pill { height: 40px; padding: 0 20px; }
 .cta:hover .arrow { transform: translateX(3px); }
 .cta:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
 
+/* quiz answer options */
+.opt {
+  display: block; width: 100%; text-align: left; margin: 6px 0; padding: 11px 16px;
+  border: 1px solid var(--line); border-radius: 12px; background: transparent;
+  color: var(--text); font-size: 14.5px; line-height: 1.45; cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+.opt:hover:not(:disabled) { border-color: var(--text-2); }
+.opt.on { border-color: var(--text); background: var(--bg-elev); }
+.opt:disabled { cursor: default; }
+.opt.right { border-color: #2ba640; background: rgba(43, 166, 64, .10); }
+.opt.wrong { border-color: #d93025; background: rgba(217, 48, 37, .10); }
+
