@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import VideoCard, { GridSkeleton } from "@/components/VideoCard";
 import { getCourseProviders, getCourseVideos, getShelves, searchCourses, type CourseProvider, type Shelf } from "@/lib/api";
 import type { VideoResult } from "@/lib/types";
+import RecommendedCourses from "@/components/RecommendedCourses";
 
 function Courses() {
   const sp = useSearchParams();
@@ -75,6 +76,7 @@ function Courses() {
     <>
       <div className="section-head"><h2>Courses</h2><span>Free lectures from {providers.length || "many"} sources, played right here</span></div>
       {search}
+      <RecommendedCourses />
       <div className="chips">
         {["All", ...categories].map((c) => (
           <button key={c} className={`chip${c === cat ? " on" : ""}`} onClick={() => setCat(c)}>{c}</button>
