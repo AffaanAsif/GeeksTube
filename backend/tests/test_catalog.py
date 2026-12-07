@@ -394,6 +394,19 @@ def test_course_shelves_load_in_slices():
     assert c.get("/api/courses/shelves?category=Math and science&limit=5").json()["total"] <= 2
 
 
+def test_course_counts_match_the_per_provider_search():
+    from app import courses
+    catalog.upsert([vid(1, "Operating Systems Lecture 1", "MIT OpenCourseWare", 3000),
+                    vid(2, "Operating Systems full course", "freeCodeCamp.org", 20000),
+                    vid(3, "Short clip", "MIT OpenCourseWare", 120)])
+    courses._cache.clear()
+    got = courses.counts()
+    with catalog.conn() as c:
+        for p in courses.PROVIDERS:
+            w, args = courses._where(p)
+            assert got[p["slug"]] == c.execute(f"SELECT COUNT(*) FROM videos WHERE {w} AND duration >= 600", args).fetchone()[0], p["slug"]
+
+
 def test_shorts_page_fills_itself_when_empty(monkeypatch):
     from fastapi.testclient import TestClient
     from app import main, pipeline
