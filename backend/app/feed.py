@@ -187,12 +187,23 @@ def _catalog_items(known: set[str]) -> list[dict]:
     return out
 
 
+def course_like(v: dict) -> bool:
+    """Full courses and free-course channels belong in the Courses section, not in the home feed."""
+    return bool(v.get("course") or v.get("free_course"))
+
+
+MIN_FEED = 30  # if taking courses out would leave fewer videos than this, keep them rather than show an empty feed
+
+
 def _mode_filter(videos: list[dict], mode: str | None) -> list[dict]:
     if mode == "longs":
         return [v for v in videos if v.get("duration", 0) >= 3600]
     if mode == "gems":  # recommended by only a few threads, but well liked
-        return [v for v in videos if 0 < v.get("threads", 0) <= 2 and v.get("upvotes", 0) >= 10]
-    return videos
+        vids = [v for v in videos if 0 < v.get("threads", 0) <= 2 and v.get("upvotes", 0) >= 10]
+    else:
+        vids = videos
+    singles = [v for v in vids if not course_like(v)]
+    return singles if len(singles) >= MIN_FEED or len(singles) == len(vids) else vids
 
 
 def _tree(videos: list[dict]) -> list[dict]:
