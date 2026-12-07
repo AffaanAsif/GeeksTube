@@ -142,3 +142,14 @@ def test_modes_and_catalog_merge():
     assert recent["tree"] and "subs" in recent["tree"][0]
     sub = asyncio.run(feed.get_feed(s, "Python", None, sub="Python basics"))
     assert [v["video_id"] for v in sub["videos"]] == ["c" * 11]
+
+
+def test_home_feed_leaves_courses_to_the_courses_section():
+    vids = [{"video_id": f"s{i}", "course": False, "free_course": False, "threads": 1} for i in range(40)]
+    vids += [{"video_id": f"c{i}", "course": True, "free_course": False, "threads": 0} for i in range(10)]
+    vids += [{"video_id": f"f{i}", "course": False, "free_course": True, "threads": 0} for i in range(5)]
+    out = feed._mode_filter(vids, None)
+    assert len(out) == 40 and not any(feed.course_like(v) for v in out)
+    # too few single videos: keep everything rather than show an empty feed
+    few = vids[:5] + vids[40:]
+    assert len(feed._mode_filter(few, None)) == len(few)
