@@ -463,3 +463,28 @@ form .pill { height: 40px; padding: 0 20px; }
 .lec-n { text-align: center; font-variant-numeric: tabular-nums; }
 .lec-d { font-size: 12px; color: var(--text-2); font-variant-numeric: tabular-nums; }
 @media (max-width: 900px) { .course-layout { grid-template-columns: 1fr; } .course-side { position: static; } .lec-list { max-height: none; } }
+
+/* ---------- code practice ---------- */
+.practice { border: 1px solid var(--line); border-radius: 14px; background: var(--bg-elev); padding: 14px; margin-bottom: 16px; }
+.practice-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.practice-head h2 { font-size: 16px; font-weight: 600; margin: 0; flex: 1; }
+.practice-open { width: 100%; margin-bottom: 16px; }
+.term-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.term-title { font-size: 15px; font-weight: 600; margin: 4px 0; }
+.term-lang { font-size: 12px; font-weight: 500; color: var(--text-2); margin-left: 6px; }
+.term-text { font-size: 14px; line-height: 1.5; color: var(--text-2); white-space: pre-wrap; margin: 0 0 8px; }
+.term-code, .term-in, .term-out { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; line-height: 1.5; }
+.term-code, .term-in { width: 100%; box-sizing: border-box; background: var(--bg-input); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; resize: vertical; tab-size: 4; }
+.term-in { margin-bottom: 8px; }
+.term-label { display: block; font-size: 12px; color: var(--text-2); margin: 8px 0 4px; }
+.term-bar { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 10px; }
+.term-out { background: #0b0b0b; color: #e6e6e6; border-radius: 10px; padding: 10px 12px; margin: 8px 0; white-space: pre-wrap; word-break: break-word; max-height: 220px; overflow: auto; }
+.term-err { color: #ff8a80; }
+.term-pass { color: #2ba640; font-weight: 600; margin: 4px 0; }
+.term-fail { color: #e57373; font-weight: 600; margin: 4px 0; }
+.term-case { font-size: 13px; padding: 6px 0; border-top: 1px solid var(--line); }
+.term-case.ok b { color: #2ba640; }
+.term-case.bad b { color: #e57373; }
+.term-case pre { margin: 6px 0 0; padding: 8px 10px; background: var(--bg-input); border-radius: 8px; white-space: pre-wrap; word-break: break-word; font-size: 12px; }
+.term-link { background: none; border: 0; color: var(--accent); cursor: pointer; font-size: 13px; padding: 4px 0; }
+.practice.compact .term-code { font-size: 12px; }
