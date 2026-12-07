@@ -7,6 +7,7 @@ import VideoCard, { GridSkeleton } from "@/components/VideoCard";
 import { getCourseProviders, getCourseVideos, getShelves, searchCourses, type CourseProvider, type Shelf } from "@/lib/api";
 import type { VideoResult } from "@/lib/types";
 import RecommendedCourses from "@/components/RecommendedCourses";
+import ScrollRow from "@/components/ScrollRow";
 
 function Courses() {
   const sp = useSearchParams();
@@ -122,9 +123,9 @@ function Courses() {
             <Link href={`/courses?p=${s.slug}`} className="evidence">See all</Link>
           </div>
           <p className="sub small" style={{ margin: "0 0 8px" }}>{s.blurb}</p>
-          <div className="shelf-row">
+          <ScrollRow>
             {s.videos.map((v) => <div className="shelf-item" key={v.video_id}><VideoCard v={v} q="" /></div>)}
-          </div>
+          </ScrollRow>
         </section>
       ))}
       {shelves && shelves.length < total && (
