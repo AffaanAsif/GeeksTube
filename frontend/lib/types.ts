@@ -115,3 +115,8 @@ export type Roadmap = {
 
 export type QuizQuestion = { q: string; options: string[]; answer: number; why: string };
 export type QuizResponse = { topic: string; questions: QuizQuestion[] };
+
+export type PracticeProblem = {
+  id: string; title: string; statement: string; language: string; label: string; starter: string;
+  tests: { input: string; expected: string }[]; solution: string; hint: string;
+};
