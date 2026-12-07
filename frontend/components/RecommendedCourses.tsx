@@ -2,7 +2,16 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import ScrollRow from "@/components/ScrollRow";
 import { courseHref, getRecommendedCourses, hoursLabel, type CourseCard } from "@/lib/courselist";
+
+/** The course picture; when it is missing or fails to load, a plain placeholder with the course's first letter. */
+function Thumb({ src, title }: { src: string; title: string }) {
+  const [bad, setBad] = useState(!src);
+  if (bad) return <span className="cthumb-ph" aria-hidden="true">{(title.trim()[0] || "?").toUpperCase()}</span>;
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBad(true)} />;
+}
 
 export default function RecommendedCourses() {
   const [courses, setCourses] = useState<CourseCard[] | null>(null);
@@ -15,11 +24,11 @@ export default function RecommendedCourses() {
       <div className="section-head">
         <h3>Recommended courses <span className="sub small">· picked by people, plays right here</span></h3>
       </div>
-      <div className="shelf-row">
+      <ScrollRow>
         {courses.map((c) => (
           <Link key={c.course_id} href={courseHref(c.course_id)} className="ccard shelf-item">
             <span className="cthumb">
-              {c.thumbnail ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={c.thumbnail} alt="" loading="lazy" /> : null}
+              <Thumb src={c.thumbnail} title={c.title} />
               <span className="cbadge">{c.lectures} lectures</span>
             </span>
             <b className="ctitle">{c.title}</b>
@@ -30,7 +39,7 @@ export default function RecommendedCourses() {
             </span>
           </Link>
         ))}
-      </div>
+      </ScrollRow>
     </section>
   );
 }
