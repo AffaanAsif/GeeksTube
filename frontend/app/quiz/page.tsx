@@ -12,6 +12,7 @@ function Quiz() {
   const router = useRouter();
   const topic = (sp.get("topic") ?? "").trim();
   const [level, setLevel] = useState("beginner");
+  const [n, setN] = useState(5);
   const [input, setInput] = useState(topic);
   const [qs, setQs] = useState<QuizQuestion[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -23,9 +24,9 @@ function Quiz() {
     if (topic.length < 2) return;
     let cancelled = false;
     setQs(null); setError(null); setPicked({}); setDone(false);
-    getQuiz(topic, level).then((d) => !cancelled && setQs(d.questions)).catch((e: Error) => !cancelled && setError(e.message));
+    getQuiz(topic, level, n).then((d) => !cancelled && setQs(d.questions)).catch((e: Error) => !cancelled && setError(e.message));
     return () => { cancelled = true; };
-  }, [topic, level]);
+  }, [topic, level, n]);
 
   const score = qs ? qs.filter((q, i) => picked[i] === q.answer).length : 0;
 
@@ -39,10 +40,13 @@ function Quiz() {
             <button key={l} type="button" role="radio" aria-checked={l === level} className={l === level ? "on" : ""} onClick={() => setLevel(l)}>{l}</button>
           ))}
         </div>
+        <select aria-label="Number of questions" className="pill" value={n} onChange={(e) => setN(Number(e.target.value))}>
+          {[3, 5, 7, 10].map((c) => <option key={c} value={c}>{c} questions</option>)}
+        </select>
         <button className="pill on" type="submit">Make quiz</button>
       </form>
 
-      {topic.length < 2 && <p className="sub">Type a topic and get 5 questions. Wrong answers come with an explanation.</p>}
+      {topic.length < 2 && <p className="sub">Type a topic, pick how many questions you want, and take the quiz. Wrong answers come with an explanation.</p>}
       {topic.length >= 2 && !qs && !error && <p className="sub">Writing questions about {topic}...</p>}
       {error && <div className="empty"><h2>No quiz this time</h2><p className="error">{error}</p></div>}
 
