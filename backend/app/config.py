@@ -43,6 +43,8 @@ class Settings:
     llm_base_url: str = field(
         default_factory=lambda: (_env("LLM_BASE_URL") or "https://api.openai.com/v1").rstrip("/")
     )
+    judge0_url: str = field(default_factory=lambda: _env("JUDGE0_URL").rstrip("/"))  # code runner for C++, Java and others
+    judge0_key: str = field(default_factory=lambda: _env("JUDGE0_KEY"))
     cors_origins: list[str] = field(
         default_factory=lambda: [
             o.strip() for o in _env("CORS_ORIGINS", "http://localhost:3000").split(",") if o.strip()
