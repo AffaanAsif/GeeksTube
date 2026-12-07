@@ -1,5 +1,5 @@
 import type {
-  FeedResponse, HomeResponse, QuizResponse, VideoResult, ResourcesResponse, Roadmap, RoadmapSummary, SearchResponse,
+  FeedResponse, HomeResponse, PracticeProblem, QuizResponse, VideoResult, ResourcesResponse, Roadmap, RoadmapSummary, SearchResponse,
 } from "./types";
 
 const BASE = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/$/, "");
@@ -92,3 +92,18 @@ export type Problem = {
 };
 export const getProblems = (q: string, sites = "") =>
   get<{ query: string; sites: Record<string, string>; items: Problem[] }>(`/api/problems?q=${encodeURIComponent(q)}&sites=${encodeURIComponent(sites)}`);
+
+export async function getPractice(o: { videoId?: string; topic?: string; lang?: string; n?: number }) {
+  const p = new URLSearchParams();
+  if (o.videoId) p.set("video_id", o.videoId);
+  if (o.topic) p.set("topic", o.topic);
+  if (o.lang) p.set("lang", o.lang);
+  p.set("n", String(o.n ?? 3));
+  const res = await fetch(`${BASE}/api/practice?${p.toString()}`);
+  if (!res.ok) {
+    let msg = `Request failed (${res.status})`;
+    try { msg = (await res.json()).detail || msg; } catch { /* keep default */ }
+    throw new Error(msg);
+  }
+  return res.json() as Promise<{ title: string; problems: PracticeProblem[] }>;
+}
