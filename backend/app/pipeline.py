@@ -240,6 +240,22 @@ async def _open_platforms(topic: str, limit: int = 20) -> list[dict]:
     return out
 
 
+_COURSE_WORDS = ("course", "courses", "playlist", "bootcamp", "full tutorial", "lectures", "lecture series")
+
+
+def wants_course(query: str) -> bool:
+    """A search only leads with full courses when the person asks for them."""
+    q = query.lower()
+    return any(w in q for w in _COURSE_WORDS)
+
+
+def _order(results, query: str):
+    """Learning order: beginner first, best score within a level. Single videos come before full courses
+    unless the query asks for a course; the 'Full courses' filter still lists every course."""
+    w = wants_course(query)
+    return sorted(results, key=lambda r: (relevance.LEVEL_RANK[r.level], bool(r.course) != w, -r.score))
+
+
 TOPIC_QUERIES = (  # one YouTube search per level, so every level is represented
     "{t} full course for beginners",
     "{t} tutorial intermediate",
@@ -302,7 +318,7 @@ async def _topic_live(query: str, s: Settings) -> SearchResponse:
         fit = LEVEL_FIT[level]
         if hint:
             fit = 1.0 if level == hint else (-0.6 if level == "advanced" and hint == "beginner" else 0.0)
-        score = (ranking.score(a, 0.6) + fit + (0.8 if course else 0.0) + (edu.BOOST if free else 0.0)
+        score = (ranking.score(a, 0.6) + fit + (0.8 if course and wants_course(query) else 0.0) + (edu.BOOST if free else 0.0)
                  - (0.0 if relevance.prominent(toks, d['title']) else 1.0))
         results.append(VideoResult(
             video_id=vid, title=d["title"], channel=d["channel"], duration=d["duration"],
@@ -312,9 +328,8 @@ async def _topic_live(query: str, s: Settings) -> SearchResponse:
             level=level, course=course, free_course=free, score=round(score, 3),
         ))
 
-    # learning order: beginner first, full courses ahead of single videos, best score within each
-    results.sort(key=lambda r: (relevance.LEVEL_RANK[r.level], not r.course, -r.score))
-    results = relevance.diversify(results, lambda r: r.channel)[:60]
+    # learning order: beginner first; single videos before full courses unless a course was asked for
+    results = relevance.diversify(_order(results, query), lambda r: r.channel)[:60]
 
     note = None
     if not s.has_youtube:
@@ -366,8 +381,7 @@ async def _topic_search(query: str, s: Settings) -> SearchResponse:
         # the catalog has the videos; community sources add who recommended them
         agg = await _community_for(query, s)
         have = _from_catalog(rows, agg)
-        have = relevance.diversify(
-            sorted(have, key=lambda r: (relevance.LEVEL_RANK[r.level], not r.course, -r.score)), lambda r: r.channel)
+        have = relevance.diversify(_order(have, query), lambda r: r.channel)
         return SearchResponse(query=query, results=have)
     have = _from_catalog(rows)
 
@@ -389,9 +403,7 @@ async def _topic_search(query: str, s: Settings) -> SearchResponse:
                 level=lvl, course=relevance.is_course(v["title"], v["duration"]),
             )
 
-    results = relevance.diversify(
-        sorted(merged.values(), key=lambda r: (relevance.LEVEL_RANK[r.level], not r.course, -r.score)),
-        lambda r: r.channel)[:60]
+    results = relevance.diversify(_order(merged.values(), query), lambda r: r.channel)[:60]
     _remember(results)
     note = live.note if not results else (
         "Some results come from other platforms (PeerTube, Internet Archive)." if any(r.platform != "youtube" for r in results) else live.note
