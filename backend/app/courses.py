@@ -190,12 +190,19 @@ def _cached(key, build):
 
 
 def counts() -> dict[str, int]:
+    """Videos of 10 minutes or more per provider. One grouped query over the table, then the provider names are
+    matched in Python: 137 separate LIKE searches over every video were what made the first page slow."""
     def build():
-        out = {}
         with catalog.conn() as c:
-            for p in PROVIDERS:
-                w, args = _where(p)
-                out[p["slug"]] = c.execute(f"SELECT COUNT(*) FROM videos WHERE {w} AND duration >= 600", args).fetchone()[0]
+            groups = [(ch or "", pl or "", n) for ch, pl, n in c.execute(
+                "SELECT lower(channel), platform, COUNT(*) FROM videos WHERE duration >= 600 GROUP BY lower(channel), platform")]
+        out = {}
+        for p in PROVIDERS:
+            if p["platform"]:
+                out[p["slug"]] = sum(n for _, pl, n in groups if pl == p["platform"])
+            else:
+                words = [m.lower() for m in p["match"]]
+                out[p["slug"]] = sum(n for ch, _, n in groups if any(w in ch for w in words))
         return out
     return _cached("counts", build)
 
@@ -211,7 +218,7 @@ def _listing(slug: str, q: str = "", limit: int = 60) -> list[VideoResult]:
     w, args = _where(p)
     with catalog.conn() as c:
         rows = [dict(r) for r in c.execute(
-            f"SELECT * FROM videos WHERE {w} AND duration >= 600 ORDER BY course DESC, duration DESC LIMIT 800", args)]
+            f"SELECT * FROM videos WHERE {w} AND duration >= 600 ORDER BY course DESC, duration DESC LIMIT {800 if q.strip() else max(limit * 10, 120)}", args)]
     toks = relevance.core_tokens(q) if q.strip() else []
     out = []
     for d in rows:
