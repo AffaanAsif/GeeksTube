@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import VideoCard, { GridSkeleton } from "@/components/VideoCard";
@@ -37,6 +37,7 @@ function Courses() {
     return () => { cancelled = true; };
   }, [cat]);
 
+  const end = useRef<HTMLDivElement | null>(null);
   const loadMore = () => {
     if (!shelves || more) return;
     setMore(true);
@@ -57,6 +58,15 @@ function Courses() {
     job.then((v) => !cancelled && setVideos(v)).catch((e: Error) => !cancelled && setError(e.message));
     return () => { cancelled = true; };
   }, [slug, q]);
+
+  // load the next sources by themselves as the bottom of the page comes into view
+  useEffect(() => {
+    const el = end.current;
+    if (!el || !("IntersectionObserver" in window)) return;
+    const io = new IntersectionObserver((e) => { if (e[0].isIntersecting) loadMore(); }, { rootMargin: "600px" });
+    io.observe(el);
+    return () => io.disconnect();
+  });
 
   const current = providers.find((p) => p.slug === slug);
   const showing = slug || q.trim().length >= 2;
@@ -91,7 +101,6 @@ function Courses() {
   }
 
   const list = shelves ?? [];
-  const empty = providers.filter((p) => p.videos === 0 && (cat === "All" || p.category === cat));
   return (
     <>
       <div className="section-head"><h2>Courses</h2><span>Free lectures from {providers.length || "many"} sources, played right here</span></div>
@@ -119,16 +128,15 @@ function Courses() {
         </section>
       ))}
       {shelves && shelves.length < total && (
-        <div style={{ display: "flex", justifyContent: "center", margin: "8px 0 20px" }}>
+        <div ref={end} style={{ display: "flex", justifyContent: "center", margin: "8px 0 20px" }}>
           <button className="pill" onClick={loadMore} disabled={more}>{more ? "Loading" : `Show more sources (${total - shelves.length} left)`}</button>
         </div>
       )}
-      {empty.length > 0 && <p className="sub small">Still being collected: {empty.map((p) => p.name).join(", ")}.</p>}
       {links.length > 0 && (
-        <>
-          <h3 style={{ margin: "24px 0 8px" }}>More free learning (opens the original site)</h3>
+        <details style={{ margin: "16px 0" }}>
+          <summary className="sub small" style={{ cursor: "pointer" }}>More free learning (opens the original site)</summary>
           <ul className="plain">{links.map((l) => <li key={l.url}><a href={l.url} target="_blank" rel="noreferrer">{l.name}</a> <span className="sub small">· {l.note}</span></li>)}</ul>
-        </>
+        </details>
       )}
     </>
   );
