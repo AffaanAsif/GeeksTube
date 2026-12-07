@@ -27,7 +27,8 @@ export default async function HomePage() {
     <>
       <h1 className="sr-only">GeeksTube: the best free programming videos and courses</h1>
       <HomeClient />
-      <section className="about-seo" style={{ margin: "48px 0 24px", opacity: 0.85, maxWidth: 900 }}>
+      <details className="about-seo" style={{ margin: "32px 0 24px", opacity: 0.85, maxWidth: 900 }}>
+        <summary style={{ cursor: "pointer", fontSize: 13 }}>About GeeksTube</summary>
         <h2>Learn tech without the noise</h2>
         <p>
           GeeksTube collects the programming videos and full free courses that developers actually recommend, so you
@@ -52,7 +53,7 @@ export default async function HomePage() {
             </ul>
           </>
         )}
-      </section>
+      </details>
     </>
   );
 }
