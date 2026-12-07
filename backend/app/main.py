@@ -1,17 +1,20 @@
 import asyncio
 import logging
+import re
 import secrets
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException, Query
+import httpx
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi import Path as UrlPath
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 
 from pydantic import BaseModel, Field
 
-from . import catalog, courselib, courses, problems, db, feed, ingest, pipeline, quizgen, resources, roadmapgen, roadmaps, seedpack
+from . import catalog, courselib, courses, practice, problems, db, feed, ingest, pipeline, quizgen, resources, roadmapgen, roadmaps, seedpack
 from .config import get_settings
+from .sources import youtube
 from .models import FeedbackIn, HomeResponse, ResourcesResponse, SearchResponse
 
 
@@ -281,6 +284,65 @@ def admin_report(key: str = Query("", max_length=200)):
         raise HTTPException(404, "not found")
     running = _ingest_job["task"] is not None and not _ingest_job["task"].done()
     return {"running": running, "report": _ingest_job["report"], "catalog": catalog.stats()}
+
+
+@app.get("/api/practice")
+async def practice_problems(video_id: str = Query("", max_length=40), topic: str = Query("", max_length=120),
+                            lang: str = Query("", max_length=20), n: int = Query(3, ge=1, le=5)):
+    s = get_settings()
+    if not s.has_llm:
+        raise HTTPException(503, "Practice problems need an LLM key. Set LLM_API_KEY in the backend settings.")
+    want = practice.norm_lang(lang)
+    if lang and not want:
+        raise HTTPException(422, "unknown language")
+    if video_id:
+        if not re.fullmatch(r"[A-Za-z0-9_-]{6,40}", video_id):
+            raise HTTPException(422, "bad video id")
+        d = catalog.get(video_id)
+        if not d:
+            raise HTTPException(404, "not in the catalog")
+        subject = f'"{d["title"]}" by {d["channel"]}'
+        extra = f'Topics: {d.get("topics") or ""}\n'
+        try:  # the transcript makes the exercises match what was actually said; skip it if it is slow
+            lines = await asyncio.wait_for(youtube.transcript(video_id), 6)
+            text = " ".join(x.get("text", "") for x in lines)[:3500]
+            if text:
+                extra += f'Start of the transcript:\n"""{text}"""\n'
+        except Exception:
+            pass
+        key = "v:" + video_id
+        title = d["title"]
+    elif len(topic.strip()) >= 2:
+        subject, extra, key, title = topic.strip(), "", "t:" + topic.strip().lower(), topic.strip()
+    else:
+        raise HTTPException(422, "give a video_id or a topic")
+    problems_ = await practice.generate(subject, extra, want, n, key, s)
+    if not problems_:
+        raise HTTPException(502, "The model did not return usable problems. Try again.")
+    return {"title": title, "problems": problems_}
+
+
+class RunIn(BaseModel):
+    language: str = Field(max_length=20)
+    code: str = Field(max_length=20000)
+    stdin: str = Field("", max_length=5000)
+
+
+@app.post("/api/run")
+async def run_code(body: RunIn, request: Request):
+    s = get_settings()
+    lang = practice.norm_lang(body.language)
+    if not lang:
+        raise HTTPException(422, "unknown language")
+    if not s.judge0_url:
+        raise HTTPException(503, f"Running {practice.LABEL[lang]} needs a code runner. Set JUDGE0_URL in the backend settings.")
+    ip = (request.headers.get("x-forwarded-for", "").split(",")[0].strip() or (request.client.host if request.client else "?"))
+    if not practice.allowed(ip):
+        raise HTTPException(429, "Too many runs. Wait a minute and try again.")
+    try:
+        return await practice.run(lang, body.code, body.stdin, s)
+    except (httpx.HTTPError, RuntimeError) as e:
+        raise HTTPException(502, f"The code runner is not answering ({e}).")
 
 
 @app.get("/api/quiz")
