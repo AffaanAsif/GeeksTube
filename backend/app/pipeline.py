@@ -253,7 +253,21 @@ def _order(results, query: str):
     """Learning order: beginner first, best score within a level. Single videos come before full courses
     unless the query asks for a course; the 'Full courses' filter still lists every course."""
     w = wants_course(query)
-    return sorted(results, key=lambda r: (relevance.LEVEL_RANK[r.level], bool(r.course) != w, -r.score))
+    # videos that people recommended come first (the more threads, the earlier), then the learning order
+    return sorted(results, key=lambda r: (r.threads == 0, -min(r.threads, 5), relevance.LEVEL_RANK[r.level], bool(r.course) != w, -r.score))
+
+
+def _is_course(r) -> bool:
+    return bool(r.course or r.free_course)
+
+
+def _singles(results: list, query: str, keep: int = 8) -> list:
+    """Search shows single videos, not courses (those live in the Courses section) unless a course was asked
+    for. Courses stay only when there are too few single videos to fill a useful page."""
+    if wants_course(query):
+        return results
+    singles = [r for r in results if not _is_course(r)]
+    return singles if len(singles) >= keep else results
 
 
 TOPIC_QUERIES = (  # one YouTube search per level, so every level is represented
@@ -376,7 +390,9 @@ async def _topic_search(query: str, s: Settings) -> SearchResponse:
     The catalog answers instantly. When it holds fewer than CATALOG_ENOUGH on-topic videos, the
     live sources run and whatever they find is saved back, so the catalog grows with use.
     """
-    rows = catalog.search(query, limit=60)
+    rows = catalog.search(query, limit=60 if wants_course(query) else 150)
+    if not wants_course(query):  # keep courses out of the search: the Courses section has them
+        rows = [d for d in rows if not (d["course"] or d["free_course"] or edu.is_free_course(d["channel"]))]
     if len(rows) >= CATALOG_ENOUGH:
         # the catalog has the videos; community sources add who recommended them
         agg = await _community_for(query, s)
@@ -403,7 +419,7 @@ async def _topic_search(query: str, s: Settings) -> SearchResponse:
                 level=lvl, course=relevance.is_course(v["title"], v["duration"]),
             )
 
-    results = relevance.diversify(_order(merged.values(), query), lambda r: r.channel)[:60]
+    results = relevance.diversify(_order(_singles(list(merged.values()), query), query), lambda r: r.channel)[:60]
     _remember(results)
     note = live.note if not results else (
         "Some results come from other platforms (PeerTube, Internet Archive)." if any(r.platform != "youtube" for r in results) else live.note
