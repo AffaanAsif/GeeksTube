@@ -4,8 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { CheckIcon, ClockIcon, HeartIcon, ReplayIcon } from "@/components/Icons";
-import PracticePanel from "@/components/PracticePanel";
-import { Avatar, Thumb, VerdictBadge, watchHref } from "@/components/VideoCard";
+import { Avatar, Thumb, watchHref } from "@/components/VideoCard";
 import { getFeed, getVideo, search, sendFeedback } from "@/lib/api";
 import { clock, plural, range, SOURCE_LABEL } from "@/lib/format";
 import {
@@ -234,27 +233,6 @@ export default function WatchPage() {
           </section>
         )}
 
-        {video && (
-          <div className="desc">
-            {video.verdict && <p><VerdictBadge v={video} />{video.level ? ` · ${video.level}` : ""}</p>}
-            {video.outcomes.length > 0 && (
-              <>
-                <h4>What you will be able to do</h4>
-                <ul>{video.outcomes.map((o) => <li key={o}>{o}</li>)}</ul>
-              </>
-            )}
-            {video.bridge && (
-              <>
-                <h4>Context bridge</h4>
-                <p>{video.bridge}</p>
-              </>
-            )}
-            {video.outcomes.length === 0 && !video.bridge && !video.verdict && (
-              <p className="sub">No AI summary for this segment yet. Add an LLM key to the backend to see outcomes and context.</p>
-            )}
-          </div>
-        )}
-
         {video && video.evidence.length > 0 && (
           <section>
             <h2 style={{ fontSize: 18, fontWeight: 600, margin: "8px 0" }}>
@@ -276,7 +254,6 @@ export default function WatchPage() {
       </div>
 
       <aside aria-label="Up next">
-        {video && !isDemo && !external && <PracticePanel videoId={id} compact />}
         {related.length > 0 && <h2 style={{ fontSize: 16, fontWeight: 600, margin: "0 0 12px" }}>{q ? "Up next for this problem" : "Up next"}</h2>}
         {related.map((v) => (
           <div className="up" key={v.video_id}>
