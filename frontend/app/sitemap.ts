@@ -6,7 +6,7 @@ export const revalidate = 3600;
 
 const PAGES: [string, number, MetadataRoute.Sitemap[number]["changeFrequency"]][] = [
   ["/", 1.0, "daily"], ["/courses", 0.9, "daily"], ["/browse", 0.8, "daily"], ["/categories", 0.8, "weekly"],
-  ["/roadmaps", 0.8, "weekly"], ["/repos", 0.8, "weekly"], ["/shorts", 0.6, "daily"], ["/problems", 0.6, "weekly"], ["/quiz", 0.5, "weekly"],
+  ["/roadmaps", 0.8, "weekly"], ["/repos", 0.8, "weekly"], ["/shorts", 0.6, "daily"], ["/problems", 0.6, "weekly"],
   ["/learn", 0.9, "weekly"], ["/how-it-works", 0.5, "monthly"],
 ];
 
