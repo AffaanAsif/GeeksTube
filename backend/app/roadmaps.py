@@ -8,12 +8,22 @@ import json
 from functools import lru_cache
 from pathlib import Path
 
+from . import labs
+
 _FILE = Path(__file__).with_name("roadmaps.json")
+_VIDEOS = Path(__file__).with_name("roadmap_videos.json")  # sharper YouTube searches for steps whose own was vague
 
 
 @lru_cache(maxsize=1)
 def _all() -> list[dict]:
-    return json.loads(_FILE.read_text(encoding="utf-8"))
+    roads = json.loads(_FILE.read_text(encoding="utf-8"))
+    queries = json.loads(_VIDEOS.read_text(encoding="utf-8"))
+    for r in roads:
+        for st in r["steps"]:
+            st["query"] = queries.get(r["slug"], {}).get(st["title"], st["query"])
+    for r in roads:  # replace each step's labs with the hand-chosen list from the labs library
+        r["steps"] = [labs.pick(st, r["slug"]) for st in r["steps"]]
+    return roads
 
 
 def listing() -> list[dict]:
