@@ -6,7 +6,7 @@ https://github.com/user-attachments/assets/d0fe2e90-af3a-4127-8632-6b3fa9242f87
 
 
 **Learn anything from the best free material the internet already recommends: videos at the exact
-moment that matters, research papers, articles and step-by-step roadmaps. Open source, no ads.**
+moment that matters, research papers, articles and step-by-step roadmaps. Source-available, no ads.**
 
 GeeksTube is a YouTube-style learning site. Instead of ranking by views, it ranks by what real
 communities (Hacker News, Stack Exchange, Reddit) recommend, and it links the exact moment in the video.
@@ -216,3 +216,8 @@ helps other learners find it. See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURI
 - **Shorts**: a vertical, swipe-style feed of videos under 3 minutes. Scroll to learn at random, or search a topic to get only its shorts. The page fills itself on first visit (needs YOUTUBE_API_KEY); `python -m app.ingest --only shorts` adds more.
 - **Courses**: shelves of free lectures from 30 sources (universities, big tech, DevOps, AI, security, maths), searchable across all of them.
 - **Solve a problem**: solved questions from Stack Overflow, Stack Exchange sites and closed GitHub issues, each with a button to find videos on the same problem.
+
+
+## License
+
+GeeksTube is source-available, not open source. You may read the code and contribute through pull requests, but you may not copy, modify, redistribute or host it, or present it as your own. See [LICENSE](LICENSE) for the full terms.
