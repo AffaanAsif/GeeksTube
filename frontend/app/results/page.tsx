@@ -119,7 +119,6 @@ export default function ResultsPage() {
               {englishOnly ? `English only (${nonEnglish} hidden)` : "Showing all languages"}
             </button>
           )}
-          <Link className="chip" href={`/quiz?topic=${encodeURIComponent(q)}`}>Test yourself</Link>
         </div>
       )}
       {tab === "videos" && <div className="chips">
