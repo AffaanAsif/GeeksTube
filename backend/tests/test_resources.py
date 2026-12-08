@@ -88,6 +88,15 @@ def test_roadmaps_api():
     assert roadmaps.get("cpp")["title"] == "C++"
 
 
+def test_git_and_github_roadmap_is_available():
+    roadmap = roadmaps.get("git-github")
+    assert roadmap is not None
+    assert len(roadmap["steps"]) >= 5
+    assert [step["level"] for step in roadmap["steps"]] == [
+        "beginner", "beginner", "intermediate", "intermediate", "advanced"
+    ]
+
+
 def test_free_course_flag():
     assert edu.is_free_course("freeCodeCamp.org")
     assert edu.is_free_course("MIT OpenCourseWare")
