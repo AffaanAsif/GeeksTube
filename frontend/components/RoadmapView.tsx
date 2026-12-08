@@ -26,12 +26,17 @@ function useDone(slug: string) {
   return { done, toggle };
 }
 
+const KINDS: Record<string, string> = {
+  wargame: "Wargame", ctf: "CTF", interactive: "Interactive", exercises: "Exercises", sandbox: "Sandbox",
+  project: "Project", tool: "Tool", course: "Course", book: "Book", reference: "Reference",
+};
+
 function LinkGrid({ items }: { items: Ext[] }) {
   return (
     <div className="linkgrid">
       {items.map((l) => (
         <a key={l.url} className="linkcard" href={l.url} target="_blank" rel="noopener noreferrer">
-          <b>{l.title}</b>
+          <b>{l.title}</b>{l.kind && <span className="lab-kind">{KINDS[l.kind] ?? l.kind}</span>}
           {l.note && <span className="sub small">{l.note}</span>}
         </a>
       ))}
@@ -113,12 +118,7 @@ export function RoadmapView({ road, storageKey }: { road: Roadmap; storageKey: s
                   {l?.articles && <ResourceList items={l.articles.articles.slice(0, 4)} empty="No articles found yet" />}
                   <p className="sub small"><Link href={`/results?q=${encodeURIComponent(st.articles)}&tab=articles`}>See all articles</Link></p>
 
-                  <h4>Practice and quiz</h4>
-                  <div className="step-actions">
-                    <Link className="chip" href={`/problems?q=${encodeURIComponent(st.title)}`}>Practice problems</Link>
-                    <Link className="chip" href={`/quiz?topic=${encodeURIComponent(st.title)}`}>Take a quiz on this step</Link>
-                  </div>
-                  {st.labs.length > 0 && <><h4>Labs</h4><LinkGrid items={st.labs} /></>}
+                  {st.labs.length > 0 && <><h4>Labs and hands-on practice</h4><LinkGrid items={st.labs} /></>}
                   {st.docs.length > 0 && <><h4>Docs and books</h4><LinkGrid items={st.docs} /></>}
                 </div>
               )}
