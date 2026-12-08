@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import VideoCard from "@/components/VideoCard";
 import { ResourceList } from "@/components/ResourceList";
-import { getResources, search } from "@/lib/api";
-import type { Link as Ext, ResourcesResponse, Roadmap, RoadmapStep, SearchResponse } from "@/lib/types";
+import { getRepos, getResources, search } from "@/lib/api";
+import { RepoCard } from "@/components/RepoCard";
+import type { Link as Ext, Repo, ResourcesResponse, Roadmap, RoadmapStep, SearchResponse } from "@/lib/types";
 
 type Loaded = { videos: SearchResponse | null; papers: ResourcesResponse | null; articles: ResourcesResponse | null };
 
@@ -45,6 +46,8 @@ export function RoadmapView({ road, storageKey }: { road: Roadmap; storageKey: s
   const [open, setOpen] = useState<number | null>(null);
   const [loaded, setLoaded] = useState<Record<number, Loaded>>({});
   const { done, toggle } = useDone(storageKey);
+  const [repos, setRepos] = useState<Repo[]>([]);
+  useEffect(() => { getRepos({ tag: road.slug }).then((r) => setRepos(r.slice(0, 6))).catch(() => {}); }, [road.slug]);
 
   function openStep(i: number, st: RoadmapStep) {
     setOpen(open === i ? null : i);
@@ -110,7 +113,12 @@ export function RoadmapView({ road, storageKey }: { road: Roadmap; storageKey: s
                   {l?.articles && <ResourceList items={l.articles.articles.slice(0, 4)} empty="No articles found yet" />}
                   <p className="sub small"><Link href={`/results?q=${encodeURIComponent(st.articles)}&tab=articles`}>See all articles</Link></p>
 
-                  {st.labs.length > 0 && <><h4>Labs and practice</h4><LinkGrid items={st.labs} /></>}
+                  <h4>Practice and quiz</h4>
+                  <div className="step-actions">
+                    <Link className="chip" href={`/problems?q=${encodeURIComponent(st.title)}`}>Practice problems</Link>
+                    <Link className="chip" href={`/quiz?topic=${encodeURIComponent(st.title)}`}>Take a quiz on this step</Link>
+                  </div>
+                  {st.labs.length > 0 && <><h4>Labs</h4><LinkGrid items={st.labs} /></>}
                   {st.docs.length > 0 && <><h4>Docs and books</h4><LinkGrid items={st.docs} /></>}
                 </div>
               )}
@@ -118,6 +126,13 @@ export function RoadmapView({ road, storageKey }: { road: Roadmap; storageKey: s
           );
         })}
       </ol>
+      {repos.length > 0 && (
+        <>
+          <h3 style={{ marginTop: 24 }}>GitHub repos for this path</h3>
+          <div className="repo-grid">{repos.map((r) => <RepoCard key={`${r.owner}/${r.name}`} r={r} />)}</div>
+          <p className="sub small"><Link href="/repos">See all repos</Link></p>
+        </>
+      )}
       <div className="capstone">
         <h3>Final project: {road.capstone.title}</h3>
         <p className="sub">{road.capstone.description}</p>
