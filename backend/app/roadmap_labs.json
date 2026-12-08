@@ -1,0 +1,352 @@
+{
+ "linux-security": {
+  "Linux basics": [
+   "OverTheWire Bandit",
+   "TryHackMe Linux Fundamentals",
+   "Linux Journey",
+   "Linux Survival",
+   "explainshell"
+  ],
+  "Networking essentials": [
+   "TryHackMe Pre Security",
+   "TryHackMe Wireshark 101",
+   "Wireshark sample captures",
+   "Hack The Box Academy"
+  ],
+  "Bash scripting": [
+   "Exercism Bash track",
+   "Learn Shell",
+   "ShellCheck",
+   "OverTheWire Bandit",
+   "explainshell"
+  ],
+  "Web security basics": [
+   "PortSwigger Web Security Academy",
+   "OverTheWire Natas",
+   "OWASP Juice Shop",
+   "DVWA",
+   "OWASP WebGoat",
+   "PentesterLab"
+  ],
+  "Privilege escalation": [
+   "TryHackMe Linux PrivEsc",
+   "OverTheWire Leviathan",
+   "VulnHub",
+   "TryHackMe Jr Penetration Tester",
+   "Hack The Box Academy"
+  ],
+  "Cryptography basics": [
+   "CryptoHack",
+   "Cryptopals",
+   "picoCTF Practice Gym"
+  ],
+  "Reverse engineering and binary exploitation": [
+   "pwn.college",
+   "OverTheWire Narnia",
+   "Nightmare",
+   "ROP Emporium",
+   "Ghidra",
+   "crackmes.one",
+   "Microcorruption",
+   "pwnable.kr"
+  ],
+  "Capture the flag practice": [
+   "picoCTF Practice Gym",
+   "CTFtime",
+   "Hack The Box Academy",
+   "pwn.college",
+   "Hack This Site"
+  ]
+ },
+ "cpp": {
+  "Your first programs": [
+   "Learn C++",
+   "Compiler Explorer",
+   "Exercism C++ track"
+  ],
+  "Control flow, functions and the standard library": [
+   "Exercism C++ track",
+   "Codeforces",
+   "Advent of Code",
+   "cppreference"
+  ],
+  "Classes and object-oriented design": [
+   "Exercism C++ track",
+   "Quick Bench",
+   "Learn C++"
+  ],
+  "Memory, pointers and RAII": [
+   "AddressSanitizer",
+   "Valgrind quick start",
+   "Learn C++"
+  ],
+  "Build systems and tooling": [
+   "CMake tutorial",
+   "GDB documentation",
+   "GoogleTest primer"
+  ],
+  "Templates and modern C++": [
+   "Compiler Explorer",
+   "C++ Insights",
+   "cppreference"
+  ],
+  "Concurrency and performance": [
+   "ThreadSanitizer",
+   "Quick Bench",
+   "Compiler Explorer"
+  ]
+ },
+ "machine-learning": {
+  "Python for data": [
+   "Kaggle Learn",
+   "Pandas exercises",
+   "100 NumPy exercises",
+   "Google Colab"
+  ],
+  "Maths you need": [
+   "Khan Academy Linear Algebra",
+   "3Blue1Brown Linear Algebra"
+  ],
+  "Classic machine learning": [
+   "Kaggle Learn",
+   "scikit-learn tutorials",
+   "Machine Learning Zoomcamp",
+   "Kaggle competitions"
+  ],
+  "Deep learning": [
+   "fast.ai Practical Deep Learning",
+   "PyTorch tutorials",
+   "Dive into Deep Learning",
+   "Neural Networks: Zero to Hero",
+   "Google Colab"
+  ],
+  "Natural language processing and transformers": [
+   "Hugging Face LLM course",
+   "nanoGPT",
+   "Neural Networks: Zero to Hero"
+  ],
+  "Working with LLMs": [
+   "Hugging Face Agents course",
+   "LangChain Academy",
+   "DeepLearning.AI short courses",
+   "LLM Zoomcamp"
+  ],
+  "MLOps and shipping": [
+   "Made With ML",
+   "MLOps Zoomcamp",
+   "Full Stack Deep Learning",
+   "Hugging Face Spaces"
+  ]
+ },
+ "web-development": {
+  "HTML and CSS": [
+   "Flexbox Froggy",
+   "CSS Grid Garden",
+   "CSS Diner",
+   "Frontend Mentor",
+   "MDN Learn Web Development"
+  ],
+  "JavaScript": [
+   "freeCodeCamp",
+   "JavaScript30",
+   "Exercism JavaScript track",
+   "Codewars"
+  ],
+  "Git and the command line": [
+   "Learn Git Branching",
+   "GitHub Skills",
+   "Oh My Git!"
+  ],
+  "TypeScript and React": [
+   "React docs: Learn",
+   "TypeScript Exercises",
+   "Type Challenges",
+   "Full Stack Open"
+  ],
+  "Next.js and the server": [
+   "Next.js Learn",
+   "Node.js Learn",
+   "Full Stack Open"
+  ],
+  "Databases and authentication": [
+   "SQLBolt",
+   "PostgreSQL Exercises",
+   "PostgreSQL Tutorial"
+  ],
+  "Performance, testing and accessibility": [
+   "Lighthouse",
+   "Playwright",
+   "web.dev Learn"
+  ],
+  "Deploy and operate": [
+   "Vercel docs",
+   "GitHub Actions docs",
+   "GitHub Skills"
+  ]
+ },
+ "docker-devops": {
+  "Linux and shell": [
+   "OverTheWire Bandit",
+   "Linux Journey",
+   "KillerCoda",
+   "SadServers"
+  ],
+  "Docker basics": [
+   "Play with Docker",
+   "Docker Curriculum",
+   "Docker Get Started"
+  ],
+  "Docker Compose and networking": [
+   "Docker Compose samples",
+   "iximiuz Labs",
+   "KillerCoda"
+  ],
+  "CI/CD pipelines": [
+   "GitHub Skills",
+   "GitHub Actions starter workflows",
+   "GitHub Actions docs"
+  ],
+  "Kubernetes": [
+   "Kubernetes Basics tutorial",
+   "KillerCoda",
+   "Kubernetes the Hard Way",
+   "iximiuz Labs"
+  ],
+  "Infrastructure as code": [
+   "Terraform tutorials",
+   "KillerCoda"
+  ],
+  "Monitoring and reliability": [
+   "Prometheus getting started",
+   "Grafana tutorials",
+   "SadServers"
+  ]
+ },
+ "rust": {
+  "Install and first programs": [
+   "Rustlings",
+   "Rust Playground",
+   "The Rust Book"
+  ],
+  "Ownership and borrowing": [
+   "Rustlings",
+   "Exercism Rust track",
+   "Rust by Example"
+  ],
+  "Structs, enums, traits and errors": [
+   "Exercism Rust track",
+   "Advent of Code",
+   "Comprehensive Rust"
+  ],
+  "Collections, iterators and closures": [
+   "Rustlings",
+   "Rust by Example",
+   "Exercism Rust track"
+  ],
+  "Async Rust and the ecosystem": [
+   "Tokio tutorial",
+   "Axum examples"
+  ],
+  "Unsafe Rust and internals": [
+   "Too Many Linked Lists",
+   "Miri",
+   "Rust Atomics and Locks",
+   "Rustlings"
+  ]
+ },
+ "algorithms": {
+  "Complexity and arrays": [
+   "VisuAlgo",
+   "LeetCode",
+   "NeetCode Roadmap"
+  ],
+  "Linked lists, stacks and queues": [
+   "NeetCode Roadmap",
+   "Algorithm Visualizer",
+   "LeetCode"
+  ],
+  "Trees and graphs": [
+   "NeetCode Roadmap",
+   "USACO Guide",
+   "CSES Problem Set",
+   "VisuAlgo"
+  ],
+  "Sorting, searching and recursion": [
+   "VisuAlgo",
+   "HackerRank Algorithms",
+   "CSES Problem Set"
+  ],
+  "Dynamic programming and greedy": [
+   "AtCoder Educational DP Contest",
+   "CSES Problem Set",
+   "NeetCode Roadmap"
+  ],
+  "Contest and interview practice": [
+   "Codeforces",
+   "AtCoder",
+   "LeetCode",
+   "Competitive Programmer's Handbook"
+  ]
+ },
+ "python": {
+  "First steps": [
+   "Python Tutor",
+   "Exercism Python track",
+   "CS50P",
+   "Automate the Boring Stuff"
+  ],
+  "Data structures and files": [
+   "CheckiO",
+   "Advent of Code",
+   "Exercism Python track"
+  ],
+  "Object-oriented Python": [
+   "Exercism Python track",
+   "Real Python"
+  ],
+  "Testing and tools": [
+   "pytest docs",
+   "mypy playground"
+  ],
+  "Web APIs and data": [
+   "FastAPI tutorial",
+   "SQLBolt",
+   "Pandas exercises"
+  ],
+  "Concurrency and performance": [
+   "Python asyncio docs",
+   "Real Python",
+   "Exercism Python track"
+  ]
+ },
+ "sql-databases": {
+  "Querying with SQL": [
+   "SQLBolt",
+   "SQLZoo",
+   "SQL Murder Mystery",
+   "Select Star SQL"
+  ],
+  "Joins and subqueries": [
+   "PostgreSQL Exercises",
+   "Mode SQL Tutorial",
+   "LeetCode Database",
+   "DataLemur"
+  ],
+  "Schema design": [
+   "dbdiagram.io",
+   "PostgreSQL Exercises",
+   "PostgreSQL Tutorial"
+  ],
+  "Indexes and performance": [
+   "Dalibo EXPLAIN visualizer",
+   "explain.depesz.com",
+   "Use The Index, Luke",
+   "PostgreSQL Tutorial"
+  ],
+  "Transactions and internals": [
+   "CMU Database Systems (15-445)",
+   "BusTub",
+   "PostgreSQL Tutorial"
+  ]
+ }
+}
