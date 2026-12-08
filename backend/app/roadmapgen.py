@@ -7,7 +7,7 @@ exactly like the hand-written roadmaps.
 
 import logging
 
-from . import llm
+from . import labs, llm
 from .config import Settings
 
 PROMPT = """Design a learning roadmap for this person.
@@ -32,7 +32,8 @@ Reply with one JSON object only, no comments, no markdown, in exactly this shape
    "hours": 6,
    "summary": "one sentence on what is learned",
    "outcome": "what they can do afterwards, starting with a verb",
-   "query": "a YouTube search for a course on this step, 2 to 5 words, name the subject",
+   "query": "a YouTube search for a full course on this step, 2 to 5 words, name the subject",
+   "topics": ["3 to 5 lowercase keywords for the skills in this step, such as docker, bash, sql, rust"],
    "papers": "a 2 to 4 word topic for research papers",
    "articles": "a 2 to 4 word topic for articles"
   }}
@@ -62,12 +63,14 @@ def clean(data: dict) -> dict | None:
             hours = max(1, min(80, int(st.get("hours", 8))))
         except (TypeError, ValueError):
             hours = 8
+        topics = [_text(t, 30).lower() for t in st.get("topics", []) if isinstance(t, str)][:6] if isinstance(st.get("topics"), list) else []
         steps.append({
-            "title": title, "level": level if level in LEVELS else "intermediate", "hours": hours,
+            "topics": topics, "title": title, "level": level if level in LEVELS else "intermediate", "hours": hours,
             "summary": _text(st.get("summary"), 200), "outcome": _text(st.get("outcome"), 200),
             "query": query, "papers": _text(st.get("papers"), 80) or query,
             "articles": _text(st.get("articles"), 80) or query, "labs": [], "docs": [],
         })
+        steps[-1] = labs.enrich(steps[-1])  # real labs from the library, never invented
     if len(steps) < 3:
         return None
     cap = data.get("capstone") if isinstance(data.get("capstone"), dict) else {}
