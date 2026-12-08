@@ -578,3 +578,39 @@ form .pill { height: 40px; padding: 0 20px; }
 .about h2 { font-size: 14px; font-weight: 600; margin: 8px 0 4px; }
 .about ul { margin: 0; padding-left: 18px; }
 .about p { margin: 6px 0 0; }
+
+/* full-window practice terminal */
+.tw { position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--bg); color: var(--text); z-index: 50; }
+.tw-bar { display: flex; align-items: center; gap: 16px; height: 52px; padding: 0 16px; border-bottom: 1px solid var(--line); flex: none; }
+.tw-back { color: var(--text-2); font-size: 14px; white-space: nowrap; }
+.tw-back:hover { color: var(--text); }
+.tw-tabs { display: flex; gap: 4px; padding: 3px; border-radius: 10px; background: var(--bg-chip); overflow-x: auto; }
+.tw-tabs button { border: none; background: none; color: var(--text-2); font: 500 13px system-ui, sans-serif; padding: 6px 12px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
+.tw-tabs button:hover { color: var(--text); }
+.tw-tabs button.on { background: var(--bg); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, .25); }
+.tw-actions { margin-left: auto; display: flex; gap: 8px; }
+.tw-actions button { border: 1px solid var(--line); background: none; color: var(--text); font: 500 13px system-ui, sans-serif; padding: 6px 12px; border-radius: 8px; cursor: pointer; }
+.tw-actions button:hover { background: var(--bg-hover); }
+.tw-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 320px; }
+.tw-term { position: relative; min-height: 0; }
+.tw-term .tm { position: absolute; inset: 16px; height: auto; }
+.tw-tasks { border-left: 1px solid var(--line); padding: 18px 18px 24px; overflow: auto; }
+.tw-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; font-size: 15px; }
+.tw-head span { color: var(--text-2); font-size: 13px; }
+.tw-bar2 { height: 4px; border-radius: 2px; background: var(--bg-chip); overflow: hidden; margin-bottom: 14px; }
+.tw-bar2 i { display: block; height: 100%; background: #3fb950; transition: width .3s; }
+.tw-tasks ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.tw-tasks li { display: flex; gap: 10px; align-items: flex-start; }
+.tw-tick { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; background: var(--bg-chip); color: var(--text-2); }
+.tw-tasks li.ok .tw-tick { background: #3fb950; color: #fff; }
+.tw-tasks li.ok p { color: var(--text-2); text-decoration: line-through; }
+.tw-tasks p { margin: 2px 0 4px; font-size: 14px; line-height: 20px; }
+.tw-tasks li button { border: none; background: none; padding: 0; color: var(--accent); font-size: 12.5px; cursor: pointer; }
+.tw-tasks code { display: inline-block; font: 12.5px ui-monospace, Menlo, monospace; background: var(--bg-chip); padding: 3px 7px; border-radius: 6px; word-break: break-word; }
+.tw-win { margin-top: 16px; font-size: 14px; color: #3fb950; }
+.tw-tip { margin-top: 18px; font-size: 12.5px; color: var(--text-2); line-height: 18px; }
+@media (max-width: 900px) { .tw-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; } .tw-tasks { border-left: none; border-top: 1px solid var(--line); max-height: 36vh; } .tw-bar { gap: 8px; padding: 0 10px; } }
+.tm-chip a { color: inherit; font: inherit; padding: 2px 6px; border-radius: 10px; opacity: .75; text-decoration: none; }
+.tm-chip a:hover { opacity: 1; background: var(--tm-line); }
+.tw-term .tm-body { padding-top: 16px; }
+.tw-actions button, .tw-back { white-space: nowrap; }
