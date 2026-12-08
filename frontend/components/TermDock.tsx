@@ -4,15 +4,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Terminal from "@/components/Terminal";
 import type { Topic } from "@/lib/termtopic";
 
-type UI = { float: boolean; x: number; y: number; w: number; h: number; dockH: number; font: number };
+type UI = { float: boolean; x: number; y: number; w: number; h: number };
 const KEY = "gt:term:ui";
 const MIN_W = 280, MIN_H = 160;
 
-const fresh = (): UI => ({ float: false, x: 0, y: 0, w: 0, h: 0, dockH: 300, font: 14 });
+const fresh = (): UI => ({ float: false, x: 0, y: 0, w: 0, h: 0 });
 function load(): UI {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? "null") as Partial<UI> | null;
-    if (v) return { ...fresh(), ...v };
+    if (v) return { ...fresh(), float: !!v.float, x: v.x ?? 0, y: v.y ?? 0, w: v.w ?? 0, h: v.h ?? 0 };
   } catch { /* ignore */ }
   return fresh();
 }
@@ -23,13 +23,15 @@ function clamp(u: UI): UI {
 }
 
 /** The frame around the terminal: docked under the video, or floating anywhere you drag it. */
-export default function TermDock({ videoId, topic, onClose }: { videoId: string; topic: Topic; onClose: () => void }) {
+export default function TermDock({ videoId, topic, onClose, onFloat }: { videoId: string; topic: Topic; onClose: () => void; onFloat?: (f: boolean) => void }) {
+  const [run, setRun] = useState(0);
   const [ui, setUi] = useState<UI>(fresh);
   const [ready, setReady] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
   const drag = useRef<null | { kind: "move" | "br" | "r" | "b"; sx: number; sy: number; start: UI; moved: boolean }>(null);
 
   useEffect(() => { setUi(clamp(load())); setReady(true); }, []);
+  useEffect(() => { onFloat?.(ui.float && topic.kind === "terminal"); }, [ui.float, topic.kind, onFloat]);
   useEffect(() => {
     const on = () => setUi((u) => clamp(u));
     window.addEventListener("resize", on);
@@ -43,7 +45,11 @@ export default function TermDock({ videoId, topic, onClose }: { videoId: string;
     return { ...u, float: true, w: Math.max(w, MIN_W), h: Math.max(h, MIN_H), x: r ? r.left : window.innerWidth - w - 16, y: r ? r.top : window.innerHeight - h - 16 };
   };
   const toggle = () => setUi((u) => { const n = clamp(u.float ? { ...u, float: false } : toFloat(u)); persist(n); return n; });
-  const font = (d: number) => setUi((u) => { const n = { ...u, font: Math.min(22, Math.max(10, u.font + d)) }; persist(n); return n; });
+  const reset = () => {
+    if (topic.kind !== "terminal") return;
+    try { localStorage.removeItem(`gt:term:${videoId}:${topic.mode === "git" ? "bash" : topic.mode}`); } catch { /* ignore */ }
+    setRun((n) => n + 1);
+  };
 
   const down = (kind: "move" | "br" | "r" | "b") => (e: React.PointerEvent) => {
     if (e.button !== 0 && e.pointerType === "mouse") return;
@@ -60,7 +66,6 @@ export default function TermDock({ videoId, topic, onClose }: { videoId: string;
     const s = d.start;
     if (d.kind === "move") setUi(clamp({ ...s, float: true, x: s.x + dx, y: s.y + dy }));
     else if (s.float) setUi(clamp({ ...s, w: d.kind === "b" ? s.w : s.w + dx, h: d.kind === "r" ? s.h : s.h + dy }));
-    else setUi({ ...s, dockH: Math.min(720, Math.max(MIN_H, s.dockH + dy)) });
   };
   const up = () => {
     if (drag.current?.moved) persist(ui);
@@ -81,19 +86,18 @@ export default function TermDock({ videoId, topic, onClose }: { videoId: string;
     );
   }
 
-  const style = ui.float ? { left: ui.x, top: ui.y, width: ui.w, height: ui.h } : { height: ui.dockH };
+  const style = ui.float ? { left: ui.x, top: ui.y, width: ui.w, height: ui.h } : {};
   return (
     <div ref={wrap} className={`tm-wrap${ui.float ? " float" : ""}`} style={{ ...style, visibility: ready ? "visible" : "hidden" }} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
-      <Terminal id={videoId} mode={topic.mode} label={topic.label} fontSize={ui.font} />
+      <Terminal key={run} id={videoId} mode={topic.mode} label={topic.label} fontSize={14} />
       <div className="tm-chip">
         <span className="tm-grab" onPointerDown={down("move")} title="Drag to move" aria-label="Drag the terminal">{topic.label}</span>
-        <button onClick={() => font(-1)} aria-label="Smaller text">A-</button>
-        <button onClick={() => font(1)} aria-label="Bigger text">A+</button>
-        <button onClick={toggle} aria-label={ui.float ? "Dock under the video" : "Float anywhere"} title={ui.float ? "Dock under the video" : "Float anywhere"}>{ui.float ? "⤓" : "⤢"}</button>
+        <button onClick={reset} aria-label="Reset the terminal" title="Reset the terminal">Reset</button>
+        <button onClick={toggle} aria-label={ui.float ? "Dock under the video" : "Float anywhere"} title={ui.float ? "Dock under the video" : "Float anywhere"}>{ui.float ? "Dock" : "Float"}</button>
         <button onClick={onClose} aria-label="Close terminal">✕</button>
       </div>
       {ui.float && <div className="tm-edge tm-r" onPointerDown={down("r")} />}
-      <div className="tm-edge tm-b" onPointerDown={down("b")} />
+      {ui.float && <div className="tm-edge tm-b" onPointerDown={down("b")} />}
       {ui.float && <div className="tm-edge tm-br" onPointerDown={down("br")} aria-label="Resize" />}
     </div>
   );
