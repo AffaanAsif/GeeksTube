@@ -57,6 +57,7 @@ const RAIL: Item[] = [
 const DRAWER_EXTRA: Item[] = [
   { href: "/browse?mode=longs", label: "Longs (1 hour+)", icon: "longs" },
   { href: "/browse?mode=gems", label: "Hidden gems", icon: "categories" },
+  { href: "/terminal", label: "Practice terminal", icon: "solve" },
   { href: "/progress", label: "Progress", icon: "progress" },
   { href: "/how-it-works", label: "How it works", icon: "help" },
 ];
@@ -128,6 +129,8 @@ export default function Shell({ children }: { children: React.ReactNode }) {
     addQuery(text);
     router.push(`/results?q=${encodeURIComponent(text)}`);
   }
+
+  if (pathname === "/terminal") return <>{children}</>;
 
   return (
     <div className="shell">
