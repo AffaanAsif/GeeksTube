@@ -1,0 +1,51 @@
+{
+ "linux-security": {
+  "Linux basics": "linux command line full course",
+  "Networking essentials": "computer networking full course",
+  "Bash scripting": "bash scripting full course",
+  "Web security basics": "web application security full course",
+  "Cryptography basics": "cryptography full course",
+  "Reverse engineering and binary exploitation": "binary exploitation buffer overflow tutorial",
+  "Capture the flag practice": "ctf for beginners walkthrough"
+ },
+ "cpp": {
+  "Control flow, functions and the standard library": "c++ stl tutorial",
+  "Classes and object-oriented design": "c++ object oriented programming course",
+  "Memory, pointers and RAII": "c++ pointers and smart pointers tutorial",
+  "Build systems and tooling": "cmake tutorial for beginners",
+  "Templates and modern C++": "modern c++ templates and move semantics",
+  "Concurrency and performance": "c++ multithreading tutorial"
+ },
+ "machine-learning": {
+  "Python for data": "python numpy pandas full course",
+  "Maths you need": "linear algebra calculus probability for machine learning",
+  "Natural language processing and transformers": "transformers and attention explained",
+  "Working with LLMs": "rag tutorial langchain llm",
+  "MLOps and shipping": "mlops full course"
+ },
+ "web-development": {
+  "Performance, testing and accessibility": "web performance optimization tutorial",
+  "Deploy and operate": "deploy a full stack web app tutorial",
+  "Databases and authentication": "sql full course for beginners"
+ },
+ "docker-devops": {
+  "Linux and shell": "linux command line full course",
+  "Monitoring and reliability": "prometheus grafana monitoring tutorial"
+ },
+ "rust": {
+  "Structs, enums, traits and errors": "rust traits generics and error handling",
+  "Async Rust and the ecosystem": "rust async await tokio tutorial",
+  "Unsafe Rust and internals": "rust unsafe code explained"
+ },
+ "algorithms": {
+  "Complexity and arrays": "data structures and algorithms full course",
+  "Dynamic programming and greedy": "dynamic programming full course"
+ },
+ "python": {
+  "Concurrency and performance": "python asyncio tutorial"
+ },
+ "sql-databases": {
+  "Schema design": "database design and normalization tutorial",
+  "Transactions and internals": "database internals and transactions course"
+ }
+}
