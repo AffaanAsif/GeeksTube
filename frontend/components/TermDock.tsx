@@ -93,6 +93,7 @@ export default function TermDock({ videoId, topic, onClose, onFloat }: { videoId
       <div className="tm-chip">
         <span className="tm-grab" onPointerDown={down("move")} title="Drag to move" aria-label="Drag the terminal">{topic.label}</span>
         <button onClick={reset} aria-label="Reset the terminal" title="Reset the terminal">Reset</button>
+        <a href={`/terminal?m=${topic.mode}&v=${encodeURIComponent(videoId)}`} target="_blank" rel="noreferrer" aria-label="Open in a new window" title="Open in a new window">Pop out</a>
         <button onClick={toggle} aria-label={ui.float ? "Dock under the video" : "Float anywhere"} title={ui.float ? "Dock under the video" : "Float anywhere"}>{ui.float ? "Dock" : "Float"}</button>
         <button onClick={onClose} aria-label="Close terminal">✕</button>
       </div>
