@@ -12,7 +12,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 
 from pydantic import BaseModel, Field
 
-from . import catalog, courselib, courses, practice, problems, db, feed, ingest, pipeline, quizgen, resources, roadmapgen, roadmaps, seedpack
+from . import catalog, courselib, courses, practice, problems, db, feed, ingest, pipeline, quizgen, repos, resources, roadmapgen, roadmaps, seedpack
 from .config import get_settings
 from .sources import youtube
 from .models import FeedbackIn, HomeResponse, ResourcesResponse, SearchResponse
@@ -145,6 +145,19 @@ async def find_resources(
     surveys: bool = False,
 ):
     return await resources.find(q, get_settings(), kind, page, sort, surveys)
+
+
+@app.get("/api/repos")
+def list_repos(q: str = "", category: str = "", level: str = "", tag: str = ""):
+    return repos.listing(q, category, level, tag)
+
+
+@app.get("/api/repos/{owner}/{name}")
+def get_repo(owner: str, name: str):
+    r = repos.get(owner, name)
+    if not r:
+        raise HTTPException(404, "unknown repo")
+    return r
 
 
 @app.get("/api/roadmaps")
