@@ -90,7 +90,7 @@ export type ResourcesResponse = {
   more_articles?: boolean;
 };
 
-export type Link = { title: string; url: string; note: string };
+export type Link = { title: string; url: string; note: string; kind?: string };
 export type Level = "beginner" | "intermediate" | "advanced";
 export type RoadmapStep = {
   title: string;
