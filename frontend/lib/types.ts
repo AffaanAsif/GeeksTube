@@ -120,3 +120,8 @@ export type PracticeProblem = {
   id: string; title: string; statement: string; language: string; label: string; starter: string;
   tests: { input: string; expected: string }[]; solution: string; hint: string;
 };
+
+export type Repo = {
+  owner: string; name: string; stars: number; license: string; branch: string; pushed: string;
+  category: string; level: string; tags: string[]; why: string; inline: boolean;
+};
