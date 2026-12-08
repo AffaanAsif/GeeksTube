@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { CheckIcon, ClockIcon, HeartIcon, ReplayIcon } from "@/components/Icons";
+import dynamic from "next/dynamic";
+import { CheckIcon, ClockIcon, HeartIcon, NotesIcon, ReplayIcon, TerminalIcon } from "@/components/Icons";
 import { Avatar, Thumb, watchHref } from "@/components/VideoCard";
 import { getFeed, getVideo, search, sendFeedback } from "@/lib/api";
 import { clock, plural, range, SOURCE_LABEL } from "@/lib/format";
@@ -11,7 +12,10 @@ import {
   addHistory, addToPlaylist, getHistory, getLiked, getNote, getPlaylists, getSaved, getSettings, isLiked, isSaved,
   logActivity, setNote, toggleLiked, toggleSaved, type Playlist,
 } from "@/lib/store";
+import { topicOf } from "@/lib/termtopic";
 import type { VideoResult } from "@/lib/types";
+
+const TermDock = dynamic(() => import("@/components/TermDock"), { ssr: false });
 
 function youtubeSrc(id: string, start: number, end: number, autoplay: boolean) {
   return (
@@ -56,6 +60,8 @@ export default function WatchPage() {
   const [autoplay, setAutoplay] = useState(true);
   const [answered, setAnswered] = useState<null | boolean>(null);
   const [replay, setReplay] = useState(0);
+  const [termOpen, setTermOpen] = useState(false);
+  const [notesOpen, setNotesOpen] = useState(false);
   const [note, setNoteText] = useState("");
   const [noteSaved, setNoteSaved] = useState(false);
 
@@ -103,6 +109,7 @@ export default function WatchPage() {
   const start = s || video?.segment.start || 0;
   const end = eRaw || video?.segment.end || 0;
   const isDemo = id.startsWith("demo-");
+  const topic = video && !isDemo ? topicOf(video.title) : null;
   const external = video?.platform === "peertube" || video?.platform === "archive";
   const src = external ? externalSrc(video?.embed_url, start, autoplay) : youtubeSrc(id, start, end, autoplay);
 
@@ -155,6 +162,16 @@ export default function WatchPage() {
         )}
 
         <div className="actions">
+          {topic && (
+            <button className={`pill icon${termOpen ? " on" : ""}`} onClick={() => setTermOpen((o) => !o)} aria-label={topic.kind === "terminal" ? "Open the practice terminal" : "Practice this in a real lab"} aria-pressed={termOpen} title={topic.kind === "terminal" ? "Practice terminal" : "Practice lab"}>
+              <TerminalIcon />
+            </button>
+          )}
+          {video && !isDemo && (
+            <button className={`pill icon${notesOpen ? " on" : ""}`} onClick={() => setNotesOpen((o) => !o)} aria-label="Your notes" aria-pressed={notesOpen} title="Your notes">
+              <NotesIcon />{note.trim() && <span className="dot" aria-hidden="true" />}
+            </button>
+          )}
           <button className="pill" onClick={() => setReplay((n) => n + 1)}>
             <ReplayIcon className="" /> Replay segment
           </button>
@@ -200,6 +217,8 @@ export default function WatchPage() {
           )}
         </div>
 
+        {topic && termOpen && <TermDock videoId={id} topic={topic} onClose={() => setTermOpen(false)} />}
+
         {q.trim().length >= 2 && (
         <div className="pill-row" style={{ display: "flex", alignItems: "center", gap: 8, margin: "0 0 16px" }}>
           <span className="sub">Did this solve your problem?</span>
@@ -216,7 +235,7 @@ export default function WatchPage() {
         </div>
         )}
 
-        {video && !isDemo && (
+        {video && !isDemo && notesOpen && (
           <section className="notes">
             <h2 style={{ fontSize: 18, fontWeight: 600, margin: "8px 0" }}>Your notes</h2>
             <textarea
