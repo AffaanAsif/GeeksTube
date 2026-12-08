@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { complete, newSession, promptParts, run, type Session } from "@/lib/shell";
 import { resetRuntime, runInWorker, runSql } from "@/lib/termrt";
+import { explainCmd } from "@/lib/termtasks";
 import type { Mode } from "@/lib/termtopic";
 
 type Line = { k: "cmd" | "out" | "err" | "info"; t: string; path?: string; branch?: string; ps?: string };
@@ -20,7 +21,7 @@ const PS: Record<string, [string, string]> = { python: [">>> ", "... "], javascr
 
 function open(s: string) { return (s.match(/[({[]/g) ?? []).length - (s.match(/[)}\]]/g) ?? []).length; }
 
-export default function Terminal({ id, mode, label, fontSize, status }: { id: string; mode: Mode; label: string; fontSize: number; status?: string }) {
+export default function Terminal({ id, mode, label, fontSize, status, onRun, hint }: { id: string; mode: Mode; label: string; fontSize: number; status?: string; onRun?: (s: Session, hist: string[]) => void; hint?: () => string }) {
   const sess = useRef<Session>(newSession());
   const [lines, setLines] = useState<Line[]>([{ k: "info", t: WELCOME[mode] }]);
   const [text, setText] = useState("");
@@ -44,6 +45,10 @@ export default function Terminal({ id, mode, label, fontSize, status }: { id: st
       }
     } catch { /* private mode or bad data */ }
     tick((n) => n + 1);
+    let h0: string[] = [];
+    try { const v = JSON.parse(localStorage.getItem(KEY(id, mode)) ?? "null") as Saved | null; if (Array.isArray(v?.hist)) h0 = v.hist.slice(-100); } catch { /* ignore */ }
+    onRun?.(sess.current, h0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, mode]);
 
   const save = useCallback((h: string[]) => {
@@ -66,6 +71,12 @@ export default function Terminal({ id, mode, label, fontSize, status }: { id: st
       const t = src.trim();
       push(shown);
       if (!t) return;
+      if (t === "hint") { push({ k: "info", t: hint?.() ?? "No hint here. Try the tasks on the right." }); return; }
+      if (t === "explain") {
+        const last = [...hist].reverse().find((h) => h !== "explain" && h !== "hint");
+        push({ k: "info", t: (last && explainCmd(last)) || "Run a command first, then type explain." });
+        return;
+      }
       if (t === "history") { push({ k: "out", t: hist.map((h, i) => `${String(i + 1).padStart(4)}  ${h}`).join("\n") }); return; }
       const r = run(sess.current, src);
       if (r.clear) setLines([]);
@@ -120,6 +131,7 @@ export default function Terminal({ id, mode, label, fontSize, status }: { id: st
     if (nh !== hist) setHist(nh);
     await exec(src);
     save(nh);
+    onRun?.(sess.current, nh);
     inp.current?.focus();
   };
 
