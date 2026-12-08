@@ -1,0 +1,100 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import Terminal from "@/components/Terminal";
+import type { Topic } from "@/lib/termtopic";
+
+type UI = { float: boolean; x: number; y: number; w: number; h: number; dockH: number; font: number };
+const KEY = "gt:term:ui";
+const MIN_W = 280, MIN_H = 160;
+
+const fresh = (): UI => ({ float: false, x: 0, y: 0, w: 0, h: 0, dockH: 300, font: 14 });
+function load(): UI {
+  try {
+    const v = JSON.parse(localStorage.getItem(KEY) ?? "null") as Partial<UI> | null;
+    if (v) return { ...fresh(), ...v };
+  } catch { /* ignore */ }
+  return fresh();
+}
+function clamp(u: UI): UI {
+  if (typeof window === "undefined" || !u.float) return u;
+  const w = Math.min(Math.max(u.w, MIN_W), window.innerWidth - 8), h = Math.min(Math.max(u.h, MIN_H), window.innerHeight - 8);
+  return { ...u, w, h, x: Math.min(Math.max(u.x, 0), window.innerWidth - Math.min(w, 120)), y: Math.min(Math.max(u.y, 0), window.innerHeight - 40) };
+}
+
+/** The frame around the terminal: docked under the video, or floating anywhere you drag it. */
+export default function TermDock({ videoId, topic, onClose }: { videoId: string; topic: Topic; onClose: () => void }) {
+  const [ui, setUi] = useState<UI>(fresh);
+  const [ready, setReady] = useState(false);
+  const wrap = useRef<HTMLDivElement>(null);
+  const drag = useRef<null | { kind: "move" | "br" | "r" | "b"; sx: number; sy: number; start: UI; moved: boolean }>(null);
+
+  useEffect(() => { setUi(clamp(load())); setReady(true); }, []);
+  useEffect(() => {
+    const on = () => setUi((u) => clamp(u));
+    window.addEventListener("resize", on);
+    return () => window.removeEventListener("resize", on);
+  }, []);
+  const persist = useCallback((u: UI) => { try { localStorage.setItem(KEY, JSON.stringify(u)); } catch { /* ignore */ } }, []);
+
+  const toFloat = (u: UI): UI => {
+    const r = wrap.current?.getBoundingClientRect();
+    const w = r ? r.width : Math.min(480, window.innerWidth - 24), h = r ? r.height : Math.min(340, window.innerHeight - 120);
+    return { ...u, float: true, w: Math.max(w, MIN_W), h: Math.max(h, MIN_H), x: r ? r.left : window.innerWidth - w - 16, y: r ? r.top : window.innerHeight - h - 16 };
+  };
+  const toggle = () => setUi((u) => { const n = clamp(u.float ? { ...u, float: false } : toFloat(u)); persist(n); return n; });
+  const font = (d: number) => setUi((u) => { const n = { ...u, font: Math.min(22, Math.max(10, u.font + d)) }; persist(n); return n; });
+
+  const down = (kind: "move" | "br" | "r" | "b") => (e: React.PointerEvent) => {
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    e.preventDefault();
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    drag.current = { kind, sx: e.clientX, sy: e.clientY, start: ui, moved: false };
+  };
+  const move = (e: React.PointerEvent) => {
+    const d = drag.current;
+    if (!d) return;
+    const dx = e.clientX - d.sx, dy = e.clientY - d.sy;
+    if (!d.moved && Math.hypot(dx, dy) < 5) return;
+    if (!d.moved) { d.moved = true; if (d.kind === "move" && !d.start.float) d.start = toFloat(d.start); }
+    const s = d.start;
+    if (d.kind === "move") setUi(clamp({ ...s, float: true, x: s.x + dx, y: s.y + dy }));
+    else if (s.float) setUi(clamp({ ...s, w: d.kind === "b" ? s.w : s.w + dx, h: d.kind === "r" ? s.h : s.h + dy }));
+    else setUi({ ...s, dockH: Math.min(720, Math.max(MIN_H, s.dockH + dy)) });
+  };
+  const up = () => {
+    if (drag.current?.moved) persist(ui);
+    drag.current = null;
+  };
+
+  if (topic.kind === "lab") {
+    return (
+      <div className="tm-lab" role="region" aria-label={`Practice ${topic.label}`}>
+        <p><b>{topic.message}</b></p>
+        <div className="tm-lab-links">
+          {topic.links.map((l) => (
+            <a key={l.url} className="tm-lab-link" href={l.url} target="_blank" rel="noreferrer"><b>{l.title}</b><span>{l.note}</span></a>
+          ))}
+        </div>
+        <button className="pill" onClick={onClose}>Close</button>
+      </div>
+    );
+  }
+
+  const style = ui.float ? { left: ui.x, top: ui.y, width: ui.w, height: ui.h } : { height: ui.dockH };
+  return (
+    <div ref={wrap} className={`tm-wrap${ui.float ? " float" : ""}`} style={{ ...style, visibility: ready ? "visible" : "hidden" }} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+      <Terminal id={videoId} mode={topic.mode} label={topic.label} fontSize={ui.font} />
+      <div className="tm-chip">
+        <span className="tm-grab" onPointerDown={down("move")} title="Drag to move" aria-label="Drag the terminal">{topic.label}</span>
+        <button onClick={() => font(-1)} aria-label="Smaller text">A-</button>
+        <button onClick={() => font(1)} aria-label="Bigger text">A+</button>
+        <button onClick={toggle} aria-label={ui.float ? "Dock under the video" : "Float anywhere"} title={ui.float ? "Dock under the video" : "Float anywhere"}>{ui.float ? "⤓" : "⤢"}</button>
+        <button onClick={onClose} aria-label="Close terminal">✕</button>
+      </div>
+      {ui.float && <div className="tm-edge tm-r" onPointerDown={down("r")} />}
+      <div className="tm-edge tm-b" onPointerDown={down("b")} />
+      {ui.float && <div className="tm-edge tm-br" onPointerDown={down("br")} aria-label="Resize" />}
+    </div>
+  );
+}
