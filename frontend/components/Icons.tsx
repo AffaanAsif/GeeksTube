@@ -80,3 +80,9 @@ export const BoltIcon = ({ className }: P) => (
 export const WrenchIcon = ({ className }: P) => (
   <svg {...base} className={className}><path d="M14.5 6.5a4 4 0 005 5L21 13l-8 8-4-4 8-8z" /><path d="M3 21l6-6" /></svg>
 );
+export const TerminalIcon = ({ className }: P) => (
+  <svg {...base} className={className}><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M7 9l3 3-3 3" /><path d="M13 15h4" /></svg>
+);
+export const NotesIcon = ({ className }: P) => (
+  <svg {...base} className={className}><path d="M6 3h9l4 4v14H6z" /><path d="M15 3v4h4" /><path d="M9 12h7M9 16h5" /></svg>
+);
