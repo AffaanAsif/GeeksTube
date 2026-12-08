@@ -1,21 +1,76 @@
-MIT License
+GeeksTube Source-Available License (View and Contribute)
 
-Copyright (c) 2026 Muhammad Zariyan Asif
+Copyright (c) 2026 Muhammad Affaan Asif. All rights reserved.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+GeeksTube (the "Software") is NOT open-source software. The source code is
+published so that people can read it and help improve it, and for no other
+purpose. All rights in the Software stay with the copyright holder.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+1. WHAT YOU MAY DO
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+   a. View and read the source code of the Software.
+
+   b. Fork the repository on GitHub, and keep a private working copy, only to
+      prepare a contribution to this project.
+
+   c. Submit contributions (such as bug fixes, improvements and
+      documentation) to the copyright holder through pull requests or issues
+      in the official repository.
+
+2. WHAT YOU MAY NOT DO
+
+   Unless the copyright holder gives you written permission, you may not:
+
+   a. copy, modify, adapt, translate or create derivative works of the
+      Software, except as allowed in section 1(b);
+
+   b. distribute, publish, sublicense, sell, rent or lend the Software or any
+      part of it, in source or any other form;
+
+   c. host, run or offer the Software, or a modified version of it, as a
+      website, service or product, for yourself or for others;
+
+   d. use the Software or any part of it for commercial purposes, or to train
+      or build another product;
+
+   e. remove or change this license, copyright notices or attributions; or
+
+   f. say or suggest that you wrote, own or created the Software or any part
+      of it, or that it is your program, or that the copyright holder
+      endorses you or your work.
+
+3. CONTRIBUTIONS
+
+   By submitting a contribution you confirm that you wrote it (or have the
+   right to submit it) and you give the copyright holder a free, permanent,
+   worldwide, irrevocable license to use, change, publish and relicense it as
+   part of the Software. You keep the credit shown in the project history.
+   The copyright holder may accept, change or reject any contribution and has
+   no duty to accept it or to pay for it. Contributing does not make you an
+   owner of the Software.
+
+4. OWNERSHIP
+
+   The Software, its name "GeeksTube", and all rights in them belong to the
+   copyright holder. This license gives you no ownership and no rights other
+   than those listed in section 1.
+
+5. TERMINATION
+
+   If you break this license, your permission ends at once. You must then
+   stop using the Software and delete all copies you hold.
+
+6. NO WARRANTY AND NO LIABILITY
+
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+   PARTICULAR PURPOSE AND NON-INFRINGEMENT. THE COPYRIGHT HOLDER IS NOT LIABLE
+   FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM THE SOFTWARE OR ITS
+   USE.
+
+7. SECOND-PARTY MATERIAL
+
+   Videos, thumbnails, titles and other content shown by the Software belong
+   to their own owners and are not covered by this license.
+
+Contact: https://github.com/AffaanAsif/GeeksTube
