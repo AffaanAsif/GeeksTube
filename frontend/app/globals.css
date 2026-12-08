@@ -517,3 +517,43 @@ form .pill { height: 40px; padding: 0 20px; }
 .readme th, .readme td { border: 1px solid var(--bg-hover); padding: 6px 10px; }
 .readme h1, .readme h2, .readme h3 { margin: 1.2em 0 .5em; }
 .lab-kind { display: inline-block; margin-left: 8px; font-size: 11px; font-weight: 500; padding: 1px 7px; border-radius: 8px; background: var(--bg-chip); color: var(--text-2); vertical-align: middle; }
+.tm, .tm-chip {
+  --tm-bg: #fbfaf7; --tm-fg: #24231f; --tm-dim: #8a8578; --tm-line: #dedacf; --tm-bar: #f1efe9;
+  --tm-g: #1a7f37; --tm-b: #0969da; --tm-p: #8250df; --tm-r: #cf222e; --tm-y: #9a6700;
+}
+.tm {
+  display: flex; flex-direction: column; height: 100%; background: var(--tm-bg); color: var(--tm-fg);
+  border: 1px solid var(--tm-line); border-radius: 12px; overflow: hidden;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; font-size: var(--tm-fs, 14px);
+}
+[data-theme="light"] .tm, [data-theme="light"] .tm-chip {
+  --tm-bg: #0e1116; --tm-fg: #d5dbe3; --tm-dim: #7b8696; --tm-line: #262c36; --tm-bar: #151a21;
+  --tm-g: #56d364; --tm-b: #58a6ff; --tm-p: #bc8cff; --tm-r: #ff7b72; --tm-y: #e3b341;
+}
+.tm-wrap { position: relative; margin: 8px 0 14px; min-height: 160px; }
+.tm-wrap.float { position: fixed; margin: 0; z-index: 60; box-shadow: 0 10px 40px rgba(0, 0, 0, .45); border-radius: 12px; }
+.tm-body { flex: 1; overflow: auto; padding: 12px 14px 8px; line-height: 1.7; cursor: text; }
+.tm-line { white-space: pre-wrap; word-break: break-word; }
+.tm-row { display: flex; align-items: baseline; gap: 0; }
+.tm-ps { white-space: pre; }
+.tm-in { flex: 1; min-width: 40px; background: transparent; border: none; outline: none; color: inherit; font: inherit; padding: 0; caret-color: var(--tm-fg); }
+.tm-g { color: var(--tm-g); } .tm-b { color: var(--tm-b); } .tm-p { color: var(--tm-p); } .tm-dim { color: var(--tm-dim); }
+.tm-err { color: var(--tm-r); } .tm-info { color: var(--tm-dim); }
+.tm-status { display: flex; justify-content: space-between; gap: 12px; padding: 5px 14px; background: var(--tm-bar); border-top: 1px solid var(--tm-line); color: var(--tm-dim); font-size: 11.5px; font-family: system-ui, sans-serif; }
+.tm-chip { position: absolute; top: 6px; right: 8px; display: flex; align-items: center; gap: 2px; padding: 2px 4px; border-radius: 14px; background: var(--tm-bar); border: 1px solid var(--tm-line); font: 500 11px system-ui, sans-serif; color: var(--tm-fg); opacity: .95; }
+.tm-chip button { background: none; border: none; color: inherit; cursor: pointer; font: inherit; padding: 2px 6px; border-radius: 10px; opacity: .75; }
+.tm-chip button:hover { opacity: 1; background: var(--tm-line); }
+.tm-grab { padding: 2px 8px; cursor: grab; touch-action: none; user-select: none; color: var(--tm-fg); }
+.tm-grab:active { cursor: grabbing; }
+.tm-edge { position: absolute; touch-action: none; z-index: 2; }
+.tm-edge.tm-b { left: 14px; right: 14px; bottom: -4px; height: 10px; cursor: ns-resize; }
+.tm-edge.tm-r { top: 14px; bottom: 14px; right: -4px; width: 10px; cursor: ew-resize; }
+.tm-edge.tm-br { right: -3px; bottom: -3px; width: 18px; height: 18px; cursor: nwse-resize; background: linear-gradient(135deg, transparent 55%, var(--tm-dim) 55%, var(--tm-dim) 62%, transparent 62%, transparent 72%, var(--tm-dim) 72%, var(--tm-dim) 79%, transparent 79%); }
+.tm-lab { margin: 8px 0 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg-elev); }
+.tm-lab p { margin: 0 0 10px; }
+.tm-lab-links { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.tm-lab-link { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border-radius: 10px; background: var(--bg-chip); max-width: 260px; font-size: 14px; }
+.tm-lab-link:hover { background: var(--bg-hover); }
+.tm-lab-link span { color: var(--text-2); font-size: 12px; }
+.pill.icon { width: 40px; height: 40px; padding: 0; justify-content: center; position: relative; }
+.pill.icon .dot { position: absolute; top: 7px; right: 7px; width: 8px; height: 8px; border-radius: 50%; background: #3fb950; }
