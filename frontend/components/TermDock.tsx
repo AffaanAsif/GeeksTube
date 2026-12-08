@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Terminal from "@/components/Terminal";
 import type { Topic } from "@/lib/termtopic";
+import { TASKS } from "@/lib/termtasks";
+import type { Session } from "@/lib/shell";
 
 type UI = { float: boolean; x: number; y: number; w: number; h: number };
 const KEY = "gt:term:ui";
@@ -28,6 +30,23 @@ export default function TermDock({ videoId, topic, onClose, onFloat }: { videoId
   const [ui, setUi] = useState<UI>(fresh);
   const [ready, setReady] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
+  const [done, setDone] = useState<boolean[]>([]);
+  const [hintAt, setHintAt] = useState<number | null>(null);
+  const mode = topic.kind === "terminal" ? topic.mode : "bash";
+  const tasks = TASKS[mode];
+  const tasksRef = useRef(tasks);
+  tasksRef.current = tasks;
+  const doneRef = useRef<boolean[]>([]);
+  const onRun = useCallback((s: Session, hist: string[]) => {
+    const d = tasksRef.current.map((t) => t.done(s, hist));
+    doneRef.current = d;
+    setDone(d);
+  }, []);
+  const nextHint = useCallback(() => {
+    const i = doneRef.current.findIndex((x) => !x);
+    return i < 0 ? "You finished every task. Nice work." : "Hint: " + tasksRef.current[i].hint;
+  }, []);
+  const count = done.filter(Boolean).length;
   const drag = useRef<null | { kind: "move" | "br" | "r" | "b"; sx: number; sy: number; start: UI; moved: boolean }>(null);
 
   useEffect(() => { setUi(clamp(load())); setReady(true); }, []);
@@ -47,6 +66,7 @@ export default function TermDock({ videoId, topic, onClose, onFloat }: { videoId
   const toggle = () => setUi((u) => { const n = clamp(u.float ? { ...u, float: false } : toFloat(u)); persist(n); return n; });
   const reset = () => {
     if (topic.kind !== "terminal") return;
+    setDone([]); setHintAt(null);
     try { localStorage.removeItem(`gt:term:${videoId}:${topic.mode === "git" ? "bash" : topic.mode}`); } catch { /* ignore */ }
     setRun((n) => n + 1);
   };
@@ -88,18 +108,40 @@ export default function TermDock({ videoId, topic, onClose, onFloat }: { videoId
 
   const style = ui.float ? { left: ui.x, top: ui.y, width: ui.w, height: ui.h } : {};
   return (
-    <div ref={wrap} className={`tm-wrap${ui.float ? " float" : ""}`} style={{ ...style, visibility: ready ? "visible" : "hidden" }} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
-      <Terminal key={run} id={videoId} mode={topic.mode} label={topic.label} fontSize={14} />
-      <div className="tm-chip">
-        <span className="tm-grab" onPointerDown={down("move")} title="Drag to move" aria-label="Drag the terminal">{topic.label}</span>
-        <button onClick={reset} aria-label="Reset the terminal" title="Reset the terminal">Reset</button>
-        <a href={`/terminal?m=${topic.mode}&v=${encodeURIComponent(videoId)}`} target="_blank" rel="noreferrer" aria-label="Open in a new window" title="Open in a new window">Pop out</a>
-        <button onClick={toggle} aria-label={ui.float ? "Dock under the video" : "Float anywhere"} title={ui.float ? "Dock under the video" : "Float anywhere"}>{ui.float ? "Dock" : "Float"}</button>
-        <button onClick={onClose} aria-label="Close terminal">✕</button>
+    <>
+      <div ref={wrap} className={`tm-wrap${ui.float ? " float" : ""}`} style={{ ...style, visibility: ready ? "visible" : "hidden" }} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+        <div className="tm-top">
+          <span className="tm-tab tm-grab" onPointerDown={down("move")} title="Drag to move" aria-label="Drag the terminal"><i className="tm-dot" />{topic.label}</span>
+          <span className="tm-sp" />
+          <button onClick={reset} aria-label="Reset the terminal" title="Reset the terminal">Reset</button>
+          <a href={`/terminal?m=${topic.mode}&v=${encodeURIComponent(videoId)}`} target="_blank" rel="noreferrer" aria-label="Open in a new window" title="Open in a new window">Pop out</a>
+          <button onClick={toggle} aria-label={ui.float ? "Dock beside the video" : "Float anywhere"} title={ui.float ? "Dock beside the video" : "Float anywhere"}>{ui.float ? "Dock" : "Float"}</button>
+          <button onClick={onClose} aria-label="Close terminal">✕</button>
+        </div>
+        <Terminal key={run} id={videoId} mode={topic.mode} label={topic.label} fontSize={14} onRun={onRun} hint={nextHint} />
+        {ui.float && <div className="tm-edge tm-r" onPointerDown={down("r")} />}
+        {ui.float && <div className="tm-edge tm-b" onPointerDown={down("b")} />}
+        {ui.float && <div className="tm-edge tm-br" onPointerDown={down("br")} aria-label="Resize" />}
       </div>
-      {ui.float && <div className="tm-edge tm-r" onPointerDown={down("r")} />}
-      {ui.float && <div className="tm-edge tm-b" onPointerDown={down("b")} />}
-      {ui.float && <div className="tm-edge tm-br" onPointerDown={down("br")} aria-label="Resize" />}
-    </div>
+      {!ui.float && tasks.length > 0 && (
+        <section className="tm-tasks" aria-label="Tasks">
+          <div className="tm-th"><b>Tasks</b><span>{count} of {tasks.length}</span></div>
+          <div className="tm-pb"><i style={{ width: `${(count / tasks.length) * 100}%` }} /></div>
+          <ol>
+            {tasks.map((t, i) => {
+              const cur = !done[i] && done.slice(0, i).every(Boolean);
+              return (
+                <li key={i} className={done[i] ? "ok" : cur ? "cur" : ""}>
+                  <span className="tm-tick" aria-hidden="true">{done[i] ? "✓" : ""}</span>
+                  <span className="tm-tt">{t.text}</span>
+                  {!done[i] && cur && (hintAt === i ? <code>{t.hint}</code> : <button onClick={() => setHintAt(i)}>Show hint</button>)}
+                </li>
+              );
+            })}
+          </ol>
+          {count === tasks.length && <p className="tm-win">All done. Keep experimenting.</p>}
+        </section>
+      )}
+    </>
   );
 }

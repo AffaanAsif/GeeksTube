@@ -135,9 +135,9 @@ export default function WatchPage() {
   }
 
   return (
-    <div className="watch">
-      <div>
-        <div className={`stage${topic && termOpen && !floating ? " with-term" : ""}`}>
+    <div className={`watch${topic && termOpen && !floating ? " split" : ""}`}>
+      <div className={`stage${topic && termOpen && !floating ? " with-term" : ""}`}>
+      <div className="col">
           <div className="player">
             {isDemo ? (
               <div className="demo-player">
@@ -156,9 +156,6 @@ export default function WatchPage() {
               />
             )}
           </div>
-          {topic && termOpen && <TermDock videoId={id} topic={topic} onClose={() => toggleTerm(false)} onFloat={setFloating} />}
-        </div>
-
         <div className="titlebar">
           <h1>{video?.title ?? "Loading video details..."}</h1>
           <div className="tools">
@@ -298,6 +295,12 @@ export default function WatchPage() {
             ))}
           </section>
         )}
+      </div>
+      {topic && termOpen && (
+        <div className="termcol">
+          <TermDock videoId={id} topic={topic} onClose={() => toggleTerm(false)} onFloat={setFloating} />
+        </div>
+      )}
       </div>
 
       <aside aria-label="Up next">
