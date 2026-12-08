@@ -57,7 +57,6 @@ const RAIL: Item[] = [
 const DRAWER_EXTRA: Item[] = [
   { href: "/browse?mode=longs", label: "Longs (1 hour+)", icon: "longs" },
   { href: "/browse?mode=gems", label: "Hidden gems", icon: "categories" },
-  { href: "/quiz", label: "Quiz", icon: "quiz" },
   { href: "/progress", label: "Progress", icon: "progress" },
   { href: "/how-it-works", label: "How it works", icon: "help" },
 ];
