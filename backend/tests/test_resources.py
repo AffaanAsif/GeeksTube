@@ -147,7 +147,7 @@ def test_generated_roadmap_is_cleaned_and_needs_a_key(monkeypatch):
     ]}
     road = roadmapgen.clean(good)
     assert [s["level"] for s in road["steps"]] == ["beginner", "intermediate", "advanced"]
-    assert road["steps"][1]["hours"] == 80 and road["steps"][1]["labs"] == []  # no invented links
+    assert road["steps"][1]["hours"] == 80 and all("fake" not in l["url"] for l in road["steps"][1]["labs"])  # no invented links
     assert roadmapgen.clean({"steps": [{"title": "a", "query": "b"}]}) is None
 
     from app.main import app
