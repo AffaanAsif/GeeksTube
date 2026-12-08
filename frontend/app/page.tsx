@@ -32,13 +32,13 @@ export default async function HomePage() {
         <h2>Learn tech without the noise</h2>
         <p>
           GeeksTube collects the programming videos and full free courses that developers actually recommend, so you
-          spend your time learning instead of searching. Browse by topic, follow a roadmap, take a quiz, or describe a
+          spend your time learning instead of searching. Browse by topic, follow a roadmap, or describe a
           problem and get videos that solve it.
         </p>
         <p>
           <Link href="/learn">Learn for free</Link> · <Link href="/learn/python">Python</Link> · <Link href="/learn/web-development">Web development</Link> · <Link href="/learn/machine-learning">Machine learning</Link> · <Link href="/courses">Free courses</Link> · <Link href="/roadmaps">Roadmaps</Link> ·{" "}
           <Link href="/categories">Topics</Link> · <Link href="/shorts">Shorts</Link> ·{" "}
-          <Link href="/problems">Solve a problem</Link> · <Link href="/quiz">Quizzes</Link> ·{" "}
+          <Link href="/problems">Solve a problem</Link> ·{" "}
           <Link href="/how-it-works">How it works</Link>
         </p>
         {top.length > 0 && (
