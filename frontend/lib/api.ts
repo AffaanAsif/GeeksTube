@@ -1,5 +1,5 @@
 import type {
-  FeedResponse, HomeResponse, PracticeProblem, QuizResponse, VideoResult, ResourcesResponse, Roadmap, RoadmapSummary, SearchResponse,
+  FeedResponse, HomeResponse, PracticeProblem, QuizResponse, VideoResult, ResourcesResponse, Repo, Roadmap, RoadmapSummary, SearchResponse,
 } from "./types";
 
 const BASE = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/$/, "");
@@ -107,3 +107,10 @@ export async function getPractice(o: { videoId?: string; topic?: string; lang?: 
   }
   return res.json() as Promise<{ title: string; problems: PracticeProblem[] }>;
 }
+
+export function getRepos(o: { q?: string; category?: string; level?: string; tag?: string } = {}) {
+  const p = new URLSearchParams();
+  for (const [k, v] of Object.entries(o)) if (v) p.set(k, v);
+  return get<Repo[]>(`/api/repos?${p.toString()}`);
+}
+export const getRepo = (owner: string, name: string) => get<Repo>(`/api/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`);
