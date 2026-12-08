@@ -1,0 +1,197 @@
+# title|url|kind|tags (comma separated)|note. Edit this list to add a lab. Only free, hand-checked material.
+OverTheWire Bandit|https://overthewire.org/wargames/bandit/|wargame|linux,shell,command line,bash,terminal,ssh,permissions|Play levels 0 to 20. Each level teaches one command or idea. Start here.
+OverTheWire Natas|https://overthewire.org/wargames/natas/|wargame|web security,web,http,cookies,injection,xss|Web security puzzles, from view-source to real server-side bugs. Do the first 15 levels.
+OverTheWire Leviathan|https://overthewire.org/wargames/leviathan/|wargame|privilege,linux,binary,suid,reverse|Short Linux challenges on SUID files, paths and simple binaries.
+OverTheWire Narnia|https://overthewire.org/wargames/narnia/|wargame|binary exploitation,buffer overflow,exploit,memory,c|Your first buffer overflows, in small C programs.
+pwn.college|https://pwn.college/|course|binary exploitation,reverse engineering,pwn,assembly,shellcode,exploit,linux,security,kernel|A free university-level dojo. Work through the Fundamentals, Program Misuse and Shellcode modules in order.
+picoCTF Practice Gym|https://play.picoctf.org/practice|ctf|ctf,security,crypto,forensics,web,reverse engineering,binary|Beginner-friendly capture the flag problems, sorted by category. Solve 30 before moving on.
+TryHackMe Pre Security|https://tryhackme.com/path/outline/presecurity|interactive|networking,linux,security,web,beginner,tcp,http|A guided path with a browser-based lab machine. No setup needed.
+TryHackMe Jr Penetration Tester|https://tryhackme.com/path/outline/jrpenetrationtester|interactive|penetration testing,web security,privilege,nmap,burp,security|A full guided path from scanning to exploiting and reporting.
+TryHackMe Linux Fundamentals|https://tryhackme.com/room/linuxfundamentalspart1|interactive|linux,shell,command line,bash,permissions|Three short rooms that cover the Linux basics in a lab.
+TryHackMe Wireshark 101|https://tryhackme.com/room/wireshark|interactive|networking,wireshark,packets,tcp,traffic|Read real packet captures and answer questions about them.
+TryHackMe Linux PrivEsc|https://tryhackme.com/room/linuxprivesc|interactive|privilege escalation,linux,suid,sudo,cron,security|Practise the common ways to become root on a Linux box.
+Hack The Box Academy|https://academy.hackthebox.com/|course|security,penetration testing,web security,privilege,networking,linux,windows,active directory|Structured modules with hands-on targets. The free tier covers the basics.
+PortSwigger Web Security Academy|https://portswigger.net/web-security|interactive|web security,web,sql injection,xss,csrf,injection,authentication,burp|The best free web security course, with a lab after every topic.
+OWASP Juice Shop|https://owasp.org/www-project-juice-shop/|sandbox|web security,web,owasp,injection,xss,authentication,javascript|A deliberately insecure shop you run locally and attack. Follow its score board.
+DVWA|https://github.com/digininja/DVWA|sandbox|web security,php,sql injection,xss,injection|A small vulnerable site with low, medium and high difficulty.
+OWASP WebGoat|https://owasp.org/www-project-webgoat/|sandbox|web security,java,owasp,injection|Guided lessons in a vulnerable app.
+PentesterLab|https://pentesterlab.com/|interactive|web security,web,penetration testing,security,linux|Hands-on exercises with free badges. Start with the free ones.
+VulnHub|https://www.vulnhub.com/|sandbox|penetration testing,privilege escalation,linux,security,boot2root|Download vulnerable machines and hack them on your own computer.
+CryptoHack|https://cryptohack.org/|ctf|cryptography,crypto,rsa,aes,encryption,hash,math|Learn cryptography by breaking it, with short, well-written challenges.
+Cryptopals|https://cryptopals.com/|exercises|cryptography,crypto,aes,encryption,programming|Eight sets of real attacks on real crypto. Pick a language and code each one.
+Nightmare|https://guyinatuxedo.github.io/|course|binary exploitation,reverse engineering,pwn,ctf,assembly,buffer overflow|A free course on binary exploitation, with a CTF challenge for each idea.
+ROP Emporium|https://ropemporium.com/|ctf|binary exploitation,rop,exploit,pwn,assembly|Eight challenges that teach return-oriented programming.
+Microcorruption|https://microcorruption.com/|ctf|reverse engineering,assembly,embedded,exploit,debugging|Reverse engineer a lock in a browser debugger.
+crackmes.one|https://crackmes.one/|ctf|reverse engineering,crackme,assembly,debugging|Small programs written to be reversed. Filter by difficulty.
+Ghidra|https://ghidra-sre.org/|tool|reverse engineering,disassembler,decompiler,binary,malware|The free reverse engineering tool from the NSA. Open every crackme with it.
+pwnable.kr|https://pwnable.kr/|ctf|binary exploitation,pwn,exploit,linux,ctf|Classic pwn challenges, from easy to hard.
+Linux Journey|https://linuxjourney.com/|interactive|linux,shell,command line,permissions,filesystem,beginner|Clear lessons with a short quiz in each section.
+Linux Survival|https://linuxsurvival.com/|interactive|linux,shell,command line,terminal,beginner|A tiny in-browser terminal that teaches the first commands.
+Learn Shell|https://www.learnshell.org/|interactive|bash,shell,scripting,command line|Interactive shell scripting lessons in your browser.
+Exercism Bash track|https://exercism.org/tracks/bash|exercises|bash,shell,scripting,command line|Solve exercises in the terminal and get feedback from mentors.
+ShellCheck|https://www.shellcheck.net/|tool|bash,shell,scripting,lint|Paste your script and it points out bugs. Fix every warning.
+explainshell|https://explainshell.com/|tool|shell,command line,bash,linux|Paste a command and see what each part does.
+The Linux Command Line (book)|https://linuxcommand.org/tlcl.php|book|linux,shell,command line,bash,scripting|The best free book on the shell. Read it alongside Bandit.
+Wireshark sample captures|https://wiki.wireshark.org/SampleCaptures|reference|networking,wireshark,packets,tcp,dns,http|Real packet captures to open and read.
+Hack This Site|https://www.hackthissite.org/|ctf|security,web security,ctf,programming,forensics|Old-school hacking challenges and a friendly forum.
+Compiler Explorer|https://godbolt.org/|tool|c++,cpp,c,assembly,compiler,rust,go,optimization|See the assembly your code becomes. Use it for every C++ step.
+Exercism C++ track|https://exercism.org/tracks/cpp|exercises|c++,cpp,programming,classes,templates|Practice problems with test files and mentor feedback.
+Learn C++|https://www.learncpp.com/|book|c++,cpp,classes,pointers,memory,templates,beginner|A long, clear, free tutorial. Read the chapters, do the quizzes.
+cppreference|https://en.cppreference.com/|reference|c++,cpp,standard library,stl,templates|The reference you will use every day.
+Quick Bench|https://quick-bench.com/|tool|c++,cpp,benchmark,performance,optimization|Benchmark two pieces of C++ against each other in the browser.
+C++ Insights|https://cppinsights.io/|tool|c++,cpp,templates,lambdas,compiler|See what the compiler does with lambdas, templates and auto.
+AddressSanitizer|https://github.com/google/sanitizers/wiki/AddressSanitizer|tool|c++,cpp,memory,pointers,debugging,sanitizer,c|Compile with -fsanitize=address to catch memory bugs.
+ThreadSanitizer|https://github.com/google/sanitizers/wiki/ThreadSanitizerCppManual|tool|c++,cpp,concurrency,threads,sanitizer,data race|Find data races in your threaded code.
+Valgrind quick start|https://valgrind.org/docs/manual/quick-start.html|tool|c++,cpp,c,memory,debugging,leak|Find leaks and invalid reads.
+GDB documentation|https://www.sourceware.org/gdb/documentation/|reference|debugging,gdb,c++,cpp,c,assembly|Learn break, step, print and backtrace.
+GoogleTest primer|https://google.github.io/googletest/primer.html|reference|c++,cpp,testing,unit test|Write your first unit tests in C++.
+CMake tutorial|https://cmake.org/cmake/help/latest/guide/tutorial/index.html|reference|c++,cpp,cmake,build,tooling|Step-by-step official tutorial for building real projects.
+Codeforces|https://codeforces.com/|ctf|competitive programming,algorithms,c++,cpp,contest,problems|Weekly contests. Start with Div. 4 and Div. 3 rounds.
+AtCoder|https://atcoder.jp/|ctf|competitive programming,algorithms,contest,dynamic programming|Clean contests with a beginner-friendly rating.
+Advent of Code|https://adventofcode.com/|exercises|programming,algorithms,puzzles,python,rust,c++,cpp,javascript|One puzzle a day in December. Past years are open all year.
+Kaggle Learn|https://www.kaggle.com/learn|interactive|machine learning,python,pandas,data,sql,deep learning,visualization|Short, free courses with notebooks that run in your browser.
+Google Colab|https://colab.research.google.com/|sandbox|machine learning,python,deep learning,notebook,gpu,data|A free notebook with a GPU. Run every example here.
+Kaggle competitions|https://www.kaggle.com/competitions|project|machine learning,data,competition,classification,regression|Start with Titanic and House Prices, then read the winning notebooks.
+fast.ai Practical Deep Learning|https://course.fast.ai/|course|deep learning,machine learning,pytorch,neural networks,computer vision,nlp|A top-down course. You train real models in the first lesson.
+PyTorch tutorials|https://pytorch.org/tutorials/|reference|pytorch,deep learning,neural networks,machine learning,tensor|Official tutorials. Do Learn the Basics first.
+Dive into Deep Learning|https://d2l.ai/|book|deep learning,neural networks,pytorch,machine learning,math,transformers|A free book with runnable code for every idea.
+Neural Networks: Zero to Hero|https://karpathy.ai/zero-to-hero.html|course|neural networks,deep learning,language model,backpropagation,gpt,transformers,python|Build a GPT from scratch, line by line.
+nanoGPT|https://github.com/karpathy/nanoGPT|project|transformers,gpt,language model,deep learning,nlp,llm,training|A tiny, readable GPT you can train on your laptop.
+Hugging Face LLM course|https://huggingface.co/learn/llm-course|course|nlp,transformers,llm,hugging face,fine-tuning,language model|Free course on transformers, tokenizers and fine-tuning, with notebooks.
+Hugging Face Agents course|https://huggingface.co/learn/agents-course|course|agents,llm,ai agents,langchain,smolagents|Build and certify AI agents.
+LangChain Academy|https://academy.langchain.com/|course|langchain,langgraph,llm,agents,rag|Free courses on LangChain and LangGraph.
+DeepLearning.AI short courses|https://www.deeplearning.ai/short-courses/|course|llm,rag,agents,prompt engineering,machine learning,deep learning|One-hour courses on current LLM tools.
+scikit-learn tutorials|https://scikit-learn.org/stable/tutorial/index.html|reference|machine learning,scikit-learn,classification,regression,python|The official tutorial for classic machine learning.
+Made With ML|https://madewithml.com/|course|mlops,machine learning,deployment,testing,production,python|Turn a notebook into a tested, deployed ML system.
+MLOps Zoomcamp|https://github.com/DataTalksClub/mlops-zoomcamp|course|mlops,machine learning,deployment,docker,monitoring,pipelines|A free, project-based MLOps course.
+Machine Learning Zoomcamp|https://github.com/DataTalksClub/machine-learning-zoomcamp|course|machine learning,python,regression,classification,deployment|A free 4-month course with weekly homework and a capstone.
+LLM Zoomcamp|https://github.com/DataTalksClub/llm-zoomcamp|course|llm,rag,vector search,agents,nlp|Build a RAG app step by step.
+Full Stack Deep Learning|https://fullstackdeeplearning.com/|course|mlops,deep learning,production,machine learning,deployment|How to build and ship deep learning products.
+Hugging Face Spaces|https://huggingface.co/spaces|sandbox|machine learning,deployment,demo,gradio,streamlit|Host a free demo of your model with a public link.
+Pandas exercises|https://github.com/guipsamora/pandas_exercises|exercises|pandas,python,data,data analysis|Practice pandas on real datasets, with solutions.
+100 NumPy exercises|https://github.com/rougier/numpy-100|exercises|numpy,python,data,arrays,machine learning|One hundred short NumPy problems.
+Khan Academy Linear Algebra|https://www.khanacademy.org/math/linear-algebra|course|linear algebra,math,vectors,matrices,machine learning|Clear lessons with practice problems.
+3Blue1Brown Linear Algebra|https://www.3blue1brown.com/topics/linear-algebra|course|linear algebra,math,vectors,matrices,machine learning|The best visual explanation of linear algebra.
+Flexbox Froggy|https://flexboxfroggy.com/|interactive|css,flexbox,html,layout,web|A game that teaches CSS flexbox.
+CSS Grid Garden|https://cssgridgarden.com/|interactive|css,grid,html,layout,web|A game that teaches CSS grid.
+CSS Diner|https://flukeout.github.io/|interactive|css,selectors,html,web|Learn CSS selectors by eating food.
+Frontend Mentor|https://www.frontendmentor.io/|project|html,css,javascript,react,frontend,web,projects|Real design files to build. Do one HTML and CSS challenge per week.
+The Odin Project|https://www.theodinproject.com/|course|web development,html,css,javascript,node,full stack,git,react|A free, project-based full stack curriculum.
+freeCodeCamp|https://www.freecodecamp.org/learn|interactive|html,css,javascript,web,python,data structures,algorithms,react,sql|Free interactive lessons with certificates.
+Full Stack Open|https://fullstackopen.com/en/|course|react,node,javascript,typescript,graphql,testing,web,full stack|A University of Helsinki course on modern web development. One of the best.
+MDN Learn Web Development|https://developer.mozilla.org/en-US/docs/Learn_web_development|course|html,css,javascript,web,accessibility,beginner|The standard free guide for the web, from Mozilla.
+JavaScript30|https://javascript30.com/|project|javascript,dom,projects,web|30 small projects in plain JavaScript.
+Exercism JavaScript track|https://exercism.org/tracks/javascript|exercises|javascript,programming,web|Exercises with tests and mentor feedback.
+Codewars|https://www.codewars.com/|exercises|programming,javascript,python,algorithms,rust,c++,cpp|Short coding problems called kata, ranked by difficulty.
+Learn Git Branching|https://learngitbranching.js.org/|interactive|git,version control,branching,merge,rebase|Visual puzzles that teach branches, merge and rebase.
+GitHub Skills|https://skills.github.com/|interactive|git,github,actions,ci,pull request,version control|Short courses that run inside a real GitHub repo.
+Oh My Git!|https://ohmygit.org/|interactive|git,version control,game|A card game that teaches Git.
+React docs: Learn|https://react.dev/learn|reference|react,javascript,frontend,components,hooks,web|The official tutorial. Build the tic-tac-toe game first.
+TypeScript Exercises|https://typescript-exercises.github.io/|exercises|typescript,javascript,types,web|Fix real type errors in your browser.
+Type Challenges|https://github.com/type-challenges/type-challenges|exercises|typescript,types,generics|Hundreds of type puzzles, sorted by difficulty.
+Next.js Learn|https://nextjs.org/learn|course|next.js,nextjs,react,web,full stack,server,authentication|The official course. You build a dashboard app.
+Node.js Learn|https://nodejs.org/en/learn|reference|node,nodejs,javascript,server,backend,npm|Official guides to Node.
+SQLBolt|https://sqlbolt.com/|interactive|sql,database,queries,joins,select,beginner|Short interactive SQL lessons with exercises.
+SQLZoo|https://sqlzoo.net/|interactive|sql,database,queries,joins|Practice SQL in your browser on real tables.
+PostgreSQL Exercises|https://pgexercises.com/|exercises|sql,postgres,postgresql,database,joins,queries|About 80 SQL problems on one small dataset.
+SQL Murder Mystery|https://mystery.knightlab.com/|interactive|sql,database,queries,joins,beginner|Solve a murder case using only SQL.
+Select Star SQL|https://selectstarsql.com/|book|sql,database,queries,joins|An interactive book that uses real data.
+Mode SQL Tutorial|https://mode.com/sql-tutorial|interactive|sql,data analysis,database,window functions,queries|Beginner to advanced SQL for data work.
+DataLemur|https://datalemur.com/|exercises|sql,interview,database,window functions,queries|Real SQL interview questions from tech companies.
+LeetCode Database|https://leetcode.com/problemset/database/|exercises|sql,database,interview,queries,joins|SQL problems with an instant checker.
+dbdiagram.io|https://dbdiagram.io/|tool|database,schema,design,erd,sql,modeling|Draw your tables and relations from simple text.
+Use The Index, Luke|https://use-the-index-luke.com/|book|sql,indexes,performance,database,query,optimization|The best free guide to database indexes.
+PostgreSQL Tutorial|https://www.postgresqltutorial.com/|reference|sql,postgres,postgresql,database,transactions,functions|Clear tutorials on every PostgreSQL feature.
+CMU Database Systems (15-445)|https://15445.courses.cs.cmu.edu/|course|database,internals,transactions,storage,query,systems|A university course with lectures, notes and projects.
+BusTub|https://github.com/cmu-db/bustub|project|database,internals,storage,transactions,c++,cpp|Build parts of a real database in C++ (the CMU course project).
+Lighthouse|https://developer.chrome.com/docs/lighthouse/overview|tool|performance,accessibility,seo,web,testing,frontend|Audit any page and fix what it finds.
+Playwright|https://playwright.dev/docs/intro|reference|testing,end to end,web,javascript,typescript,automation|Write your first browser test in ten minutes.
+web.dev Learn|https://web.dev/learn|course|performance,accessibility,css,html,forms,pwa,web|Short courses from the Chrome team.
+Vercel docs|https://vercel.com/docs|reference|deployment,hosting,next.js,web,serverless,ci|Deploy a project in minutes.
+GitHub Actions docs|https://docs.github.com/en/actions|reference|github actions,ci,cd,automation,devops,deployment|Build, test and deploy on every push.
+Play with Docker|https://labs.play-with-docker.com/|sandbox|docker,containers,swarm,devops|A free Docker host in your browser for 4 hours at a time.
+Docker Curriculum|https://docker-curriculum.com/|course|docker,containers,devops,compose,aws|A hands-on tutorial that ends with deploying an app.
+Docker Get Started|https://docs.docker.com/get-started/|reference|docker,containers,compose,images,devops|The official walk-through of images, containers and Compose.
+KillerCoda|https://killercoda.com/|sandbox|kubernetes,docker,linux,devops,terraform,ci,containers|Free interactive environments. Use the Kubernetes and Linux scenarios.
+Kubernetes Basics tutorial|https://kubernetes.io/docs/tutorials/kubernetes-basics/|interactive|kubernetes,k8s,containers,deployment,devops|The official interactive tutorial.
+Kubernetes the Hard Way|https://github.com/kelseyhightower/kubernetes-the-hard-way|project|kubernetes,k8s,devops,cluster,linux|Set up a cluster by hand to see how it works. Do it after the basics.
+iximiuz Labs|https://labs.iximiuz.com/|sandbox|docker,kubernetes,linux,containers,devops,networking|Hands-on playgrounds and challenges for containers and Kubernetes.
+SadServers|https://sadservers.com/|ctf|linux,devops,troubleshooting,sre,docker,nginx|Fix broken servers. Great practice for real operations work.
+Terraform tutorials|https://developer.hashicorp.com/terraform/tutorials|interactive|terraform,infrastructure as code,iac,cloud,aws,devops|Official step-by-step tutorials, with free sandbox options.
+Prometheus getting started|https://prometheus.io/docs/prometheus/latest/getting_started/|reference|prometheus,monitoring,metrics,observability,devops,sre|Install it, scrape a target and write a query.
+Grafana tutorials|https://grafana.com/tutorials/|interactive|grafana,monitoring,dashboards,observability,devops|Build dashboards and alerts step by step.
+90 Days of DevOps|https://github.com/MichaelCade/90DaysOfDevOps|course|devops,linux,docker,kubernetes,ci,terraform,cloud|A free daily plan that covers the whole DevOps toolchain.
+DevOps Exercises|https://github.com/bregman-arie/devops-exercises|exercises|devops,linux,docker,kubernetes,aws,terraform,interview|Questions and exercises on all the main tools.
+Rustlings|https://github.com/rust-lang/rustlings|exercises|rust,ownership,borrowing,traits,iterators,beginner|Fix small broken programs in your own editor. Finish all of them.
+Rust Playground|https://play.rust-lang.org/|sandbox|rust,programming,compiler|Run Rust in the browser with no setup.
+The Rust Book|https://doc.rust-lang.org/book/|book|rust,ownership,borrowing,traits,errors,beginner|The official book. Read it with Rustlings.
+Rust by Example|https://doc.rust-lang.org/rust-by-example/|reference|rust,programming,iterators,closures,collections|Short examples you can edit and run.
+Comprehensive Rust|https://google.github.io/comprehensive-rust/|course|rust,ownership,traits,concurrency,unsafe,beginner|Google's free multi-day Rust course.
+Exercism Rust track|https://exercism.org/tracks/rust|exercises|rust,programming,traits,iterators|Practice problems with mentor feedback.
+Tokio tutorial|https://tokio.rs/tokio/tutorial|reference|rust,async,tokio,networking,concurrency|Build a small Redis client and server.
+Axum examples|https://github.com/tokio-rs/axum/tree/main/examples|reference|rust,web,axum,server,async,http|Working web server examples to copy and change.
+Too Many Linked Lists|https://rust-unofficial.github.io/too-many-lists/|book|rust,unsafe,ownership,data structures,linked list|Learn ownership and unsafe by building linked lists.
+Miri|https://github.com/rust-lang/miri|tool|rust,unsafe,undefined behavior,memory|Run your unsafe code and catch undefined behavior.
+Rust Atomics and Locks|https://marabos.nl/atomics/|book|rust,concurrency,atomics,locks,threads,unsafe|A free book on low-level concurrency in Rust.
+LeetCode|https://leetcode.com/problemset/|exercises|algorithms,data structures,interview,arrays,trees,graphs,dynamic programming,linked list|The standard interview practice site. Filter by topic and difficulty.
+NeetCode Roadmap|https://neetcode.io/roadmap|course|algorithms,data structures,interview,arrays,trees,graphs,dynamic programming,linked list|A topic-by-topic plan with video solutions for every problem.
+VisuAlgo|https://visualgo.net/|interactive|algorithms,data structures,sorting,graphs,trees,linked list,complexity|Animated step-by-step views of core algorithms.
+Algorithm Visualizer|https://algorithm-visualizer.org/|interactive|algorithms,data structures,graphs,sorting,recursion|Watch algorithms run on your own input.
+USACO Guide|https://usaco.guide/|course|competitive programming,algorithms,graphs,dynamic programming,trees,greedy|A free, structured path from beginner to contest level.
+CSES Problem Set|https://cses.fi/problemset/|exercises|algorithms,competitive programming,graphs,dynamic programming,sorting,trees|300 classic problems with a clean checker.
+AtCoder Educational DP Contest|https://atcoder.jp/contests/dp|exercises|dynamic programming,algorithms,competitive programming|26 dynamic programming problems, from easy to hard.
+HackerRank Algorithms|https://www.hackerrank.com/domains/algorithms|exercises|algorithms,sorting,searching,recursion,data structures|Practice problems by topic.
+Python Tutor|https://pythontutor.com/|tool|python,programming,beginner,debugging,recursion,data structures|See your code run step by step.
+Exercism Python track|https://exercism.org/tracks/python|exercises|python,programming,classes,data structures|Practice problems with tests and mentor feedback.
+CheckiO|https://checkio.org/|exercises|python,programming,algorithms,data structures|Game-style Python puzzles.
+Automate the Boring Stuff|https://automatetheboringstuff.com/|book|python,automation,files,scripting,web scraping,beginner|The best free Python book for beginners who want to build useful things.
+CS50P|https://cs50.harvard.edu/python/|course|python,programming,beginner,testing,files|Harvard's free Python course with problem sets.
+Python for Everybody|https://www.py4e.com/|course|python,programming,data,files,databases,web,beginner|A free course and book with video lectures.
+pytest docs|https://docs.pytest.org/en/stable/getting-started.html|reference|python,testing,pytest,unit test|Write and run your first tests.
+mypy playground|https://mypy-play.net/|tool|python,typing,types,mypy|Try type hints in your browser.
+FastAPI tutorial|https://fastapi.tiangolo.com/tutorial/|course|python,fastapi,web,api,backend,rest|The official tutorial. You build a working API.
+Real Python|https://realpython.com/|reference|python,programming,asyncio,concurrency,testing,web,data|High-quality articles on every Python topic.
+Python asyncio docs|https://docs.python.org/3/library/asyncio.html|reference|python,asyncio,async,concurrency|The official asyncio guide.
+Open Data Structures|https://opendatastructures.org/|book|data structures,algorithms,complexity,arrays,linked list,trees|A free textbook with code in Java and C++.
+Competitive Programmer's Handbook|https://cses.fi/book/book.pdf|book|competitive programming,algorithms,dynamic programming,graphs|A short, clear book for contest practice.
+Docker Compose samples|https://github.com/docker/awesome-compose|reference|docker,compose,containers,devops,networking|Copy working Compose files for real stacks and run them.
+GitHub Actions starter workflows|https://github.com/actions/starter-workflows|reference|github actions,ci,cd,automation,devops,workflows|Official workflow templates for every language. Copy one into your repo.
+CTFtime|https://ctftime.org/|reference|ctf,security,contest,team,writeups|Find live CTFs and read writeups of past ones.
+A Tour of Go|https://go.dev/tour/|interactive|go,golang,programming,concurrency,beginner|The official in-browser tour. Finish it in a weekend.
+Go by Example|https://gobyexample.com/|reference|go,golang,programming,concurrency|Short annotated programs for every Go feature.
+Exercism Go track|https://exercism.org/tracks/go|exercises|go,golang,programming|Practice problems with tests and mentor feedback.
+Java Programming MOOC|https://java-programming.mooc.fi/|course|java,programming,object oriented,beginner,collections|A University of Helsinki course with auto-checked exercises.
+Exercism Java track|https://exercism.org/tracks/java|exercises|java,programming,object oriented|Practice problems with tests and mentor feedback.
+CodingBat|https://codingbat.com/|exercises|java,python,programming,beginner,logic|Hundreds of tiny problems with an instant checker.
+Beej's Guide to C|https://beej.us/guide/bgc/|book|c,programming,pointers,memory,systems|A friendly, free guide to C.
+Exercism C track|https://exercism.org/tracks/c|exercises|c,programming,pointers,memory|Practice problems with tests and mentor feedback.
+Hacker101|https://www.hacker101.com/|course|web security,bug bounty,hacking,ctf,security,burp|Free video lessons and a CTF from HackerOne.
+CS50x|https://cs50.harvard.edu/x/|course|computer science,programming,c,algorithms,python,sql,web,beginner|Harvard's famous free intro course, with problem sets.
+Nand2Tetris|https://www.nand2tetris.org/|course|computer science,computer architecture,assembly,compiler,operating systems,hardware|Build a whole computer, from logic gates to a game.
+Operating Systems: Three Easy Pieces|https://pages.cs.wisc.edu/~remzi/OSTEP/|book|operating systems,processes,memory,scheduling,concurrency,file systems|The best free OS textbook.
+MIT xv6 labs|https://pdos.csail.mit.edu/6.828/|course|operating systems,kernel,c,systems,xv6|Hands-on labs that extend a small Unix kernel.
+Crafting Interpreters|https://craftinginterpreters.com/|book|compiler,interpreter,programming language,parsing,java,c|Build two interpreters from scratch. Free to read online.
+Wireshark labs (Kurose and Ross)|https://gaia.cs.umass.edu/kurose_ross/wireshark.php|exercises|networking,wireshark,tcp,http,dns,packets|University lab sheets that use real packet captures.
+Beej's Guide to Network Programming|https://beej.us/guide/bgnet/|book|networking,sockets,c,tcp,udp,programming|Write real network programs in C.
+Data Engineering Zoomcamp|https://github.com/DataTalksClub/data-engineering-zoomcamp|course|data engineering,sql,docker,pipelines,spark,airflow,cloud,python|A free course with a final project.
+Godot Getting Started|https://docs.godotengine.org/en/stable/getting_started/introduction/index.html|course|game development,godot,gdscript,2d,3d|Official step-by-step tutorials. Build your first 2D game.
+Unity Learn|https://learn.unity.com/|course|game development,unity,c#,2d,3d|Free pathways from your first project to a published game.
+Wokwi|https://wokwi.com/|sandbox|arduino,embedded,electronics,esp32,iot,microcontroller|Simulate Arduino and ESP32 projects in your browser.
+Flutter first app codelab|https://docs.flutter.dev/get-started/codelab|course|flutter,dart,mobile,app development,android,ios|Build your first mobile app with the official codelab.
+Android Basics with Compose|https://developer.android.com/courses/android-basics-compose/course|course|android,kotlin,mobile,app development,jetpack compose|Google's free course for building Android apps.
+100 Days of SwiftUI|https://www.hackingwithswift.com/100/swiftui|course|swift,swiftui,ios,mobile,app development|A free, daily course for iOS app development.
+AWS Cloud Quest|https://aws.amazon.com/training/digital/aws-cloud-quest/|interactive|aws,cloud,devops,infrastructure|A game that teaches AWS by building cloud solutions.
+AWS Workshops|https://workshops.aws/|exercises|aws,cloud,serverless,devops,containers,infrastructure|Free guided labs on AWS services.
+Google Cloud Skills Boost|https://www.cloudskillsboost.google/|interactive|gcp,google cloud,cloud,devops,kubernetes,data|Hands-on labs in a temporary cloud account.
+Azure Learn|https://learn.microsoft.com/en-us/training/|course|azure,cloud,devops,infrastructure,dotnet|Free learning paths with sandboxes.
+Redis University|https://university.redis.io/|course|redis,caching,database,nosql,performance|Free courses on Redis, with a hands-on sandbox.
+MongoDB University|https://learn.mongodb.com/|course|mongodb,nosql,database,schema design,aggregation|Free courses with certificates.
+System Design Primer|https://github.com/donnemartin/system-design-primer|book|system design,scalability,caching,databases,architecture,interview|How big systems are designed, with practice questions.
+Design Patterns (Refactoring Guru)|https://refactoring.guru/design-patterns|reference|design patterns,object oriented,architecture,java,c++,python|Clear explanations of 22 patterns, with code in many languages.
+Roadmap.sh|https://roadmap.sh/|reference|roadmap,backend,frontend,devops,android,ai,career|Visual roadmaps to check that you have covered everything.
+Regex101|https://regex101.com/|tool|regex,regular expressions,programming,text|Test and explain regular expressions as you type.
+RegexOne|https://regexone.com/|interactive|regex,regular expressions,programming,text|Short interactive lessons on regular expressions.
+Postman Learning Center|https://learning.postman.com/|course|api,rest,http,testing,backend|Learn APIs by sending real requests.
+Public APIs|https://github.com/public-apis/public-apis|reference|api,rest,http,projects,web|A big list of free APIs to build projects on.
+Dalibo EXPLAIN visualizer|https://explain.dalibo.com/|tool|sql,postgres,postgresql,indexes,performance,explain,query,optimization|Paste an EXPLAIN plan and see which step is slow.
+explain.depesz.com|https://explain.depesz.com/|tool|sql,postgres,postgresql,indexes,performance,explain,query,optimization|Another plan visualiser that highlights the slowest nodes.
