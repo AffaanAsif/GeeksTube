@@ -4,10 +4,10 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
-import { CheckIcon, ClockIcon, HeartIcon, NotesIcon, ReplayIcon, TerminalIcon } from "@/components/Icons";
+import { CheckIcon, ClockIcon, HeartIcon, NotesIcon, TerminalIcon } from "@/components/Icons";
 import { Avatar, Thumb, watchHref } from "@/components/VideoCard";
 import { getFeed, getVideo, search, sendFeedback } from "@/lib/api";
-import { clock, plural, range, SOURCE_LABEL } from "@/lib/format";
+import { ago, clock, compact, plural, range, SOURCE_LABEL } from "@/lib/format";
 import {
   addHistory, addToPlaylist, getHistory, getLiked, getNote, getPlaylists, getSaved, getSettings, isLiked, isSaved,
   logActivity, setNote, toggleLiked, toggleSaved, type Playlist,
@@ -59,11 +59,11 @@ export default function WatchPage() {
   const [plMsg, setPlMsg] = useState("");
   const [autoplay, setAutoplay] = useState(true);
   const [answered, setAnswered] = useState<null | boolean>(null);
-  const [replay, setReplay] = useState(0);
-  const [termOpen, setTermOpen] = useState(false);
-  const [notesOpen, setNotesOpen] = useState(false);
   const [note, setNoteText] = useState("");
   const [noteSaved, setNoteSaved] = useState(false);
+  const [termOpen, setTermOpen] = useState(false);
+  const [floating, setFloating] = useState(false);
+  const [notesOpen, setNotesOpen] = useState(false);
 
   // Find this video: first in the search for the same problem, then in local history/saved
   useEffect(() => {
@@ -110,6 +110,18 @@ export default function WatchPage() {
   const end = eRaw || video?.segment.end || 0;
   const isDemo = id.startsWith("demo-");
   const topic = video && !isDemo ? topicOf(video.title) : null;
+  const topicKind = topic?.kind;
+  useEffect(() => {
+    // Open the terminal by default on wide screens for topics we can run; remember the person's choice.
+    try {
+      const pref = localStorage.getItem("gt:term:open");
+      setTermOpen(topicKind === "terminal" && pref !== "0" && window.innerWidth >= 1100);
+    } catch { /* ignore */ }
+  }, [topicKind, id]);
+  const toggleTerm = (on: boolean) => {
+    setTermOpen(on);
+    try { localStorage.setItem("gt:term:open", on ? "1" : "0"); } catch { /* ignore */ }
+  };
   const external = video?.platform === "peertube" || video?.platform === "archive";
   const src = external ? externalSrc(video?.embed_url, start, autoplay) : youtubeSrc(id, start, end, autoplay);
 
@@ -125,26 +137,80 @@ export default function WatchPage() {
   return (
     <div className="watch">
       <div>
-        <div className="player">
-          {isDemo ? (
-            <div className="demo-player">
-              <b style={{ color: "#f1f1f1", fontSize: 18 }}>Demo video</b>
-              <span>Segment {range(start, end)}. Remove DEMO_MODE=1 from backend/.env to play real videos here.</span>
-            </div>
-          ) : !src ? (
-            <div className="demo-player"><span>Loading the player...</span></div>
-          ) : (
-            <iframe
-              key={`${id}-${start}-${end}-${replay}`}
-              src={src}
-              title={video?.title ?? "Video player"}
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-              allowFullScreen
-            />
-          )}
+        <div className={`stage${topic && termOpen && !floating ? " with-term" : ""}`}>
+          <div className="player">
+            {isDemo ? (
+              <div className="demo-player">
+                <b style={{ color: "#f1f1f1", fontSize: 18 }}>Demo video</b>
+                <span>Segment {range(start, end)}. Remove DEMO_MODE=1 from backend/.env to play real videos here.</span>
+              </div>
+            ) : !src ? (
+              <div className="demo-player"><span>Loading the player...</span></div>
+            ) : (
+              <iframe
+                key={`${id}-${start}-${end}`}
+                src={src}
+                title={video?.title ?? "Video player"}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+              />
+            )}
+          </div>
+          {topic && termOpen && <TermDock videoId={id} topic={topic} onClose={() => toggleTerm(false)} onFloat={setFloating} />}
         </div>
 
-        <h1>{video?.title ?? "Loading video details..."}</h1>
+        <div className="titlebar">
+          <h1>{video?.title ?? "Loading video details..."}</h1>
+          <div className="tools">
+            {topic && (
+              <button className={`pill icon${termOpen ? " on" : ""}`} onClick={() => toggleTerm(!termOpen)} aria-label={topic.kind === "terminal" ? "Practice terminal" : "Practice in a real lab"} aria-pressed={termOpen} title={topic.kind === "terminal" ? "Practice terminal" : "Practice in a real lab"}>
+                <TerminalIcon />
+              </button>
+            )}
+            {video && !isDemo && (
+              <button className={`pill icon${notesOpen ? " on" : ""}`} onClick={() => setNotesOpen((o) => !o)} aria-label="Your notes" aria-pressed={notesOpen} title="Your notes">
+                <NotesIcon />{note.trim() && <span className="dot" aria-hidden="true" />}
+              </button>
+            )}
+            <button className={`pill icon${liked ? " on" : ""}`} onClick={() => video && setLiked(toggleLiked(video))} disabled={!video} aria-label={liked ? "Liked" : "Like"} aria-pressed={liked} title={liked ? "Liked" : "Like"}>
+              <HeartIcon />
+            </button>
+            <details className="more">
+              <summary className="pill icon" aria-label="More" title="More">⋯</summary>
+              <div className="more-menu">
+                <button className={`pill${saved ? " on" : ""}`} onClick={() => video && setSaved(toggleSaved(video))} disabled={!video}>
+                  <ClockIcon /> {saved ? "In watch later" : "Watch later"}
+                </button>
+                <label className="sr-only" htmlFor="addpl">Add to playlist</label>
+                <select
+                  id="addpl"
+                  className="pill"
+                  value=""
+                  disabled={!video || lists.length === 0}
+                  onChange={(e) => {
+                    if (!video || !e.target.value) return;
+                    setLists(addToPlaylist(e.target.value, video));
+                    setPlMsg("Added to playlist.");
+                  }}
+                >
+                  <option value="">{lists.length === 0 ? "No playlists yet" : "Add to playlist"}</option>
+                  {lists.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                </select>
+                {plMsg && <span className="sub" role="status">{plMsg}</span>}
+                {!isDemo && (
+                  <a
+                    className="pill"
+                    href={external ? (video?.url ?? "#") : `https://www.youtube.com/watch?v=${id}&t=${start}s`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {external ? `Open on ${video?.platform === "archive" ? "Internet Archive" : "the original site"}` : "Open on YouTube"}
+                  </a>
+                )}
+              </div>
+            </details>
+          </div>
+        </div>
         {video && (
           <div className="channel" style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <Avatar name={video.channel} id={video.video_id} />
@@ -161,63 +227,25 @@ export default function WatchPage() {
           </div>
         )}
 
-        <div className="actions">
-          {topic && (
-            <button className={`pill icon${termOpen ? " on" : ""}`} onClick={() => setTermOpen((o) => !o)} aria-label={topic.kind === "terminal" ? "Open the practice terminal" : "Practice this in a real lab"} aria-pressed={termOpen} title={topic.kind === "terminal" ? "Practice terminal" : "Practice lab"}>
-              <TerminalIcon />
-            </button>
-          )}
-          {video && !isDemo && (
-            <button className={`pill icon${notesOpen ? " on" : ""}`} onClick={() => setNotesOpen((o) => !o)} aria-label="Your notes" aria-pressed={notesOpen} title="Your notes">
-              <NotesIcon />{note.trim() && <span className="dot" aria-hidden="true" />}
-            </button>
-          )}
-          <button className="pill" onClick={() => setReplay((n) => n + 1)}>
-            <ReplayIcon className="" /> Replay segment
-          </button>
-          <button
-            className={`pill${liked ? " on" : ""}`}
-            onClick={() => video && setLiked(toggleLiked(video))}
-            disabled={!video}
-          >
-            <HeartIcon /> {liked ? "Liked" : "Like"}
-          </button>
-          <button
-            className={`pill${saved ? " on" : ""}`}
-            onClick={() => video && setSaved(toggleSaved(video))}
-            disabled={!video}
-          >
-            <ClockIcon /> {saved ? "In watch later" : "Watch later"}
-          </button>
-          <label className="sr-only" htmlFor="addpl">Add to playlist</label>
-          <select
-            id="addpl"
-            className="pill"
-            value=""
-            disabled={!video || lists.length === 0}
-            onChange={(e) => {
-              if (!video || !e.target.value) return;
-              setLists(addToPlaylist(e.target.value, video));
-              setPlMsg("Added to playlist.");
-            }}
-          >
-            <option value="">{lists.length === 0 ? "No playlists yet" : "Add to playlist"}</option>
-            {lists.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </select>
-          {plMsg && <span className="sub" role="status">{plMsg}</span>}
-          {!isDemo && (
-            <a
-              className="pill"
-              href={external ? (video?.url ?? "#") : `https://www.youtube.com/watch?v=${id}&t=${start}s`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              {external ? `Open on ${video?.platform === "archive" ? "Internet Archive" : "the original site"}` : "Open full video on YouTube"}
-            </a>
-          )}
-        </div>
+        {video && (
+          <section className="about" aria-label="About this video">
+            <div className="about-meta">
+              {video.level && <span>{video.level}</span>}
+              {video.duration > 0 && <span>{clock(video.duration)}</span>}
+              {video.views ? <span>{compact(video.views)} views</span> : null}
+              {video.published && <span>{ago(video.published)}</span>}
+              {video.threads > 0 && <span>{plural(video.threads, "thread")} · {video.worked} say it worked</span>}
+            </div>
+            {video.outcomes.length > 0 && (
+              <>
+                <h2>What you will learn</h2>
+                <ul>{video.outcomes.slice(0, 6).map((o, i) => <li key={i}>{o}</li>)}</ul>
+              </>
+            )}
+            {video.bridge && <p>{video.bridge}</p>}
+          </section>
+        )}
 
-        {topic && termOpen && <TermDock videoId={id} topic={topic} onClose={() => setTermOpen(false)} />}
 
         {q.trim().length >= 2 && (
         <div className="pill-row" style={{ display: "flex", alignItems: "center", gap: 8, margin: "0 0 16px" }}>
