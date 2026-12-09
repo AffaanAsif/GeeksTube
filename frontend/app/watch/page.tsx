@@ -2,15 +2,15 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { CheckIcon, ClockIcon, HeartIcon, NotesIcon, TerminalIcon } from "@/components/Icons";
 import { Avatar, Thumb, watchHref } from "@/components/VideoCard";
 import { getFeed, getVideo, search, sendFeedback } from "@/lib/api";
-import { ago, clock, compact, plural, range, SOURCE_LABEL } from "@/lib/format";
+import { ago, clock, compact, parseClock, plural, range, SOURCE_LABEL } from "@/lib/format";
 import {
   addHistory, addToPlaylist, getHistory, getLiked, getNote, getPlaylists, getSaved, getSettings, isLiked, isSaved,
-  logActivity, setNote, toggleLiked, toggleSaved, type Playlist,
+  getTNotes, logActivity, setNote, setTNotes, toggleLiked, toggleSaved, type Playlist, type TNote,
 } from "@/lib/store";
 import { topicOf } from "@/lib/termtopic";
 import type { VideoResult } from "@/lib/types";
@@ -21,7 +21,7 @@ function youtubeSrc(id: string, start: number, end: number, autoplay: boolean) {
   return (
     `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?start=${start}` +
     (end > start ? `&end=${end}` : "") +
-    `&autoplay=${autoplay ? 1 : 0}&rel=0&modestbranding=1`
+    `&autoplay=${autoplay ? 1 : 0}&rel=0&modestbranding=1&enablejsapi=1`
   );
 }
 
@@ -64,6 +64,13 @@ export default function WatchPage() {
   const [termOpen, setTermOpen] = useState(false);
   const [floating, setFloating] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
+  const [tnotes, setTn] = useState<TNote[]>([]);
+  const [tText, setTText] = useState("");
+  const [tTime, setTTime] = useState("");
+  const [tErr, setTErr] = useState("");
+  const [jump, setJump] = useState<number | null>(null);
+  const curTime = useRef<number | null>(null);
+  const frame = useRef<HTMLIFrameElement>(null);
 
   // Find this video: first in the search for the same problem, then in local history/saved
   useEffect(() => {
@@ -98,7 +105,49 @@ export default function WatchPage() {
     setAnswered(null);
     setNoteText(getNote(id));
     setNoteSaved(false);
+    setTn(getTNotes(id));
+    setTText(""); setTTime(""); setJump(null); curTime.current = null;
   }, [id]);
+  useEffect(() => {
+    // Ask the YouTube player for its time, so a note can be pinned to the moment you are watching.
+    function onMsg(e: MessageEvent) {
+      if (e.source !== frame.current?.contentWindow || typeof e.data !== "string") return;
+      try {
+        const d = JSON.parse(e.data) as { event?: string; info?: { currentTime?: number } };
+        if (typeof d.info?.currentTime === "number") curTime.current = d.info.currentTime;
+      } catch { /* not for us */ }
+    }
+    window.addEventListener("message", onMsg);
+    return () => window.removeEventListener("message", onMsg);
+  }, []);
+  function listen() {
+    frame.current?.contentWindow?.postMessage(JSON.stringify({ event: "listening", id: 1, channel: "widget" }), "*");
+  }
+  function grabTime() {
+    if (tTime.trim() === "" && curTime.current !== null) setTTime(clock(curTime.current));
+  }
+  function addTNote() {
+    const text = tText.trim();
+    if (!text || !video) return;
+    const t = tTime.trim() ? parseClock(tTime) : curTime.current;
+    if (t === null) { setTErr("Type the time like 1:30."); return; }
+    setTErr("");
+    const next = [...tnotes, { id: String(Date.now()), t: Math.floor(t), text }].sort((a, b) => a.t - b.t);
+    setTn(next); setTNotes(id, video.title, next); setTText(""); setTTime("");
+  }
+  function delTNote(nid: string) {
+    if (!video) return;
+    const next = tnotes.filter((n) => n.id !== nid);
+    setTn(next); setTNotes(id, video.title, next);
+  }
+  function seek(t: number) {
+    if (!external && curTime.current !== null && frame.current?.contentWindow) {
+      const w = frame.current.contentWindow;
+      w.postMessage(JSON.stringify({ event: "command", func: "seekTo", args: [t, true] }), "*");
+      w.postMessage(JSON.stringify({ event: "command", func: "playVideo", args: [] }), "*");
+    } else setJump(t);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
   useEffect(() => {
     if (video) {
       addHistory(video, q);
@@ -123,7 +172,8 @@ export default function WatchPage() {
     try { localStorage.setItem("gt:term:open", on ? "1" : "0"); } catch { /* ignore */ }
   };
   const external = video?.platform === "peertube" || video?.platform === "archive";
-  const src = external ? externalSrc(video?.embed_url, start, autoplay) : youtubeSrc(id, start, end, autoplay);
+  const from = jump ?? start;
+  const src = external ? externalSrc(video?.embed_url, from, jump !== null || autoplay) : youtubeSrc(id, from, jump !== null ? 0 : end, jump !== null || autoplay);
 
   function answer(solved: boolean) {
     setAnswered(solved);
@@ -148,7 +198,9 @@ export default function WatchPage() {
               <div className="demo-player"><span>Loading the player...</span></div>
             ) : (
               <iframe
-                key={`${id}-${start}-${end}`}
+                key={`${id}-${start}-${end}-${jump}`}
+                ref={frame}
+                onLoad={listen}
                 src={src}
                 title={video?.title ?? "Video player"}
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
@@ -262,7 +314,25 @@ export default function WatchPage() {
 
         {video && !isDemo && notesOpen && (
           <section className="notes">
-            <h2 style={{ fontSize: 18, fontWeight: 600, margin: "8px 0" }}>Your notes</h2>
+            <h2 style={{ fontSize: 18, fontWeight: 600, margin: "8px 0" }}>Notes at a moment in the video</h2>
+            <div className="tn-add">
+              <input className="tn-time" aria-label="Time in the video" placeholder="0:00" value={tTime} onChange={(e) => setTTime(e.target.value)} inputMode="numeric" />
+              <input className="tn-text" aria-label="Note for this moment" placeholder="What is happening here? Press Enter to save." value={tText}
+                onFocus={grabTime} onChange={(e) => setTText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") addTNote(); }} />
+              <button className="pill" onClick={addTNote}>Add</button>
+            </div>
+            {tErr && <p className="error" role="alert">{tErr}</p>}
+            {tnotes.length === 0 && <p className="sub small">Click the note box while watching and the time fills in by itself{external ? " (this player cannot share its time, so type it)" : ""}.</p>}
+            <ul className="tn-list">
+              {tnotes.map((n) => (
+                <li key={n.id}>
+                  <button className="tn-go" onClick={() => seek(n.t)} title="Jump to this moment">{clock(n.t)}</button>
+                  <span>{n.text}</span>
+                  <button className="tn-del" onClick={() => delTNote(n.id)} aria-label="Delete this note">✕</button>
+                </li>
+              ))}
+            </ul>
+            <h2 style={{ fontSize: 18, fontWeight: 600, margin: "16px 0 8px" }}>Your notes</h2>
             <textarea
               aria-label="Your notes for this video"
               placeholder="Write what you learned in your own words. Notes stay in this browser."
