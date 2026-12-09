@@ -49,3 +49,13 @@ export function compact(n: number): string {
   if (n >= 1_000) return `${Math.round(n / 1_000)}K`;
   return String(n);
 }
+
+/** "1:05", "01:05" or "1:02:03" to seconds. Returns null if it is not a time. */
+export function parseClock(text: string): number | null {
+  const parts = text.trim().split(":");
+  if (parts.length > 3) return null;
+  if (parts.some((p) => !/^\d+$/.test(p))) return null;
+  const n = parts.map(Number);
+  if (n.length > 1 && n.slice(1).some((x) => x > 59)) return null;
+  return n.reduce((a, x) => a * 60 + x, 0);
+}
