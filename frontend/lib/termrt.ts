@@ -1,58 +1,19 @@
 // Runtimes for the video terminal. Nothing here loads until someone runs a line in that language,
 // so the rest of the site stays fast. Python and JavaScript run in workers that can be stopped.
+// The workers are static files in /public/term. They have no network: see lock.js and next.config.mjs.
 
 export type RtResult = { out: string; err: string };
-
-const PY_WORKER = `
-importScripts("https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js");
-let py = null, out = "", err = "";
-self.onmessage = async (e) => {
-  const { id, code } = e.data;
-  out = ""; err = "";
-  try {
-    if (!py) {
-      py = await loadPyodide();
-      py.setStdout({ batched: (s) => { out += s + "\\n"; } });
-      py.setStderr({ batched: (s) => { err += s + "\\n"; } });
-      py.setStdin({ stdin: () => undefined });
-    }
-    const r = await py.runPythonAsync(code);
-    if (r !== undefined && r !== null) { const rep = py.globals.get("repr"); out += rep(r) + "\\n"; rep.destroy && rep.destroy(); }
-    if (r && r.destroy) r.destroy();
-  } catch (ex) { err += String((ex && ex.message) || ex).split("\\n").filter(Boolean).slice(-3).join("\\n") + "\\n"; }
-  self.postMessage({ id, out, err });
-};`;
-
-const JS_WORKER = `
-let out = "", err = "";
-const show = (x) => { if (typeof x === "string") return x; if (typeof x === "function") return String(x); try { const j = JSON.stringify(x); if (j === undefined) return String(x); return j.length > 70 && typeof x === "object" ? JSON.stringify(x, null, 1) : j; } catch (e) { return String(x); } };
-const fmt = (a) => a.map(show).join(" ");
-console.log = (...a) => { out += fmt(a) + "\\n"; };
-console.info = console.log;
-console.error = (...a) => { err += fmt(a) + "\\n"; };
-console.warn = console.error;
-self.onmessage = async (e) => {
-  const { id, code } = e.data;
-  out = ""; err = "";
-  try {
-    let r = (0, eval)(code.replace(/^\\s*(let|const)\\s+/gm, "var "));
-    if (r && typeof r.then === "function") r = await r;
-    if (r !== undefined) out += (typeof r === "string" ? JSON.stringify(r) : show(r)) + "\\n";
-  } catch (ex) { err += String((ex && ex.name ? ex.name + ": " + ex.message : ex)) + "\\n"; }
-  self.postMessage({ id, out, err });
-};`;
 
 type Kind = "python" | "javascript";
 const workers: Partial<Record<Kind, Worker>> = {};
 const ready: Partial<Record<Kind, boolean>> = {};
 let seq = 0;
-const blob = (src: string) => URL.createObjectURL(new Blob([src], { type: "text/javascript" }));
 
 export function runInWorker(kind: Kind, code: string, onSlow?: () => void): Promise<RtResult> {
   return new Promise((resolve) => {
     let w = workers[kind];
     if (!w) {
-      try { w = new Worker(blob(kind === "python" ? PY_WORKER : JS_WORKER)); } catch { resolve({ out: "", err: "This browser cannot run code here." }); return; }
+      try { w = new Worker(kind === "python" ? "/term/py.js" : "/term/js.js"); } catch { resolve({ out: "", err: "This browser cannot run code here." }); return; }
       workers[kind] = w; ready[kind] = false;
     }
     const worker = w, id = ++seq;
