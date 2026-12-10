@@ -1,7 +1,7 @@
 """Curated learning paths. Each step has live searches for videos, papers and articles (so nothing points at
 a video that has since been removed) plus hand-picked labs and docs.
 
-To add or change a roadmap, edit roadmaps.json. See CONTRIBUTING.md.
+To add or change a roadmap, edit roadmaps.json or add a file to roadmaps_extra/. See CONTRIBUTING.md.
 """
 
 import json
@@ -11,12 +11,15 @@ from pathlib import Path
 from . import labs
 
 _FILE = Path(__file__).with_name("roadmaps.json")
+_EXTRA = Path(__file__).with_name("roadmaps_extra")
 _VIDEOS = Path(__file__).with_name("roadmap_videos.json")  # sharper YouTube searches for steps whose own was vague
 
 
 @lru_cache(maxsize=1)
 def _all() -> list[dict]:
     roads = json.loads(_FILE.read_text(encoding="utf-8"))
+    for f in sorted(_EXTRA.glob("*.json")):  # one file per extra roadmap, so adding one never touches the others
+        roads.append(json.loads(f.read_text(encoding="utf-8")))
     queries = json.loads(_VIDEOS.read_text(encoding="utf-8"))
     for r in roads:
         for st in r["steps"]:
