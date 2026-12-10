@@ -63,6 +63,7 @@ export default async function VideoPage({ params }: Props) {
       )}
       <p>{blurb(v)}</p>
       <p><Link href={watch} className="filter-btn">Watch on GeeksTube</Link></p>
+      <p className="credit">Video by <b>{v.channel}</b>. <a href={`https://www.youtube.com/watch?v=${encodeURIComponent(v.video_id)}`} target="_blank" rel="noopener noreferrer nofollow">Watch the original</a>. It belongs to its creator. <Link href="/sources">Credits and takedowns</Link></p>
       <p className="sub small">Channel: {v.channel} · Length: {mins(v.duration)}{v.level ? ` · Level: ${v.level}` : ""}</p>
       <p><Link href="/courses">More free courses</Link> · <Link href="/roadmaps">Roadmaps</Link> · <Link href="/categories">Browse topics</Link></p>
     </article>
