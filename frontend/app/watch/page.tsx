@@ -13,6 +13,7 @@ import {
   getTNotes, logActivity, setNote, setTNotes, toggleLiked, toggleSaved, type Playlist, type TNote,
 } from "@/lib/store";
 import { topicOf } from "@/lib/termtopic";
+import { getResume, saveResume } from "@/lib/resume";
 import type { VideoResult } from "@/lib/types";
 
 const TermDock = dynamic(() => import("@/components/TermDock"), { ssr: false });
@@ -70,6 +71,8 @@ export default function WatchPage() {
   const [tErr, setTErr] = useState("");
   const [jump, setJump] = useState<number | null>(null);
   const curTime = useRef<number | null>(null);
+  const vidRef = useRef<VideoResult | null>(null);
+  const lastSave = useRef(0);
   const frame = useRef<HTMLIFrameElement>(null);
 
   // Find this video: first in the search for the same problem, then in local history/saved
@@ -114,7 +117,11 @@ export default function WatchPage() {
       if (e.source !== frame.current?.contentWindow || typeof e.data !== "string") return;
       try {
         const d = JSON.parse(e.data) as { event?: string; info?: { currentTime?: number } };
-        if (typeof d.info?.currentTime === "number") curTime.current = d.info.currentTime;
+        if (typeof d.info?.currentTime === "number") {
+          curTime.current = d.info.currentTime;
+          const now = Date.now();
+          if (vidRef.current && now - lastSave.current > 5000) { lastSave.current = now; saveResume(vidRef.current, d.info.currentTime); }
+        }
       } catch { /* not for us */ }
     }
     window.addEventListener("message", onMsg);
@@ -151,6 +158,7 @@ export default function WatchPage() {
   useEffect(() => {
     if (video) {
       addHistory(video, q);
+      vidRef.current = video;
       logActivity(video);
     }
   }, [video, q]);
@@ -172,7 +180,8 @@ export default function WatchPage() {
     try { localStorage.setItem("gt:term:open", on ? "1" : "0"); } catch { /* ignore */ }
   };
   const external = video?.platform === "peertube" || video?.platform === "archive";
-  const from = jump ?? start;
+  const resumeAt = useMemo(() => (id ? (getResume(id)?.t ?? 0) : 0), [id]);
+  const from = jump ?? (start || resumeAt);
   const src = external ? externalSrc(video?.embed_url, from, jump !== null || autoplay) : youtubeSrc(id, from, jump !== null ? 0 : end, jump !== null || autoplay);
 
   function answer(solved: boolean) {
