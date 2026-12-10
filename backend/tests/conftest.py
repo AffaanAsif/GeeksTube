@@ -17,3 +17,10 @@ def _no_live_communities(monkeypatch):
     async def none(query, s):
         return []
     monkeypatch.setattr(communities, "all_open", none)
+
+
+@pytest.fixture(autouse=True)
+def _fresh_rate_limits():
+    from app import ratelimit
+    ratelimit._hits.clear()
+    yield
