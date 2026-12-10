@@ -5,8 +5,10 @@ import { useState } from "react";
 import { ago, clock, colorFor, compact, plural, range } from "@/lib/format";
 import { LevelBadges } from "@/components/LevelBadges";
 import type { VideoResult } from "@/lib/types";
+import { rememberVideo } from "@/lib/vcache";
 
 export function watchHref(v: VideoResult, q: string) {
+  rememberVideo(v);
   const p = new URLSearchParams({
     v: v.video_id,
     s: String(v.segment.start),
