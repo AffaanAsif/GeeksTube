@@ -1,22 +1,55 @@
-"use client";
-
-import Link from "next/link";
-import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import type { Metadata } from "next";
 import { RoadmapView } from "@/components/RoadmapView";
-import { getRoadmap } from "@/lib/api";
+import { apiServer, SITE } from "@/lib/server";
 import type { Roadmap } from "@/lib/types";
+import RoadmapLoader from "./RoadmapLoader";
 
-export default function RoadmapPage() {
-  const { slug } = useParams<{ slug: string }>();
-  const [road, setRoad] = useState<Roadmap | null>(null);
-  const [error, setError] = useState<string | null>(null);
+type Props = { params: Promise<{ slug: string }> };
 
-  useEffect(() => {
-    getRoadmap(slug).then(setRoad).catch((e: Error) => setError(e.message));
-  }, [slug]);
+// Rendered on the server so the whole roadmap is in the HTML that search engines and AI crawlers read.
+export const dynamic = "force-dynamic";
 
-  if (error) return <div className="empty"><h2>Roadmap not found</h2><p><Link href="/roadmaps">All roadmaps</Link></p></div>;
-  if (!road) return <p className="sub">Loading…</p>;
-  return <RoadmapView road={road} storageKey={slug} />;
+const getRoad = (slug: string) => apiServer<Roadmap>(`/api/roadmaps/${encodeURIComponent(slug)}`, 3600, 9000);
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params;
+  const r = await getRoad(slug);
+  const path = `/roadmaps/${encodeURIComponent(slug)}`;
+  if (!r) return { title: "Developer roadmap", alternates: { canonical: path } };
+  const title = /roadmap/i.test(r.title) ? r.title : `${r.title} roadmap`;
+  const desc = `${r.description} ${r.steps.length} steps with free videos, reading and a capstone project.`.slice(0, 200);
+  return {
+    title,
+    description: desc,
+    alternates: { canonical: path },
+    openGraph: { type: "article", url: SITE + path, title, description: desc },
+  };
+}
+
+export default async function RoadmapPage({ params }: Props) {
+  const { slug } = await params;
+  const r = await getRoad(slug);
+  if (!r) return <RoadmapLoader slug={slug} />;
+  const url = `${SITE}/roadmaps/${encodeURIComponent(slug)}`;
+  const ld = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Course", name: r.title, description: r.description, url, inLanguage: "en", isAccessibleForFree: true,
+        educationalLevel: r.level, provider: { "@id": SITE + "/#org" },
+        hasPart: r.steps.map((s, i) => ({ "@type": "LearningResource", position: i + 1, name: s.title, description: s.summary, learningResourceType: "roadmap step" })),
+      },
+      { "@type": "BreadcrumbList", itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: SITE },
+        { "@type": "ListItem", position: 2, name: "Roadmaps", item: SITE + "/roadmaps" },
+        { "@type": "ListItem", position: 3, name: r.title, item: url },
+      ] },
+    ],
+  };
+  return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
+      <RoadmapView road={r} storageKey={slug} />
+    </>
+  );
 }
