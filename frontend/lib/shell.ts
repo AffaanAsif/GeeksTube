@@ -434,6 +434,11 @@ function one(s: Session, argv: string[], input: string | null): Out {
       return text(shown.join("\n") + (shown.length ? "\n" : ""));
     }
     case "git": return git(s, a);
+    case "nmap": case "masscan": case "hydra": case "medusa": case "patator": case "john": case "hashcat": case "sqlmap": case "nikto": case "gobuster":
+    case "dirb": case "ffuf": case "wfuzz": case "msfconsole": case "msfvenom": case "aircrack-ng": case "tcpdump": case "tshark": case "wireshark":
+    case "nc": case "ncat": case "netcat": case "telnet": case "ftp": case "scp": case "sftp": case "ping": case "traceroute": case "dig": case "nslookup": case "whois":
+    case "crackmapexec": case "responder": case "ettercap": case "bettercap": case "burpsuite": case "setoolkit": case "metasploit":
+      return fail(`${cmd}: blocked. This practice terminal is offline and cannot scan, crack or connect to anything.`);
     case "sudo": case "apt": case "apt-get": case "ssh": case "curl": case "wget": case "vim": case "nano": case "python": case "python3": case "node": case "gcc":
       return fail(`${cmd}: not available in this practice terminal. It teaches the basic commands safely.`);
     default: return fail(`${cmd}: command not found. Type help to see what works here.`);
