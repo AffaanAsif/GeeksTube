@@ -1,6 +1,6 @@
 # GeeksTube
 
-> GeeksTube (geekstube.tech) is a free, open-source learning site for tech. It collects programming videos and full courses that developers recommend, organises them by level, and adds step-by-step roadmaps, timestamped notes and an offline practice terminal. It was built by Muhammad Affaan Asif, a student in Lahore, Pakistan. It has no ads and no required account.
+> GeeksTube (geekstube.tech) is a free, open-source learning site for tech. It collects programming videos and full courses that developers recommend, organises them by level, and adds step-by-step roadmaps, timestamped notes and an offline practice terminal. It was built by Muhammad Affaan Asif in Lahore, Pakistan. It has no ads and no required account.
 
 GeeksTube does not host or copy videos. Videos play in YouTube's own player and belong to their creators.
 
