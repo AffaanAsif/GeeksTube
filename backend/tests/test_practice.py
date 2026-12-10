@@ -73,3 +73,20 @@ def test_run_needs_a_runner_and_is_limited(monkeypatch):
     practice._hits.clear()
     codes = [c.post("/api/run", json=body).status_code for _ in range(22)]
     assert codes.count(429) >= 2
+
+
+def test_api_is_rate_limited_per_address():
+    from fastapi.testclient import TestClient
+    from app.main import app
+    c = TestClient(app)
+    codes = [c.get("/api/search?q=python", headers={"x-forwarded-for": "9.9.9.9"}).status_code for _ in range(40)]
+    assert 429 in codes
+    # a faked first address must not give a fresh allowance
+    assert c.get("/api/search?q=python", headers={"x-forwarded-for": "1.2.3.4, 9.9.9.9"}).status_code == 429
+
+
+def test_feedback_rejects_junk_video_ids():
+    from fastapi.testclient import TestClient
+    from app.main import app
+    c = TestClient(app)
+    assert c.post("/api/feedback", json={"video_id": "a b<script>", "query": "x", "solved": True}).status_code == 400
