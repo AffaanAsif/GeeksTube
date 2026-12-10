@@ -4,7 +4,7 @@ import { AUTHOR, CONTACT_EMAIL, GITHUB_PROFILE, REPO, UPDATED } from "@/lib/site
 
 export const metadata: Metadata = {
   title: "About GeeksTube",
-  description: "GeeksTube is a free learning site built by a student, Muhammad Affaan Asif, to make good tech tutorials easier to find.",
+  description: "GeeksTube is a free learning site built by Muhammad Affaan Asif to make good tech tutorials easier to find.",
   alternates: { canonical: "/about" },
 };
 
@@ -12,10 +12,10 @@ export default function About() {
   return (
     <article className="doc">
       <h1>About GeeksTube</h1>
-      <p className="lead">A free tool built by a student, for people who are tired of searching through noise to learn tech.</p>
+      <p className="lead">A free tool built for people who are tired of searching through noise to learn tech.</p>
       <h2>Who built it</h2>
       <p>
-        I am {AUTHOR}, a student in Lahore, Pakistan. I built GeeksTube myself, on my own time, with no funding and no team.
+        I am {AUTHOR}, a developer in Lahore, Pakistan. I built GeeksTube myself, on my own time, with no funding and no team.
       </p>
       <h2>Why I built it</h2>
       <p>
