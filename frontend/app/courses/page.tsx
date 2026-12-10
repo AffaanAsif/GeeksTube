@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import VideoCard, { GridSkeleton } from "@/components/VideoCard";
@@ -104,7 +104,7 @@ function Courses() {
   const list = shelves ?? [];
   return (
     <>
-      <div className="section-head"><h2>Courses</h2><span>Free lectures from {providers.length || "many"} sources, played right here</span></div>
+      <div className="section-head"><h1>Courses</h1><span>Free lectures from {providers.length || "many"} sources, played right here</span></div>
       {search}
       <RecommendedCourses />
       <div className="chips">
@@ -144,5 +144,5 @@ function Courses() {
 }
 
 export default function CoursesPage() {
-  return <Suspense fallback={null}><Courses /></Suspense>;
+  return <Courses />;
 }
