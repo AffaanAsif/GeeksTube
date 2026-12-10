@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useCallback, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Terminal from "@/components/Terminal";
 import type { Session } from "@/lib/shell";
 import { TASKS } from "@/lib/termtasks";
+import { resetRuntime } from "@/lib/termrt";
 import type { Mode } from "@/lib/termtopic";
 
 const MODES: { id: Mode; label: string }[] = [
@@ -24,6 +25,12 @@ function Page() {
   const [mode, setMode] = useState<Mode>(MODES.some((m) => m.id === first) ? (first as Mode) : "bash");
   const [run, setRun] = useState(0);
   const [done, setDone] = useState<boolean[]>([]);
+  const [sure, setSure] = useState(false);
+  useEffect(() => {
+    if (!sure) return;
+    const t = setTimeout(() => setSure(false), 3500);
+    return () => clearTimeout(t);
+  }, [sure]);
   const [hintAt, setHintAt] = useState<number | null>(null);
   const snap = useRef<{ s: Session; hist: string[] } | null>(null);
   const tasks = TASKS[mode];
@@ -47,6 +54,10 @@ function Page() {
     try { history.replaceState(null, "", `/terminal?m=${m}&v=${encodeURIComponent(v)}`); } catch { /* ignore */ }
   }
   function reset() {
+    if (!sure) { setSure(true); return; }
+    setSure(false);
+    if (mode === "python" || mode === "javascript") resetRuntime(mode);
+    setDone([]);
     try { localStorage.removeItem(`gt:term:${v}:${mode === "git" ? "bash" : mode}`); } catch { /* ignore */ }
     setHintAt(null); setRun((n) => n + 1);
   }
@@ -79,7 +90,7 @@ function Page() {
         </nav>
         <div className="tw-actions">
           <button onClick={save}>Save work</button>
-          <button onClick={reset}>Reset</button>
+          <button onClick={reset} title="Start over: clears everything you typed">{sure ? "Click again to reset" : "Reset"}</button>
         </div>
       </header>
       <div className="tw-body">
