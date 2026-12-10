@@ -1,5 +1,11 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import HomeClient from "@/components/HomeClient";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+  openGraph: { type: "website", url: "https://www.geekstube.tech", siteName: "GeeksTube", title: "GeeksTube: free programming courses, videos and roadmaps", locale: "en_US" },
+};
 
 const API = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/$/, "");
 

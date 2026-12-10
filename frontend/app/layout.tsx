@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import Shell from "@/components/Shell";
 import "./globals.css";
 import "./trust.css";
@@ -13,10 +12,9 @@ export const metadata: Metadata = {
   description: DESC,
   applicationName: "GeeksTube",
   keywords: ["learn programming", "free programming courses", "best coding videos", "developer roadmaps", "tech tutorials", "full courses"],
-  alternates: { canonical: "/" },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 } },
-  openGraph: { type: "website", url: SITE, siteName: "GeeksTube", title: "GeeksTube: free programming courses, videos and roadmaps", description: DESC, locale: "en_US" },
-  twitter: { card: "summary_large_image", title: "GeeksTube", description: DESC },
+  openGraph: { type: "website", siteName: "GeeksTube", title: "GeeksTube: free programming courses, videos and roadmaps", description: DESC, locale: "en_US" },
+  twitter: { card: "summary_large_image", title: "GeeksTube: free programming courses, videos and roadmaps", description: DESC, creator: "@AsifAffaan" },
   // Paste the Search Console token here (the content="..." value) if you verify with the HTML tag method.
   verification: { google: process.env.NEXT_PUBLIC_GOOGLE_VERIFICATION || undefined },
 };
@@ -26,8 +24,9 @@ const jsonLd = {
   "@graph": [
     { "@type": "WebSite", "@id": SITE + "/#website", url: SITE, name: "GeeksTube", alternateName: ["Geekstube", "geekstube.tech"], description: DESC, inLanguage: "en",
       potentialAction: { "@type": "SearchAction", target: SITE + "/results?q={search_term_string}", "query-input": "required name=search_term_string" } },
-    { "@type": "Organization", "@id": SITE + "/#org", name: "GeeksTube", alternateName: "Geekstube", url: SITE, logo: SITE + "/logo.svg", image: SITE + "/logo.svg", sameAs: ["https://github.com/AffaanAsif/GeeksTube"], founder: { "@type": "Person", name: "Muhammad Affaan Asif" } },
-    { "@type": "WebApplication", "@id": SITE + "/#app", name: "GeeksTube", alternateName: "Geekstube", url: SITE, description: DESC, applicationCategory: "EducationalApplication", operatingSystem: "Any (web browser)", isAccessibleForFree: true, inLanguage: "en", image: SITE + "/opengraph-image", offers: { "@type": "Offer", price: "0", priceCurrency: "USD" }, author: { "@type": "Person", name: "Muhammad Affaan Asif", url: "https://github.com/AffaanAsif" }, sameAs: ["https://github.com/AffaanAsif/GeeksTube"] },
+    { "@type": "Organization", "@id": SITE + "/#org", name: "GeeksTube", alternateName: "Geekstube", url: SITE, logo: SITE + "/logo.svg", image: SITE + "/logo.svg", sameAs: ["https://github.com/AffaanAsif/GeeksTube", "https://x.com/AsifAffaan", "https://www.linkedin.com/in/muhammad-affaan-asif-994485258/"], founder: { "@id": SITE + "/#founder" } },
+    { "@type": "Person", "@id": SITE + "/#founder", name: "Muhammad Affaan Asif", url: "https://affaanasif.vercel.app", sameAs: ["https://github.com/AffaanAsif", "https://x.com/AsifAffaan", "https://www.linkedin.com/in/muhammad-affaan-asif-994485258/"], address: { "@type": "PostalAddress", addressLocality: "Lahore", addressCountry: "PK" } },
+    { "@type": "WebApplication", "@id": SITE + "/#app", name: "GeeksTube", alternateName: "Geekstube", url: SITE, description: DESC, applicationCategory: "EducationalApplication", operatingSystem: "Any (web browser)", isAccessibleForFree: true, inLanguage: "en", image: SITE + "/opengraph-image", offers: { "@type": "Offer", price: "0", priceCurrency: "USD" }, author: { "@id": SITE + "/#founder" }, publisher: { "@id": SITE + "/#org" }, sameAs: ["https://github.com/AffaanAsif/GeeksTube"] },
     { "@type": "SiteNavigationElement", name: "Main pages", hasPart: [["Free courses", "/courses"], ["Learn", "/learn"], ["Roadmaps", "/roadmaps"], ["Pre-programming course", "/learn/pre-programming"], ["About", "/about"]].map(([name, p]) => ({ "@type": "WebPage", name, url: SITE + p })) },
   ],
 };
@@ -44,9 +43,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-        <Suspense fallback={null}>
-          <Shell>{children}</Shell>
-        </Suspense>
+        <Shell>{children}</Shell>
       </body>
     </html>
   );
