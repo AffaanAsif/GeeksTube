@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Terminal from "@/components/Terminal";
 import type { Topic } from "@/lib/termtopic";
 import { TASKS } from "@/lib/termtasks";
+import { resetRuntime } from "@/lib/termrt";
 import type { Session } from "@/lib/shell";
 
 type UI = { float: boolean; x: number; y: number; w: number; h: number };
@@ -32,6 +33,12 @@ export default function TermDock({ videoId, topic, onClose, onFloat }: { videoId
   const wrap = useRef<HTMLDivElement>(null);
   const [done, setDone] = useState<boolean[]>([]);
   const [hintAt, setHintAt] = useState<number | null>(null);
+  const [sure, setSure] = useState(false);
+  useEffect(() => {
+    if (!sure) return;
+    const t = setTimeout(() => setSure(false), 3500);
+    return () => clearTimeout(t);
+  }, [sure]);
   const mode = topic.kind === "terminal" ? topic.mode : "bash";
   const tasks = TASKS[mode];
   const tasksRef = useRef(tasks);
@@ -66,6 +73,9 @@ export default function TermDock({ videoId, topic, onClose, onFloat }: { videoId
   const toggle = () => setUi((u) => { const n = clamp(u.float ? { ...u, float: false } : toFloat(u)); persist(n); return n; });
   const reset = () => {
     if (topic.kind !== "terminal") return;
+    if (!sure) { setSure(true); return; }
+    setSure(false);
+    if (topic.mode === "python" || topic.mode === "javascript") resetRuntime(topic.mode);
     setDone([]); setHintAt(null);
     try { localStorage.removeItem(`gt:term:${videoId}:${topic.mode === "git" ? "bash" : topic.mode}`); } catch { /* ignore */ }
     setRun((n) => n + 1);
@@ -113,7 +123,7 @@ export default function TermDock({ videoId, topic, onClose, onFloat }: { videoId
         <div className="tm-top">
           <span className="tm-tab tm-grab" onPointerDown={down("move")} title="Drag to move" aria-label="Drag the terminal"><i className="tm-dot" />{topic.label}</span>
           <span className="tm-sp" />
-          <button onClick={reset} aria-label="Reset the terminal" title="Reset the terminal">Reset</button>
+          <button onClick={reset} aria-label="Reset the terminal" title="Start over: clears everything you typed">{sure ? "Click again to reset" : "Reset"}</button>
           <a href={`/terminal?m=${topic.mode}&v=${encodeURIComponent(videoId)}`} target="_blank" rel="noreferrer" aria-label="Open in a new window" title="Open in a new window">Pop out</a>
           <button onClick={toggle} aria-label={ui.float ? "Dock beside the video" : "Float anywhere"} title={ui.float ? "Dock beside the video" : "Float anywhere"}>{ui.float ? "Dock" : "Float"}</button>
           <button onClick={onClose} aria-label="Close terminal">✕</button>
