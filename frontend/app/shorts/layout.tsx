@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import PageIntro from "@/components/PageIntro";
 
 export const metadata: Metadata = {
   title: "Tech shorts",
@@ -7,5 +9,9 @@ export const metadata: Metadata = {
 };
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return children;
+  return (
+    <Suspense fallback={<PageIntro title="Tech shorts" text="Quick, useful tech and coding shorts picked for what they teach." links={[["Free courses", "/courses"], ["All videos", "/browse"]]} />}>
+      {children}
+    </Suspense>
+  );
 }

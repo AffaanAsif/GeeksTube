@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { HeartIcon, ClockIcon } from "@/components/Icons";
 import { getShorts } from "@/lib/api";
@@ -148,5 +148,5 @@ function Shorts() {
 }
 
 export default function ShortsPage() {
-  return <Suspense fallback={null}><Shorts /></Suspense>;
+  return <Shorts />;
 }
