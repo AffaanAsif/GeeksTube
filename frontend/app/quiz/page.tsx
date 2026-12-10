@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { getQuiz } from "@/lib/api";
 import type { QuizQuestion } from "@/lib/types";
@@ -32,7 +32,7 @@ function Quiz() {
 
   return (
     <div className="quiz">
-      <div className="section-head"><h2>Test yourself</h2><span>Questions written by AI for any topic</span></div>
+      <div className="section-head"><h1>Test yourself</h1><span>Questions written by AI for any topic</span></div>
       <form className="qform" onSubmit={(e) => { e.preventDefault(); if (input.trim().length >= 2) router.push(`/quiz?topic=${encodeURIComponent(input.trim())}`); }}>
         <input aria-label="Quiz topic" className="pill" value={input} onChange={(e) => setInput(e.target.value)} placeholder="A topic, for example Docker networking" />
         <div className="seg" role="radiogroup" aria-label="Level">
@@ -83,5 +83,5 @@ function Quiz() {
 }
 
 export default function QuizPage() {
-  return <Suspense fallback={null}><Quiz /></Suspense>;
+  return <Quiz />;
 }
