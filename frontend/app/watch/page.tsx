@@ -265,6 +265,7 @@ export default function WatchPage() {
             <Avatar name={video.channel} id={video.video_id} />
             <div>
               <b style={{ fontWeight: 500 }}>{video.channel}</b>
+              {!external && <p className="sub small">Original video by {video.channel}, owned by its creator. <a href={`https://www.youtube.com/watch?v=${id}`} target="_blank" rel="noopener noreferrer">Watch on YouTube</a></p>}
               <p className="sub small">
                 {end > start
                   ? `Playing the part from ${clock(start)} to ${clock(end)}${video.duration ? ` of ${clock(video.duration)}` : ""}`
