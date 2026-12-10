@@ -16,7 +16,7 @@ export default function SiteFooter() {
           <a href={`mailto:${CONTACT_EMAIL}`}>Contact</a>
         </nav>
         <p>
-          GeeksTube is a free, independent project by a student. Videos belong to their creators and play in
+          GeeksTube is a free, independent, open-source project. Videos belong to their creators and play in
           YouTube&apos;s own player. Not affiliated with YouTube.
         </p>
       </footer>

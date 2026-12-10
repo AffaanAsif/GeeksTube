@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { addQuery, getRecentQueries } from "@/lib/store";
 import { SearchIcon } from "./Icons";
 import SiteFooter from "./SiteFooter";
@@ -78,10 +78,20 @@ export function LogoMark() {
   );
 }
 
+// useSearchParams makes Next.js give up server rendering up to the nearest Suspense boundary. Keeping it in this
+// tiny child means only this empty component waits for the browser, and every page's HTML reaches crawlers.
+function QuerySync({ onQuery }: { onQuery: (q: string) => void }) {
+  const pathname = usePathname();
+  const params = useSearchParams();
+  useEffect(() => {
+    onQuery(pathname === "/results" ? params.get("q") ?? "" : "");
+  }, [pathname, params, onQuery]);
+  return null;
+}
+
 export default function Shell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const params = useSearchParams();
   const [q, setQ] = useState("");
   const [recent, setRecent] = useState<string[]>([]);
   const [drawer, setDrawer] = useState(false);
@@ -91,10 +101,9 @@ export default function Shell({ children }: { children: React.ReactNode }) {
     setTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark");
   }, []);
   useEffect(() => {
-    setQ(pathname === "/results" ? params.get("q") ?? "" : "");
     setRecent(getRecentQueries());
     setDrawer(false);
-  }, [pathname, params]);
+  }, [pathname]);
 
   function toggleTheme() {
     const next = theme === "dark" ? "light" : "dark";
@@ -135,6 +144,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="shell">
+      <Suspense fallback={null}><QuerySync onQuery={setQ} /></Suspense>
       <header className="topbar">
         <div className="top-left">
           <button className="icon-btn" onClick={() => setDrawer((d) => !d)} aria-label="Menu" aria-expanded={drawer}>
