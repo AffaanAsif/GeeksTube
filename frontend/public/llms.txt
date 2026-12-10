@@ -1,0 +1,19 @@
+# GeeksTube
+
+> GeeksTube (geekstube.tech) is a free, open-source learning site for tech. It collects programming videos and full courses that developers recommend, organises them by level, and adds step-by-step roadmaps, timestamped notes and an offline practice terminal. It was built by Muhammad Affaan Asif, a student in Lahore, Pakistan. It has no ads and no required account.
+
+GeeksTube does not host or copy videos. Videos play in YouTube's own player and belong to their creators.
+
+## Main pages
+- [Free courses](https://www.geekstube.tech/courses): full free courses
+- [Learn](https://www.geekstube.tech/learn): topic pages (Python, web development, JavaScript, machine learning, cybersecurity, Linux, C and C++, Rust and Go, game development, programming)
+- [Pre-programming course](https://www.geekstube.tech/learn/pre-programming): computer basics and logic before a first language
+- [Roadmaps](https://www.geekstube.tech/roadmaps): step-by-step learning paths
+- [Solve a problem](https://www.geekstube.tech/problems): describe a problem and get videos that explain it
+
+## About the project
+- [About](https://www.geekstube.tech/about)
+- [How videos are chosen](https://www.geekstube.tech/how-we-choose)
+- [Credits and takedowns](https://www.geekstube.tech/sources)
+- [Privacy](https://www.geekstube.tech/privacy)
+- [Source code](https://github.com/AffaanAsif/GeeksTube)
