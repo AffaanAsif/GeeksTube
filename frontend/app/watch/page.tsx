@@ -14,6 +14,7 @@ import {
 } from "@/lib/store";
 import { topicOf } from "@/lib/termtopic";
 import { getResume, saveResume } from "@/lib/resume";
+import { quickVideo, recallVideo } from "@/lib/vcache";
 import type { VideoResult } from "@/lib/types";
 
 const TermDock = dynamic(() => import("@/components/TermDock"), { ssr: false });
@@ -78,8 +79,12 @@ export default function WatchPage() {
   // Find this video: first in the search for the same problem, then in local history/saved
   useEffect(() => {
     let cancelled = false;
-    const local = [...getHistory().map((h) => h.video), ...getSaved(), ...getLiked()];
+    const hit = recallVideo(id);
+    const local = [...(hit ? [hit] : []), ...getHistory().map((h) => h.video), ...getSaved(), ...getLiked()];
     setPool(local);
+    if (!local.some((v) => v.video_id === id)) {
+      quickVideo(id).then((v) => { if (v && !cancelled) { local.push(v); setPool((p) => [...p, v]); } });
+    }
     // Videos from the Hacker News feed are looked up in the feed; problem searches in the search results
     let fromSearch: VideoResult[] = [];
     let fromFeed: VideoResult[] = [];
