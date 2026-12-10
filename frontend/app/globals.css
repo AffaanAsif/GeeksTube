@@ -242,6 +242,8 @@ button { cursor: pointer; }
 .shelf-row { display: flex; gap: 14px; overflow-x: auto; padding-bottom: 10px; scroll-snap-type: x proximity; }
 .shelf-item { flex: 0 0 280px; scroll-snap-align: start; }
 .answer { white-space: pre-wrap; font: inherit; font-size: 14px; margin: 0 0 8px; padding: 10px; border-radius: 8px; background: rgba(127,127,127,.12); max-height: 220px; overflow: auto; }
+.shelf-row { scrollbar-width: none; padding-bottom: 0; }
+.shelf-row::-webkit-scrollbar { display: none; }
 
 
 
@@ -374,6 +376,72 @@ body { background: var(--bg); }
 @media (max-width: 640px) { .top-left { min-width: 0; gap: 2px; } .logo svg { width: 24px; height: 24px; } }
 .makeown { background: var(--bg-chip); color: var(--text); }
 
+/* ---------- minimal filters, levels, forms ---------- */
+.chips { gap: 8px; padding: 0 0 4px; margin: 0 0 10px; }
+.chip {
+  display: inline-flex; align-items: center; height: 34px; padding: 0 14px;
+  border: 1px solid var(--line); border-radius: 999px; background: transparent;
+  color: var(--text-2); font-size: 13.5px; font-weight: 500; white-space: nowrap;
+  transition: color .15s, border-color .15s, background .15s;
+}
+.chip:hover { color: var(--text); border-color: var(--text-2); background: transparent; }
+.chip.on, .chip.on:hover { background: var(--text); color: var(--bg); border-color: var(--text); }
+.genform .chip { height: 40px; padding: 0 22px; }
+
+/* segmented level picker */
+.seg {
+  display: inline-flex; gap: 2px; padding: 3px; max-width: 100%; overflow-x: auto;
+  border: 1px solid var(--line); border-radius: 999px; background: var(--bg-elev); scrollbar-width: none;
+}
+.seg::-webkit-scrollbar { display: none; }
+.seg button {
+  height: 32px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent;
+  color: var(--text-2); font-size: 13.5px; font-weight: 500; text-transform: capitalize;
+  white-space: nowrap; cursor: pointer; transition: color .15s, background .15s;
+}
+.seg button:hover { color: var(--text); }
+.seg button.on { background: var(--text); color: var(--bg); }
+
+/* aligned forms */
+.qform { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 20px; }
+.qform input.pill { flex: 1; min-width: 240px; }
+input.pill {
+  height: 40px; padding: 0 18px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--bg-input); transition: border-color .15s;
+}
+input.pill:focus { border-color: var(--accent); outline: none; }
+form .pill { height: 40px; padding: 0 20px; }
+.genform .fieldrow { display: grid; gap: 6px; font-size: 14px; color: var(--text-2); }
+
+/* roadmap button */
+.road-top { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin: 0 0 20px; }
+.road-top .sub { margin: 0; }
+.cta {
+  display: inline-flex; align-items: center; gap: 10px; height: 42px; padding: 0 18px 0 14px;
+  border-radius: 999px; background: var(--accent); color: var(--bg);
+  font-size: 14.5px; font-weight: 600; letter-spacing: -.1px;
+  transition: transform .15s, box-shadow .15s;
+}
+.cta svg { width: 18px; height: 18px; flex: none; }
+.cta .arrow { transition: transform .15s; }
+.cta:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(139, 92, 246, .35); }
+.cta:hover .arrow { transform: translateX(3px); }
+.cta:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
+
+/* quiz answer options */
+.opt {
+  display: block; width: 100%; text-align: left; margin: 6px 0; padding: 11px 16px;
+  border: 1px solid var(--line); border-radius: 12px; background: transparent;
+  color: var(--text); font-size: 14.5px; line-height: 1.45; cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+.opt:hover:not(:disabled) { border-color: var(--text-2); }
+.opt.on { border-color: var(--text); background: var(--bg-elev); }
+.opt:disabled { cursor: default; }
+.opt.right { border-color: #2ba640; background: rgba(43, 166, 64, .10); }
+.opt.wrong { border-color: #d93025; background: rgba(217, 48, 37, .10); }
+
+
 /* ---------- recommended courses ---------- */
 .ccard { display: flex; flex-direction: column; gap: 4px; color: inherit; }
 .ccard:hover .ctitle { color: var(--accent); }
@@ -449,8 +517,6 @@ body { background: var(--bg); }
 .readme th, .readme td { border: 1px solid var(--bg-hover); padding: 6px 10px; }
 .readme h1, .readme h2, .readme h3 { margin: 1.2em 0 .5em; }
 .lab-kind { display: inline-block; margin-left: 8px; font-size: 11px; font-weight: 500; padding: 1px 7px; border-radius: 8px; background: var(--bg-chip); color: var(--text-2); vertical-align: middle; }
-
-/* Terminal under a video. It always contrasts with the page: paper on a dark site, dark on a light site. */
 .tm, .tm-top, .tm-wrap {
   --tm-bg: #0b0d10; --tm-fg: #d5dbe3; --tm-dim: #7b8696; --tm-line: #26282d; --tm-bar: #121418;
   --tm-g: #56d364; --tm-b: #58a6ff; --tm-p: #bc8cff; --tm-r: #ff7b72; --tm-y: #e3b341;
