@@ -12,6 +12,22 @@ GeeksTube is a YouTube-style learning site. Instead of ranking by views, it rank
 communities (Hacker News, Stack Exchange, Reddit) recommend, and it links the exact moment in the video.
 
 
+**Live site: [geekstube.tech](https://www.geekstube.tech)**. Free, no ads, no sign-up.
+
+## Contribute in 5 minutes
+
+Pull requests are very welcome. Good places to start:
+
+- **Add or fix a roadmap.** Edit `backend/app/roadmaps.json` (no Python needed). See [CONTRIBUTING.md](CONTRIBUTING.md).
+- **Add free channels or topics** to the video catalog in `backend/app/seeds.json`.
+- **Improve the UI.** The frontend is plain Next.js and TypeScript in `frontend/`. Accessibility, mobile layout and speed fixes are all useful.
+- **Report a bad video or a broken page** with an issue. The templates make it quick.
+- **Write or improve tests** in `backend/tests/`. Run them with `cd backend && pytest`.
+
+Look for issues labelled `good first issue`. Please read [CONTRIBUTING.md](CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) first. Found a security problem? Follow [SECURITY.md](SECURITY.md) and do not open a public issue.
+
+Video content belongs to its creators. GeeksTube only links to it and plays it in YouTube's own player. See the [sources and takedown page](https://www.geekstube.tech/sources).
+
 ## What you get
 
 - **Topic search with levels.** Search "C++" or "docker" and you get on-topic teaching videos sorted beginner, then intermediate, then advanced, with full courses first and filter chips (Full courses, Beginner, Intermediate, Advanced). Every video must name the topic in its title or channel, so unrelated videos are dropped. Needs a YouTube API key for full coverage.
