@@ -518,9 +518,10 @@ form .pill { height: 40px; padding: 0 20px; }
 .readme h1, .readme h2, .readme h3 { margin: 1.2em 0 .5em; }
 .lab-kind { display: inline-block; margin-left: 8px; font-size: 11px; font-weight: 500; padding: 1px 7px; border-radius: 8px; background: var(--bg-chip); color: var(--text-2); vertical-align: middle; }
 .tm, .tm-top, .tm-wrap {
-  --tm-bg: #0b0d10; --tm-fg: #d5dbe3; --tm-dim: #7b8696; --tm-line: #26282d; --tm-bar: #121418;
-  --tm-g: #56d364; --tm-b: #58a6ff; --tm-p: #bc8cff; --tm-r: #ff7b72; --tm-y: #e3b341;
+  --tm-bg: var(--bg-elev); --tm-fg: var(--text); --tm-dim: var(--text-2); --tm-line: var(--line); --tm-bar: var(--bg-chip);
+  --tm-g: #4ade80; --tm-b: #60a5fa; --tm-p: #a78bfa; --tm-r: #f87171; --tm-y: #fbbf24;
 }
+[data-theme="light"] .tm, [data-theme="light"] .tm-top, [data-theme="light"] .tm-wrap { --tm-g: #1a7f37; --tm-b: #0969da; --tm-p: #6d28d9; --tm-r: #cf222e; --tm-y: #9a6700; }
 .tm {
   display: flex; flex-direction: column; height: 100%; background: var(--tm-bg); color: var(--tm-fg);
   border: 1px solid var(--tm-line); border-radius: 12px; overflow: hidden;
@@ -535,8 +536,8 @@ form .pill { height: 40px; padding: 0 20px; }
 .tm-grab:active { cursor: grabbing; }
 .tm-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--tm-g); }
 .tm-sp { flex: 1; }
-.tm-top button, .tm-top a { background: #1b1e23; border: none; color: var(--tm-dim); font: inherit; padding: 4px 9px; border-radius: 6px; cursor: pointer; text-decoration: none; }
-.tm-top button:hover, .tm-top a:hover { color: var(--tm-fg); background: #252932; }
+.tm-top button, .tm-top a { background: var(--bg-hover); border: none; color: var(--tm-dim); font: inherit; padding: 4px 9px; border-radius: 6px; cursor: pointer; text-decoration: none; }
+.tm-top button:hover, .tm-top a:hover { color: var(--tm-fg); background: var(--line); }
 .tm-body { flex: 1; min-height: 0; overflow: auto; padding: 14px 16px 8px; line-height: 1.65; cursor: text; }
 .tm-line { white-space: pre-wrap; word-break: break-word; }
 .tm-row { display: flex; align-items: baseline; gap: 0; }
