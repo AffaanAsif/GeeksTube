@@ -168,8 +168,8 @@ export default function WatchPage() {
     }
   }, [video, q]);
 
-  const start = s || video?.segment.start || 0;
-  const end = eRaw || video?.segment.end || 0;
+  const start = s || video?.segment?.start || 0;
+  const end = eRaw || video?.segment?.end || 0;
   const isDemo = id.startsWith("demo-");
   const topic = video && !isDemo ? topicOf(video.title) : null;
   const topicKind = topic?.kind;
@@ -300,10 +300,10 @@ export default function WatchPage() {
               {video.published && <span>{ago(video.published)}</span>}
               {video.threads > 0 && <span>{plural(video.threads, "thread")} · {video.worked} say it worked</span>}
             </div>
-            {video.outcomes.length > 0 && (
+            {(video.outcomes?.length ?? 0) > 0 && (
               <>
                 <h2>What you will learn</h2>
-                <ul>{video.outcomes.slice(0, 6).map((o, i) => <li key={i}>{o}</li>)}</ul>
+                <ul>{(video.outcomes ?? []).slice(0, 6).map((o, i) => <li key={i}>{o}</li>)}</ul>
               </>
             )}
             {video.bridge && <p>{video.bridge}</p>}
@@ -362,12 +362,12 @@ export default function WatchPage() {
           </section>
         )}
 
-        {video && video.evidence.length > 0 && (
+        {video && (video.evidence?.length ?? 0) > 0 && (
           <section>
             <h2 style={{ fontSize: 18, fontWeight: 600, margin: "8px 0" }}>
               Why this was picked: {plural(video.threads, "thread")}
             </h2>
-            {video.evidence.map((ev, i) => (
+            {(video.evidence ?? []).map((ev, i) => (
               <div className="ev" key={i}>
                 <div className="ev-top">
                   <span className="ev-src">{SOURCE_LABEL[ev.source] ?? ev.source}</span>
