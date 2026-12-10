@@ -25,7 +25,7 @@ export default async function HomePage() {
   const top = await topVideos();
   return (
     <>
-      <h1 className="sr-only">GeeksTube: the best free programming videos and courses</h1>
+      <h1 className="sr-only">GeeksTube: free programming courses, videos and roadmaps</h1>
       <HomeClient />
       <details className="about-seo" style={{ margin: "32px 0 24px", opacity: 0.85, maxWidth: 900 }}>
         <summary style={{ cursor: "pointer", fontSize: 13 }}>About GeeksTube</summary>
