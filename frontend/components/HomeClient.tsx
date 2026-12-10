@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import FeedGrid, { type FeedMeta } from "@/components/FeedGrid";
+import ContinueRow from "@/components/ContinueRow";
+import "../app/progress.css";
 
 const MODES = [
   { key: "", label: "Mixed for you" },
@@ -35,6 +37,7 @@ export default function HomeClient() {
   const active = [mode, dur, cat].filter(Boolean).length;
   return (
     <>
+      <ContinueRow limit={6} />
       <div className="filters-bar">
         <button className="filter-btn" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
