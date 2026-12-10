@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Shell from "@/components/Shell";
 import "./globals.css";
+import "./trust.css";
 
 const SITE = "https://www.geekstube.tech";
 const DESC = "GeeksTube is a free home for learning tech without the noise: the best programming videos and full courses that developers recommend, with roadmaps, labs and answers to real problems.";
@@ -25,7 +26,8 @@ const jsonLd = {
   "@graph": [
     { "@type": "WebSite", "@id": SITE + "/#website", url: SITE, name: "GeeksTube", description: DESC, inLanguage: "en",
       potentialAction: { "@type": "SearchAction", target: SITE + "/results?q={search_term_string}", "query-input": "required name=search_term_string" } },
-    { "@type": "Organization", "@id": SITE + "/#org", name: "GeeksTube", url: SITE, sameAs: ["https://github.com/AffaanAsif/learntube"] },
+    { "@type": "Organization", "@id": SITE + "/#org", name: "GeeksTube", url: SITE, logo: SITE + "/logo.svg", image: SITE + "/logo.svg", sameAs: ["https://github.com/AffaanAsif/GeeksTube"], founder: { "@type": "Person", name: "Muhammad Affaan Asif" } },
+    { "@type": "SiteNavigationElement", name: "Main pages", hasPart: [["Free courses", "/courses"], ["Learn", "/learn"], ["Roadmaps", "/roadmaps"], ["Pre-programming course", "/learn/pre-programming"], ["About", "/about"]].map(([name, p]) => ({ "@type": "WebPage", name, url: SITE + p })) },
   ],
 };
 
