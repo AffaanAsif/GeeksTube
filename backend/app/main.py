@@ -12,6 +12,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 
 from pydantic import BaseModel, Field
 
+from . import ratelimit
 from . import catalog, courselib, courses, practice, problems, db, feed, ingest, pipeline, quizgen, repos, resources, roadmapgen, roadmaps, seedpack
 from .config import get_settings
 from .sources import youtube
@@ -73,6 +74,16 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.add_middleware(GZipMiddleware, minimum_size=500)
+
+
+@app.middleware("http")
+async def limit_requests(request: Request, call_next):
+    if request.url.path.startswith("/api/") and request.method != "OPTIONS" and request.url.path not in ("/api/health", "/api/admin/ingest"):
+        ip = ratelimit.client_ip(request.headers, request.client.host if request.client else None)
+        if not ratelimit.allowed(ip, request.url.path):
+            from fastapi.responses import JSONResponse
+            return JSONResponse({"detail": "Too many requests. Please wait a minute and try again."}, status_code=429, headers={"Retry-After": "60"})
+    return await call_next(request)
 
 
 @app.middleware("http")
@@ -349,7 +360,7 @@ async def run_code(body: RunIn, request: Request):
         raise HTTPException(422, "unknown language")
     if not s.judge0_url:
         raise HTTPException(503, f"Running {practice.LABEL[lang]} needs a code runner. Set JUDGE0_URL in the backend settings.")
-    ip = (request.headers.get("x-forwarded-for", "").split(",")[0].strip() or (request.client.host if request.client else "?"))
+    ip = ratelimit.client_ip(request.headers, request.client.host if request.client else None)
     if not practice.allowed(ip):
         raise HTTPException(429, "Too many runs. Wait a minute and try again.")
     try:
@@ -372,7 +383,7 @@ async def quiz(topic: str = Query(..., min_length=2, max_length=120), level: str
 
 @app.post("/api/feedback")
 def feedback(body: FeedbackIn):
-    if not body.video_id or len(body.video_id) > 40:
+    if not re.fullmatch(r"[A-Za-z0-9_-]{6,40}", body.video_id or ""):
         raise HTTPException(400, "bad video id")
     db.add_feedback(body.video_id, body.query[:300], body.solved)
     return {"ok": True}
