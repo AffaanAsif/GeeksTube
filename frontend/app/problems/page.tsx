@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { GridSkeleton } from "@/components/VideoCard";
@@ -30,7 +30,7 @@ function Problems() {
 
   return (
     <>
-      <div className="section-head"><h2>Solve a problem</h2><span>Solved questions from Stack Overflow, Stack Exchange and GitHub</span></div>
+      <div className="section-head"><h1>Solve a problem</h1><span>Solved questions from Stack Overflow, Stack Exchange and GitHub</span></div>
       <form onSubmit={(e) => { e.preventDefault(); if (input.trim().length >= 3) router.push(`/problems?q=${encodeURIComponent(input.trim())}`); }}
             style={{ display: "flex", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
         <input aria-label="Describe your problem" className="pill" style={{ minWidth: 300, flex: 1 }} value={input} onChange={(e) => setInput(e.target.value)} placeholder="Paste an error message or describe the problem" />
@@ -71,5 +71,5 @@ function Problems() {
 }
 
 export default function ProblemsPage() {
-  return <Suspense fallback={null}><Problems /></Suspense>;
+  return <Problems />;
 }
