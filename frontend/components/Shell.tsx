@@ -47,6 +47,7 @@ const RAIL: Item[] = [
   { href: "/shorts", label: "Shorts", icon: "shorts" },
   { href: "/problems", label: "Solve", icon: "solve" },
   { href: "/roadmaps", label: "Roadmaps", icon: "roadmaps" },
+  { href: "/progress", label: "Progress", icon: "progress" },
   { href: "/repos", label: "Repos", icon: "repos" },
   { href: "/categories", label: "Categories", icon: "categories" },
   { href: "/liked", label: "Liked", icon: "liked" },
@@ -59,7 +60,6 @@ const DRAWER_EXTRA: Item[] = [
   { href: "/browse?mode=longs", label: "Longs (1 hour+)", icon: "longs" },
   { href: "/browse?mode=gems", label: "Hidden gems", icon: "categories" },
   { href: "/terminal", label: "Practice terminal", icon: "solve" },
-  { href: "/progress", label: "Progress", icon: "progress" },
   { href: "/how-it-works", label: "How it works", icon: "help" },
 ];
 const TABS: Item[] = [
