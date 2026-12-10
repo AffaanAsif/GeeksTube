@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { addQuery, getRecentQueries } from "@/lib/store";
 import { SearchIcon } from "./Icons";
+import SiteFooter from "./SiteFooter";
 
 type Item = { href: string; label: string; icon: string };
 
@@ -192,7 +193,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
 
-      <main className="main">{children}</main>
+      <main className="main">{children}<SiteFooter /></main>
 
       <nav className="tabbar" aria-label="Quick links">
         {TABS.map((it) => (
