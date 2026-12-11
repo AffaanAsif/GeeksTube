@@ -119,11 +119,14 @@ def export_snapshot(path: str) -> int:
 
 def import_snapshot(path: str) -> int:
     """Load a snapshot into an empty cache. Does nothing if searches already exist."""
+    import gzip
     import os
 
-    if not os.path.exists(path):
+    gz = path + ".gz"  # a compressed copy (data/snapshot.json.gz) wins when it exists, so big snapshots can ship
+    src = gz if os.path.exists(gz) else path
+    if not os.path.exists(src):
         return 0
-    with open(path, encoding="utf-8") as f:
+    with (gzip.open(src, "rt", encoding="utf-8") if src.endswith(".gz") else open(src, encoding="utf-8")) as f:
         data = json.load(f)
     if not load_feed()[0] and data.get("feed"):
         save_feed(data["feed"])
