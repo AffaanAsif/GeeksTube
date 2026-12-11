@@ -4,21 +4,7 @@
 
 GeeksTube does not host or copy videos. Videos play in YouTube's own player and belong to their creators. Quizzes and custom roadmaps are written by AI and can contain mistakes.
 
-## Topic pages
-- [Python](https://www.geekstube.tech/learn/python)
-- [Web development](https://www.geekstube.tech/learn/web-development)
-- [JavaScript](https://www.geekstube.tech/learn/javascript)
-- [Machine learning and AI](https://www.geekstube.tech/learn/machine-learning)
-- [Cybersecurity](https://www.geekstube.tech/learn/cybersecurity)
-- [Linux](https://www.geekstube.tech/learn/linux)
-- [C and C++](https://www.geekstube.tech/learn/c-and-cpp)
-- [Rust and Go](https://www.geekstube.tech/learn/rust-and-go)
-- [Game development](https://www.geekstube.tech/learn/game-development)
-- [Pre-programming (computer basics and logic before a first language)](https://www.geekstube.tech/learn/pre-programming)
-- [Programming fundamentals](https://www.geekstube.tech/learn/programming)
-
 ## Main pages
-- [Learn by topic](https://www.geekstube.tech/learn)
 - [Free courses](https://www.geekstube.tech/courses): full free courses and lectures
 - [Roadmaps](https://www.geekstube.tech/roadmaps): step-by-step learning paths with free videos, reading and a final project
 - [Quizzes](https://www.geekstube.tech/quiz): AI-written quizzes on any topic
