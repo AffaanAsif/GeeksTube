@@ -4,14 +4,14 @@ import "./globals.css";
 import "./trust.css";
 
 const SITE = "https://www.geekstube.tech";
-const DESC = "GeeksTube is a free home for learning tech without the noise: programming videos and full courses that developers recommend, with roadmaps, labs and answers to real problems.";
+const DESC = "Free programming videos and full courses that developers recommend, with step-by-step roadmaps, practice labs and answers to real problems.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
   title: { default: "GeeksTube: free programming courses, videos and roadmaps", template: "%s | GeeksTube" },
   description: DESC,
   applicationName: "GeeksTube",
-  keywords: ["learn programming", "free programming courses", "best coding videos", "developer roadmaps", "tech tutorials", "full courses"],
+  keywords: ["learn programming", "free programming courses", "free coding videos", "developer roadmaps", "tech tutorials", "full courses"],
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 } },
   openGraph: { type: "website", siteName: "GeeksTube", title: "GeeksTube: free programming courses, videos and roadmaps", description: DESC, locale: "en_US" },
   twitter: { card: "summary_large_image", title: "GeeksTube: free programming courses, videos and roadmaps", description: DESC, creator: "@AsifAffaan" },
