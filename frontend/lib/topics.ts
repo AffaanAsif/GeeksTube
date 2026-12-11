@@ -4,7 +4,7 @@ export type Topic = { slug: string; name: string; cat: string; title: string; h1
 export const TOPICS: Topic[] = [
   { slug: "python", name: "Python", cat: "Python",
     title: "Free Python Courses and Tutorials for Beginners",
-    h1: "Learn Python for free: the best courses and tutorials",
+    h1: "Learn Python for free: free courses and tutorials",
     intro: "Python is the easiest first programming language and one of the most useful. It runs web backends, automation scripts, data analysis and machine learning. These free Python courses and videos are ranked by views, likes and course quality, so you start with what other learners actually finished.",
     faq: [["How long does it take to learn Python?", "Most beginners can write useful scripts after 4 to 8 weeks of steady practice, and feel comfortable in 3 to 6 months."], ["Is Python good for a first language?", "Yes. Its syntax reads like plain English, and the same skills carry over to data science, AI and web development."], ["Can I learn Python for free?", "Yes. Every course and video listed here is free to watch."]] },
   { slug: "web-development", name: "Web development", cat: "Web development",
@@ -50,11 +50,11 @@ export const TOPICS: Topic[] = [
   { slug: "pre-programming", name: "Pre-programming", cat: "Programming",
     title: "GeeksTube Pre-Programming Course: Learn the Basics Before You Code",
     h1: "Pre-programming course: start here before you write code",
-    intro: "Before picking a language, learn how computers work, what a program is, how to think in steps and how to solve problems. This free pre-programming path collects the best beginner videos on logic, algorithms and computer basics, so your first language feels easier.",
+    intro: "Before picking a language, learn how computers work, what a program is, how to think in steps and how to solve problems. This free pre-programming path collects beginner videos on logic, algorithms and computer basics, so your first language feels easier.",
     faq: [["What is pre-programming?", "It is the groundwork before a first language: how computers run instructions, logic, variables and breaking a problem into steps."], ["Do I need it?", "No, but a few hours of basics make your first language much easier."], ["What should I learn next?", "Pick a first language such as Python, then follow a roadmap and build small projects."]] },
   { slug: "programming", name: "Programming", cat: "Programming",
     title: "Free Programming Courses for Beginners",
-    h1: "Learn programming for free: the best beginner courses",
+    h1: "Learn programming for free: beginner courses",
     intro: "New to coding? Start here. These free programming courses and videos cover the fundamentals, algorithms, software design and debugging, ranked by views, likes and course quality so you spend time learning, not searching.",
     faq: [["What is the best way to learn programming?", "Watch a good course, then build small projects right away."], ["Which language should I start with?", "Python for general use, JavaScript for web."], ["Is it free?", "Yes. Everything listed is free to watch."]] },
 ];
