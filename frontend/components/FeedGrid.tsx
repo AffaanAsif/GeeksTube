@@ -37,6 +37,7 @@ export default function FeedGrid({
   const seed = useRef(0);
   const busy = useRef(false);
   const gen = useRef(0);
+  const tries = useRef(0);
   const sentinel = useRef<HTMLDivElement | null>(null);
   const onMetaRef = useRef(onMeta);
   onMetaRef.current = onMeta;
@@ -46,6 +47,7 @@ export default function FeedGrid({
     busy.current = true;
     setLoading(true);
     const g = gen.current;
+    let retrying = false;
     try {
       const r = await getFeed({ cat, sub, mode, dur, limit: PAGE, offset: next.current, seed: seed.current });
       if (g !== gen.current) return;
@@ -56,11 +58,23 @@ export default function FeedGrid({
       next.current = r.next_offset;
       setDone(r.next_offset === null);
       setError(null);
+      tries.current = 0;
       onMetaRef.current?.({ categories: r.categories, demo: r.demo, note: r.note, total: r.total });
     } catch (e) {
-      if (g === gen.current) setError((e as Error).message);
-    } finally {
       if (g === gen.current) {
+        // The free API host sleeps when idle: wait and retry quietly before showing anything
+        if (next.current === 0 && tries.current < 4) {
+          retrying = true;
+          const wait = [3000, 6000, 10000, 15000][tries.current++];
+          setTimeout(() => {
+            if (g === gen.current) { busy.current = false; void loadMore(); }
+          }, wait);
+          return;
+        }
+        setError((e as Error).message);
+      }
+    } finally {
+      if (g === gen.current && !retrying) {
         busy.current = false;
         setLoading(false);
       }
@@ -73,6 +87,7 @@ export default function FeedGrid({
     busy.current = false;
     next.current = 0;
     seed.current = Math.floor(Math.random() * 2 ** 30);
+    tries.current = 0;
     setVideos([]);
     setDone(false);
     setError(null);
@@ -96,9 +111,9 @@ export default function FeedGrid({
   if (error && videos.length === 0) {
     return (
       <div className="empty">
-        <h2>Can&apos;t reach the server</h2>
-        <p className="error">{error}. Check that the API is running and NEXT_PUBLIC_API_URL is correct.</p>
-        <button className="pill" onClick={() => { setError(null); void loadMore(); }}>Try again</button>
+        <h2>Videos are taking a moment to load</h2>
+        <p>Our server may be waking up. Please try again in a few seconds.</p>
+        <button className="pill" onClick={() => { tries.current = 0; setError(null); void loadMore(); }}>Try again</button>
       </div>
     );
   }
