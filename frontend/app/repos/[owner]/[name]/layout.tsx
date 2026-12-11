@@ -9,6 +9,7 @@ export async function generateMetadata({ params }: Pick<Props, "params">): Promi
     title: `${owner}/${name}: GitHub repo for learning`,
     description: `${owner}/${name} is a GitHub repository picked by GeeksTube for learning to code, with its license, stars and why it is worth your time.`,
     alternates: { canonical: path },
+    robots: { index: false, follow: true },
   };
 }
 
