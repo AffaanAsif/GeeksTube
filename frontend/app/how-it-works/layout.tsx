@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "How GeeksTube works",
-  description: "How GeeksTube picks free programming videos: views, likes, community recommendations and course quality.",
+  description: "How GeeksTube finds videos for a problem you describe: it reads public threads, matches transcripts and shows the evidence behind each result.",
   alternates: { canonical: "/how-it-works" },
 };
 

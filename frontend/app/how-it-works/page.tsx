@@ -1,4 +1,4 @@
-export const metadata = { title: "How it works" };
+import Link from "next/link";
 
 const STEPS = [
   ["You describe the exact problem", "Paste the error or say what fails. No need to know the right keywords."],
@@ -14,8 +14,9 @@ export default function HowItWorks() {
     <div className="how">
       <h1>How GeeksTube works</h1>
       <p className="sub">
-        Courses make you enrol before you know what is inside. Video sites rank by popularity. GeeksTube
-        ranks by what people who had your problem actually said solved it.
+        Courses make you enrol before you know what is inside. Video sites rank by popularity. For problem searches,
+        GeeksTube ranks by what people with the same problem said solved it. Topic and course pages use views, likes and
+        course quality instead (see <Link href="/how-we-choose">how videos are chosen</Link>).
       </p>
       <ol>
         {STEPS.map(([t, d]) => (
