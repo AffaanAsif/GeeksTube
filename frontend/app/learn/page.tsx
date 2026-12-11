@@ -3,19 +3,19 @@ import Link from "next/link";
 import { TOPICS } from "@/lib/topics";
 
 export const metadata: Metadata = {
-  title: "Free Courses to Learn Programming, AI, Web Development and More",
-  description: "Pick a topic and start learning for free: Python, web development, JavaScript, machine learning, cybersecurity, Linux, C and C++, Rust, Go and game development.",
+  title: "Learn programming and tech topics for free",
+  description: "Choose a topic such as Python, web development, machine learning, cybersecurity or Linux and find free full courses and videos, ordered beginner first.",
   alternates: { canonical: "/learn" },
 };
 
 export default function LearnIndex() {
   return (
     <article style={{ maxWidth: 860, margin: "0 auto", padding: "16px 0" }}>
-      <h1>Learn anything in tech, for free</h1>
-      <p>Choose a topic. Each page lists free full courses and videos for it, ranked by views, likes and course quality.</p>
+      <h1>Learn programming and tech topics for free</h1>
+      <p>Choose a topic. Each page lists free full courses and videos for that topic, ordered by level and then by views, likes and course quality. See <Link href="/how-we-choose">how videos are chosen</Link>.</p>
       <ul>
         {TOPICS.map((t) => (
-          <li key={t.slug}><Link href={`/learn/${t.slug}`}><b>{t.h1}</b></Link></li>
+          <li key={t.slug}><Link href={`/learn/${t.slug}`}><b>{t.h1}</b></Link><br /><small>{t.intro.split(". ")[0]}.</small></li>
         ))}
       </ul>
     </article>
