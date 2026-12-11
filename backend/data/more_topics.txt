@@ -1,0 +1,243 @@
+# extra topics for: python -m app.evidence --topics-file data/more_topics.txt
+react hooks
+vue.js
+express.js
+nestjs
+ruby on rails
+asp.net core
+rest api design
+css grid
+flexbox
+html and css
+sass
+webpack
+vite
+redux
+zustand
+jest testing
+cypress
+playwright
+test driven development
+solid principles
+event driven architecture
+message queues
+rabbitmq
+elasticsearch
+sqlite
+mysql
+database indexing
+database normalization
+query optimization
+data modeling
+nosql
+dynamodb
+firebase
+supabase
+prisma
+orm
+helm
+jenkins
+gitlab ci
+aws lambda
+google cloud
+cloudflare
+nginx
+apache
+load balancing
+caching
+cdn
+linux command line
+shell scripting
+powershell
+vim
+tmux
+git branching
+github
+code review
+graph algorithms
+sorting algorithms
+binary trees
+recursion
+big o notation
+discrete math
+calculus for machine learning
+probability and statistics
+keras
+scikit-learn
+matplotlib
+data analysis
+dbt
+nlp
+large language models
+llamaindex
+vector databases
+fine tuning llm
+opencv
+stable diffusion
+ai agents
+hugging face
+web application security
+owasp top 10
+sql injection
+xss
+burp suite
+metasploit
+nmap
+wireshark
+kali linux
+tryhackme
+hack the box
+ctf
+binary exploitation
+buffer overflow
+network security
+active directory
+privilege escalation
+red teaming
+osint
+bug bounty
+incident response
+soc analyst
+threat hunting
+devsecops
+computer networking
+tcp ip
+dns
+http
+ssl tls
+subnetting
+ccna
+fpga
+verilog
+rtos
+c programming
+c++ stl
+modern c++
+rust ownership
+golang concurrency
+python decorators
+python asyncio
+python oop
+python for beginners
+java streams
+java spring
+kotlin android
+jetpack compose
+swift ui
+dart
+react native navigation
+unreal engine
+godot
+shader programming
+opengl
+vulkan
+webgl
+three.js
+blender
+3d modeling
+ui design
+ux design
+figma
+accessibility
+web performance
+seo
+progressive web apps
+web components
+browser internals
+javascript closures
+javascript promises
+async await
+typescript generics
+elixir
+erlang
+clojure
+lisp
+ocaml
+zig
+lua
+r programming
+matlab
+julia
+solidity
+ethereum
+smart contracts
+web3
+bitcoin
+parallel programming
+cuda
+consensus algorithms
+raft
+database internals
+operating system internals
+linux kernel
+memory management
+concurrency
+multithreading
+networking programming
+socket programming
+regex
+shell tools
+sed awk
+makefile
+cmake
+debugging
+gdb
+profiling
+logging
+observability
+prometheus
+grafana
+sre
+site reliability engineering
+platform engineering
+serverless
+api security
+oauth
+jwt
+authentication
+authorization
+payment integration
+stripe
+technical interview
+behavioral interview
+resume for developers
+freelancing developers
+open source contribution
+domain driven design
+hexagonal architecture
+monorepo
+code refactoring
+technical writing
+project management
+product management
+business analysis
+sql joins
+window functions sql
+stored procedures
+postgres performance
+mongodb aggregation
+graph databases
+neo4j
+time series databases
+data warehouse
+snowflake
+bigquery
+etl
+data pipelines
+statistics for data science
+a b testing
+time series forecasting
+recommendation systems
+speech recognition
+text to speech
+chatbots
+ros
+autonomous vehicles
+control systems
+signal processing
+digital electronics
+cpu design
+gpu programming
+high performance computing
+bioinformatics
+computational biology
