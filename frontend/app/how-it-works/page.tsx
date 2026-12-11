@@ -1,4 +1,4 @@
-export const metadata = { title: "How it works | GeeksTube" };
+export const metadata = { title: "How it works" };
 
 const STEPS = [
   ["You describe the exact problem", "Paste the error or say what fails. No need to know the right keywords."],
