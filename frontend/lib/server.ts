@@ -3,16 +3,29 @@
 export const SITE = "https://www.geekstube.tech";
 const API = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/$/, "");
 
-export async function apiServer<T>(path: string, revalidate = 3600, timeoutMs = 7000): Promise<T | null> {
+export class ApiDown extends Error {}
+
+/**
+ * Cached server-side fetch. Returns null for a genuine 404.
+ * With `strict`, a timeout, network error or 5xx throws ApiDown instead, so Next serves an error (which crawlers retry)
+ * rather than caching a "not found" page for an hour while the free-tier backend is waking up.
+ */
+export async function apiServer<T>(path: string, revalidate = 3600, timeoutMs = 7000, opts: { strict?: boolean } = {}): Promise<T | null> {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), timeoutMs);
   try {
-    const ctl = new AbortController();
-    const t = setTimeout(() => ctl.abort(), timeoutMs);
     const r = await fetch(API + path, { next: { revalidate }, signal: ctl.signal });
-    clearTimeout(t);
-    if (!r.ok) return null;
+    if (r.status === 404) return null;
+    if (!r.ok) {
+      if (opts.strict) throw new ApiDown(String(r.status));
+      return null;
+    }
     return (await r.json()) as T;
-  } catch {
+  } catch (e) {
+    if (opts.strict) throw e instanceof ApiDown ? e : new ApiDown(String(e));
     return null;
+  } finally {
+    clearTimeout(t);
   }
 }
 
