@@ -25,7 +25,7 @@ function Short({ v, active }: { v: VideoResult; active: boolean }) {
           <iframe src={src(v.video_id)} title={v.title} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen />
         ) : (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={v.thumbnail} alt="" loading="lazy" />
+          <img src={v.thumbnail} alt="" width={360} height={640} loading="lazy" />
         )}
       </div>
       <div className="short-info">
