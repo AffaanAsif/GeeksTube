@@ -3,6 +3,13 @@
 // the JavaScript runner may not connect anywhere; the Python runner may only download its own runtime.
 const nextConfig = {
   reactStrictMode: true,
+  async redirects() {
+    // The old /learn pages were removed; send any old links to the topics page.
+    return [
+      { source: "/learn", destination: "/categories", permanent: true },
+      { source: "/learn/:path*", destination: "/categories", permanent: true },
+    ];
+  },
   async headers() {
     return [
       { source: "/:path*", headers: [
