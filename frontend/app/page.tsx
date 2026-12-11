@@ -1,4 +1,3 @@
-import Link from "next/link";
 import type { Metadata } from "next";
 import HomeClient from "@/components/HomeClient";
 
@@ -47,32 +46,6 @@ export default async function HomePage() {
         />
       )}
       <HomeClient />
-      <section className="about-seo" style={{ margin: "32px 0 24px", maxWidth: 900 }}>
-        <h2>Learn tech without the noise</h2>
-        <p>
-          GeeksTube collects the programming videos and full free courses that developers actually recommend, so you
-          spend your time learning instead of searching. Browse by topic, follow a roadmap, or describe a
-          problem and get videos that solve it.
-        </p>
-        <p>
-          <Link href="/courses">Free courses</Link> · <Link href="/roadmaps">Roadmaps</Link> ·{" "}
-          <Link href="/categories">Topics</Link> · <Link href="/shorts">Shorts</Link> ·{" "}
-          <Link href="/problems">Solve a problem</Link> ·{" "}
-          <Link href="/how-it-works">How it works</Link>
-        </p>
-        {top.length > 0 && (
-          <>
-            <h2>Popular right now</h2>
-            <ul>
-              {top.map((v) => (
-                <li key={v.video_id}>
-                  <Link href={`/video/${encodeURIComponent(v.video_id)}`}>{v.title}</Link> <small>{v.channel}</small>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-      </section>
     </>
   );
 }
