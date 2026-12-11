@@ -63,7 +63,7 @@ export function EvidenceLine({ v }: { v: VideoResult }) {
   return (
     <p className="sub small">
       <span className="evidence">Recommended in {plural(v.threads, "thread")}</span>
-      {v.worked > 0 ? <> · {v.worked} say it worked</> : v.upvotes > 0 ? <> · {v.upvotes} points</> : null}
+      {v.upvotes > 0 ? <> · {v.upvotes} points</> : null}
     </p>
   );
 }
