@@ -34,7 +34,7 @@ export default function SettingsPage() {
   return (
     <div className="how">
       <h1>Settings</h1>
-      <p className="sub">Everything here is stored in this browser only.</p>
+      <p className="sub">Everything here is stored in this browser. Sign in from the top bar to keep it on your account too.</p>
 
       <h2 style={{ fontSize: 18, margin: "24px 0 8px" }}>Playback</h2>
       <label style={{ display: "flex", alignItems: "center", gap: 10 }}>
