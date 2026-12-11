@@ -58,6 +58,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: "window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};",
+          }}
+        />
+        <script defer src="/_vercel/insights/script.js" />
         <Shell>{children}</Shell>
       </body>
     </html>
