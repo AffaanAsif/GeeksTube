@@ -61,7 +61,7 @@ export default async function TopicPage({ params }: Props) {
       <h1>{t.h1}</h1>
       <p>{t.intro}</p>
       {courses.length > 0 && (<><h2>Full {t.name} courses</h2>{list(courses)}</>)}
-      {singles.length > 0 && (<><h2>Best {t.name} videos and tutorials</h2>{list(singles)}</>)}
+      {singles.length > 0 && (<><h2>Top {t.name} videos and tutorials</h2>{list(singles)}</>)}
       {vids.length === 0 && <p>Videos are loading. Please refresh in a moment.</p>}
       <h2>Frequently asked questions</h2>
       {t.faq.map(([q, a]) => (<div key={q}><h3>{q}</h3><p>{a}</p></div>))}
