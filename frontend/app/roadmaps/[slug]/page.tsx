@@ -36,7 +36,7 @@ export default async function RoadmapPage({ params }: Props) {
     "@graph": [
       {
         "@type": "Course", name: r.title, description: r.description, url, inLanguage: "en", isAccessibleForFree: true,
-        educationalLevel: r.level, provider: { "@id": SITE + "/#org" },
+        educationalLevel: r.level, provider: { "@type": "Organization", name: "GeeksTube", url: SITE },
         hasPart: r.steps.map((s, i) => ({ "@type": "LearningResource", position: i + 1, name: s.title, description: s.summary, learningResourceType: "roadmap step" })),
       },
       { "@type": "BreadcrumbList", itemListElement: [
