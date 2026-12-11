@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { getQuiz } from "@/lib/api";
 import type { QuizQuestion } from "@/lib/types";
@@ -32,7 +33,7 @@ function Quiz() {
 
   return (
     <div className="quiz">
-      <div className="section-head"><h1>Test yourself</h1><span>Questions written by AI for any topic</span></div>
+      <div className="section-head"><h1>Programming quizzes</h1><span>Questions written by AI for any topic</span></div>
       <form className="qform" onSubmit={(e) => { e.preventDefault(); if (input.trim().length >= 2) router.push(`/quiz?topic=${encodeURIComponent(input.trim())}`); }}>
         <input aria-label="Quiz topic" className="pill" value={input} onChange={(e) => setInput(e.target.value)} placeholder="A topic, for example Docker networking" />
         <div className="seg" role="radiogroup" aria-label="Level">
@@ -46,7 +47,14 @@ function Quiz() {
         <button className="pill on" type="submit">Make quiz</button>
       </form>
 
-      {topic.length < 2 && <p className="sub">Type a topic, pick how many questions you want, and take the quiz. Wrong answers come with an explanation.</p>}
+      {topic.length < 2 && (
+        <>
+          <p className="sub">Type a topic, pick how many questions you want, and take the quiz. Wrong answers come with an explanation.</p>
+          <h2>How the quizzes work</h2>
+          <p>Pick a topic, a level and the number of questions. An AI model writes multiple-choice questions on the spot, so they can contain mistakes. After you check your answers, each wrong one comes with a short explanation.</p>
+          <p>Want to learn first? Start with a <Link href="/roadmaps">roadmap</Link>, read a <Link href="/learn">topic guide</Link>, or find <Link href="/courses">full free courses</Link>. Then come back and test yourself.</p>
+        </>
+      )}
       {topic.length >= 2 && !qs && !error && <p className="sub">Writing questions about {topic}...</p>}
       {error && <div className="empty"><h2>No quiz this time</h2><p className="error">{error}</p></div>}
 

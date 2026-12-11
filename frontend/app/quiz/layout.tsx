@@ -3,8 +3,8 @@ import { Suspense } from "react";
 import PageIntro from "@/components/PageIntro";
 
 export const metadata: Metadata = {
-  title: "Programming quizzes",
-  description: "Test what you learned with short quizzes on programming topics, at beginner to advanced level.",
+  title: "Free programming quizzes on any topic",
+  description: "Type any programming topic and get a short quiz at beginner, intermediate or advanced level. Questions are written by AI and wrong answers come explained.",
   alternates: { canonical: "/quiz" },
 };
 
