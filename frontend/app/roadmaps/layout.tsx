@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Developer learning roadmaps",
-  description: "Step-by-step roadmaps with free videos and hands-on projects for web, AI, security, systems and more.",
+  title: "Developer roadmaps with free videos",
+  description: "Step-by-step learning roadmaps for web development, AI, security and systems. Each step has free videos, reading and a final project for you to build.",
   alternates: { canonical: "/roadmaps" },
 };
 
