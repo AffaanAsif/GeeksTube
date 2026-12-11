@@ -40,7 +40,7 @@ export default function CategoriesPage() {
           <Link key={t.key} href={`/categories?mode=${t.key}`} className={`chip${t.key === mode ? " on" : ""}`}>{t.label}</Link>
         ))}
       </div>
-      {error && <div className="empty"><h2>Can&apos;t reach the server</h2><p className="error">{error}</p></div>}
+      {error && <div className="empty"><h2>Could not load this list</h2><p>Please try again in a few seconds.</p></div>}
       {!data && !error && <GridSkeleton n={6} />}
       {data && data.tree.length === 0 && <div className="empty"><h2>No videos here yet</h2><p>New ones arrive every few hours.</p></div>}
       <div className="cat-grid">
