@@ -3,8 +3,9 @@ import type { Metadata } from "next";
 import HomeClient from "@/components/HomeClient";
 
 export const metadata: Metadata = {
+  description: "Free programming videos, full courses and step-by-step roadmaps in one place. Pick a topic, follow a path, or describe a problem and find videos for it.",
   alternates: { canonical: "/" },
-  openGraph: { type: "website", url: "https://www.geekstube.tech", siteName: "GeeksTube", title: "GeeksTube: free programming courses, videos and roadmaps", locale: "en_US" },
+  openGraph: { type: "website", url: "https://www.geekstube.tech", siteName: "GeeksTube", title: "GeeksTube: free programming courses, videos and roadmaps", description: "Free programming videos, full courses and step-by-step roadmaps in one place. Pick a topic, follow a path, or describe a problem and find videos for it.", locale: "en_US" },
 };
 
 const API = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/$/, "");
@@ -33,8 +34,7 @@ export default async function HomePage() {
     <>
       <h1 className="sr-only">GeeksTube: free programming courses, videos and roadmaps</h1>
       <HomeClient />
-      <details className="about-seo" style={{ margin: "32px 0 24px", opacity: 0.85, maxWidth: 900 }}>
-        <summary style={{ cursor: "pointer", fontSize: 13 }}>About GeeksTube</summary>
+      <section className="about-seo" style={{ margin: "32px 0 24px", maxWidth: 900 }}>
         <h2>Learn tech without the noise</h2>
         <p>
           GeeksTube collects the programming videos and full free courses that developers actually recommend, so you
@@ -59,7 +59,7 @@ export default async function HomePage() {
             </ul>
           </>
         )}
-      </details>
+      </section>
     </>
   );
 }

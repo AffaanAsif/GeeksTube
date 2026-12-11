@@ -1,17 +1,28 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Shell from "@/components/Shell";
 import "./globals.css";
 import "./trust.css";
 
 const SITE = "https://www.geekstube.tech";
-const DESC = "Free programming videos and full courses that developers recommend, with step-by-step roadmaps, practice labs and answers to real problems.";
+const DESC = "Free programming videos, full courses and step-by-step roadmaps in one place. Pick a topic, follow a path, or describe a problem and find videos for it.";
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  colorScheme: "dark light",
+  themeColor: [
+    { media: "(prefers-color-scheme: dark)", color: "#0f0f0f" },
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+  ],
+};
 
 export const metadata: Metadata = {
+  other: { "google-adsense-account": "ca-pub-3011969752829047" },
   metadataBase: new URL(SITE),
   title: { default: "GeeksTube: free programming courses, videos and roadmaps", template: "%s | GeeksTube" },
   description: DESC,
   applicationName: "GeeksTube",
-  keywords: ["learn programming", "free programming courses", "free coding videos", "developer roadmaps", "tech tutorials", "full courses"],
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 } },
   openGraph: { type: "website", siteName: "GeeksTube", title: "GeeksTube: free programming courses, videos and roadmaps", description: DESC, locale: "en_US" },
   twitter: { card: "summary_large_image", title: "GeeksTube: free programming courses, videos and roadmaps", description: DESC, creator: "@AsifAffaan" },
@@ -22,10 +33,9 @@ export const metadata: Metadata = {
 const jsonLd = {
   "@context": "https://schema.org",
   "@graph": [
-    { "@type": "WebSite", "@id": SITE + "/#website", url: SITE, name: "GeeksTube", alternateName: ["Geekstube", "geekstube.tech"], description: DESC, inLanguage: "en",
-      potentialAction: { "@type": "SearchAction", target: SITE + "/results?q={search_term_string}", "query-input": "required name=search_term_string" } },
-    { "@type": "Organization", "@id": SITE + "/#org", name: "GeeksTube", alternateName: "Geekstube", url: SITE, logo: SITE + "/logo.svg", image: SITE + "/logo.svg", sameAs: ["https://github.com/AffaanAsif/GeeksTube", "https://x.com/AsifAffaan", "https://www.linkedin.com/in/muhammad-affaan-asif-994485258/"], founder: { "@id": SITE + "/#founder" } },
-    { "@type": "Person", "@id": SITE + "/#founder", name: "Muhammad Affaan Asif", url: "https://affaanasif.vercel.app", sameAs: ["https://github.com/AffaanAsif", "https://x.com/AsifAffaan", "https://www.linkedin.com/in/muhammad-affaan-asif-994485258/"], address: { "@type": "PostalAddress", addressLocality: "Lahore", addressCountry: "PK" } },
+    { "@type": "WebSite", "@id": SITE + "/#website", url: SITE, name: "GeeksTube", alternateName: ["Geekstube", "geekstube.tech"], description: DESC, inLanguage: "en" },
+    { "@type": "Organization", "@id": SITE + "/#org", name: "GeeksTube", alternateName: "Geekstube", url: SITE, logo: SITE + "/logo.svg", image: SITE + "/logo.svg", sameAs: ["https://github.com/AffaanAsif/GeeksTube"], founder: { "@id": SITE + "/#founder" } },
+    { "@type": "Person", "@id": SITE + "/#founder", name: "Muhammad Affaan Asif", jobTitle: "Developer and founder of GeeksTube", url: "https://affaanasif.vercel.app", sameAs: ["https://github.com/AffaanAsif", "https://x.com/AsifAffaan", "https://www.linkedin.com/in/muhammad-affaan-asif-994485258/"], address: { "@type": "PostalAddress", addressLocality: "Lahore", addressCountry: "PK" } },
     { "@type": "WebApplication", "@id": SITE + "/#app", name: "GeeksTube", alternateName: "Geekstube", url: SITE, description: DESC, applicationCategory: "EducationalApplication", operatingSystem: "Any (web browser)", isAccessibleForFree: true, inLanguage: "en", image: SITE + "/opengraph-image", offers: { "@type": "Offer", price: "0", priceCurrency: "USD" }, author: { "@id": SITE + "/#founder" }, publisher: { "@id": SITE + "/#org" }, sameAs: ["https://github.com/AffaanAsif/GeeksTube"] },
     { "@type": "SiteNavigationElement", name: "Main pages", hasPart: [["Free courses", "/courses"], ["Learn", "/learn"], ["Roadmaps", "/roadmaps"], ["Pre-programming course", "/learn/pre-programming"], ["About", "/about"]].map(([name, p]) => ({ "@type": "WebPage", name, url: SITE + p })) },
   ],
