@@ -298,7 +298,7 @@ export default function WatchPage() {
               {video.duration > 0 && <span>{clock(video.duration)}</span>}
               {video.views ? <span>{compact(video.views)} views</span> : null}
               {video.published && <span>{ago(video.published)}</span>}
-              {video.threads > 0 && <span>{plural(video.threads, "thread")} · {video.worked} say it worked</span>}
+              {video.threads > 0 && <span>{plural(video.threads, "thread")}</span>}
             </div>
             {(video.outcomes?.length ?? 0) > 0 && (
               <>
@@ -397,7 +397,7 @@ export default function WatchPage() {
               <h3><Link href={watchHref(v, q)}>{v.title}</Link></h3>
               <p className="sub small">{v.channel}</p>
               <p className="sub small">
-                {v.threads > 0 ? `${plural(v.threads, "thread")} · ${v.worked} say it worked` : "Top pick from our catalog"}
+                {v.threads > 0 ? plural(v.threads, "thread") : "Top pick from our catalog"}
               </p>
             </div>
           </div>
