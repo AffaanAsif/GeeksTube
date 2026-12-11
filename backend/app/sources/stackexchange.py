@@ -16,6 +16,14 @@ SITES = {
     "superuser": ("Super User", "superuser.com"),
     "serverfault": ("Server Fault", "serverfault.com"),
     "stackoverflow": ("Stack Overflow", "stackoverflow.com"),
+    "softwareengineering": ("Software Engineering", "softwareengineering.stackexchange.com"),
+    "security": ("Information Security", "security.stackexchange.com"),
+    "datascience": ("Data Science", "datascience.stackexchange.com"),
+    "stats": ("Cross Validated", "stats.stackexchange.com"),
+    "math": ("Mathematics", "math.stackexchange.com"),
+    "electronics": ("Electronics", "electronics.stackexchange.com"),
+    "gamedev": ("Game Development", "gamedev.stackexchange.com"),
+    "codereview": ("Code Review", "codereview.stackexchange.com"),
 }
 
 

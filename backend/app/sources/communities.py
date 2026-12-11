@@ -22,8 +22,21 @@ DISCOURSE_FORUMS = [
     ("discourse.julialang.org", "Julia forum"),
     ("users.rust-lang.org", "Rust forum"),
     ("forum.arduino.cc", "Arduino forum"),
+    ("discuss.pytorch.org", "PyTorch forum"),
+    ("discuss.huggingface.co", "Hugging Face forum"),
+    ("discourse.threejs.org", "three.js forum"),
+    ("discuss.ocaml.org", "OCaml forum"),
+    ("elixirforum.com", "Elixir forum"),
+    ("forum.godotengine.org", "Godot forum"),
+    ("forum.djangoproject.com", "Django forum"),
+    ("discuss.kubernetes.io", "Kubernetes forum"),
+    ("discourse.nixos.org", "NixOS forum"),
+    ("discourse.haskell.org", "Haskell forum"),
+    ("community.cloudflare.com", "Cloudflare community"),
+    ("forum.obsidian.md", "Obsidian forum"),
 ]
 LEMMY_INSTANCE = "https://lemmy.world"
+LEMMY_MORE = ("https://programming.dev", "https://lemmy.ml")
 
 
 def _client(**kw) -> httpx.AsyncClient:
@@ -140,7 +153,8 @@ async def lobsters(query: str, s: Settings) -> list[Mention]:
 
 # ---------- Lemmy ----------
 
-async def lemmy(query: str, s: Settings) -> list[Mention]:
+async def lemmy(query: str, s: Settings, instance: str | None = None) -> list[Mention]:
+    LEMMY_INSTANCE = instance or globals()["LEMMY_INSTANCE"]
     out: list[Mention] = []
     try:
         async with _client() as c:
@@ -169,8 +183,36 @@ async def lemmy(query: str, s: Settings) -> list[Mention]:
     return out
 
 
+# ---------- dev.to ----------
+
+async def devto(query: str, s: Settings, articles: int = 6) -> list[Mention]:
+    """dev.to posts about the topic that link a YouTube video (learning lists, "resources I used")."""
+    out: list[Mention] = []
+    tag = re.sub(r"[^a-z0-9]", "", query.lower())
+    try:
+        async with _client() as c:
+            r = await c.get("https://dev.to/api/articles", params={"tag": tag, "per_page": 30, "top": 365})
+            rows = r.json() if r.status_code == 200 else []
+            for a in [x for x in rows if isinstance(x, dict)][:articles]:
+                d = await c.get(f"https://dev.to/api/articles/{a['id']}")
+                if d.status_code != 200:
+                    continue
+                body = d.json().get("body_html") or ""
+                for vid, start in videos_in_text(body):
+                    out.append(Mention(
+                        video_id=vid, start=start, source="devto", community="DEV Community",
+                        thread_id=f"dv:{a['id']}", thread_url=a.get("url") or "",
+                        votes=max(int(a.get("positive_reactions_count") or 0), 0),
+                        snippet=snippet_around(strip_html(body)),
+                    ))
+    except (httpx.HTTPError, ValueError, KeyError, TypeError):
+        return out
+    return out
+
+
 async def all_open(query: str, s: Settings) -> list[Mention]:
     """Everything above, in parallel. Never raises."""
     got = await asyncio.gather(awesome(query, s), discourse(query, s), lobsters(query, s), lemmy(query, s),
+                               *(lemmy(query, s, i) for i in LEMMY_MORE), devto(query, s),
                                return_exceptions=True)
     return [m for b in got if isinstance(b, list) for m in b]
