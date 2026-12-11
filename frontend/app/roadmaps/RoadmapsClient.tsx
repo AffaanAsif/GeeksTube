@@ -13,7 +13,7 @@ export default function RoadmapsClient({ initial }: { initial?: RoadmapSummary[]
     getRoadmaps().then(setItems).catch((e: Error) => setError(e.message));
   }, [initial]);
 
-  if (error) return <div className="empty"><h2>Can&apos;t reach the server</h2><p className="error">{error}</p></div>;
+  if (error) return <div className="empty"><h2>Could not load this list</h2><p>Please try again in a few seconds.</p></div>;
   return (
     <>
       <div className="section-head"><h1>Learning roadmaps</h1><span>Step-by-step paths with videos, papers and free reading</span></div>
