@@ -24,7 +24,10 @@ from .models import Mention
 from .sources import communities, hackernews, reddit, stackexchange, youtube
 
 QUERIES = ("{t}", "learn {t}")  # two wordings per topic find different threads
+WIDE_QUERIES = QUERIES + ("{t} tutorial", "best {t} course", "{t} for beginners", "{t} crash course",
+                          "how to learn {t}", "{t} resources")  # --wide: more wordings find many more threads
 CHUNK = 100
+_queries = QUERIES
 CALL_TIMEOUT = 45  # seconds a single topic query may take before it is skipped
 
 
@@ -32,7 +35,7 @@ async def _topic_mentions(topic: str, s: Settings, sem: asyncio.Semaphore) -> li
     """Everything the communities say about one topic. Never raises; a slow or blocked source adds nothing."""
     out: list[Mention] = []
     async with sem:
-        for template in QUERIES:
+        for template in _queries:
             q = template.format(t=topic)
             try:
                 got = await asyncio.wait_for(asyncio.gather(
@@ -112,12 +115,20 @@ def main() -> None:
     p.add_argument("--topic", action="append", default=[], help="a topic of your own; repeat for more")
     p.add_argument("--min-threads", type=int, default=1, help="a video needs this many distinct threads (default 1)")
     p.add_argument("--limit", type=int, default=8000, help="most videos to keep (default 8000)")
+    p.add_argument("--topics-file", help="a text file with one topic per line, added to the seeds.json topics")
+    p.add_argument("--wide", action="store_true", help="eight query wordings per topic instead of two (slower, finds many more)")
     p.add_argument("--export", action="store_true", help="write data/snapshot.json when done (this is what ships)")
     a = p.parse_args()
     s = get_settings()
     topics = a.topic or seeds()["topics"]
     if a.topics:
         topics = topics[:a.topics]
+    if a.topics_file:
+        extra = [ln.strip() for ln in open(a.topics_file, encoding="utf-8") if ln.strip() and not ln.startswith("#")]
+        topics = list(dict.fromkeys([*topics, *extra]))
+    if a.wide:
+        global _queries
+        _queries = WIDE_QUERIES
     if not s.has_youtube:
         print("note: no YOUTUBE_API_KEY, so video details come from oEmbed (slower, no lengths).")
     print(f"Collecting recommendations for {len(topics)} topics...")

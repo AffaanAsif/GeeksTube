@@ -13,7 +13,7 @@ from .models import Segment, VideoResult
 from .sources import hackernews, youtube
 
 REFRESH_AFTER = 6 * 3600  # seconds before the feed is rebuilt in the background
-FEED_SIZE = 10000  # videos kept in the feed
+FEED_SIZE = 15000  # videos kept in the feed
 CATALOG_IN_FEED = 15000  # best catalog videos mixed into the feed; the rest of the catalog stays searchable
 POOL_TTL = 600  # seconds the prepared feed is reused before it is rebuilt
 QUICK_SIZE = 48  # videos fetched synchronously the very first time, so the page is not empty
