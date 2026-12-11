@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import VideoCard from "@/components/VideoCard";
 import { ResourceList } from "@/components/ResourceList";
-import { UPDATED } from "@/lib/site";
 import { getRepos, getResources, search } from "@/lib/api";
 import { RepoCard } from "@/components/RepoCard";
 import type { Link as Ext, Repo, ResourcesResponse, Roadmap, RoadmapStep, SearchResponse } from "@/lib/types";
@@ -72,7 +71,7 @@ export function RoadmapView({ road, storageKey }: { road: Roadmap; storageKey: s
     <div className="road">
       <p className="sub small"><Link href="/roadmaps">Roadmaps</Link> / {road.title}</p>
       <h1 className="road-title">{road.title}</h1>
-      <p className="sub small">Last updated {UPDATED}. <Link href="/how-we-choose">How videos are chosen</Link></p>
+      <p className="sub small"><Link href="/how-we-choose">How videos are chosen</Link></p>
       <p className="sub">{road.description} · {road.steps.length} steps · about {hours} hours</p>
       <div className="rprogress" aria-label={`${pct}% done`}><span style={{ width: `${pct}%` }} /></div>
       <p className="sub small" style={{ marginBottom: 16 }}>{done.length} of {road.steps.length} steps done</p>

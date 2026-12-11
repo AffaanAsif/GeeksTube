@@ -5,6 +5,13 @@ export default function SiteFooter() {
   return (
     <>
       <footer className="sitefoot">
+        <nav aria-label="Learn">
+          <Link href="/learn">Learn by topic</Link>
+          <Link href="/courses">Free courses</Link>
+          <Link href="/roadmaps">Roadmaps</Link>
+          <Link href="/quiz">Quizzes</Link>
+          <Link href="/problems">Solve a problem</Link>
+        </nav>
         <nav aria-label="About GeeksTube">
           <Link href="/about">About</Link>
           <Link href="/how-we-choose">How we choose</Link>
@@ -13,10 +20,10 @@ export default function SiteFooter() {
           <Link href="/terms">Terms</Link>
           <Link href="/changelog">Changelog</Link>
           <a href={REPO} target="_blank" rel="noopener noreferrer">GitHub</a>
-          <a href={`mailto:${CONTACT_EMAIL}`}>Contact</a>
+          <Link href="/contact">Contact</Link>
         </nav>
         <p>
-          GeeksTube is a free, independent, open-source project. Videos belong to their creators and play in
+          GeeksTube is a free, independent project with public source code built by <Link href="/about">Muhammad Affaan Asif</Link> in Lahore, Pakistan. Videos belong to their creators and play in
           YouTube&apos;s own player. Not affiliated with YouTube.
         </p>
       </footer>

@@ -10,7 +10,7 @@ function Thumb({ src, title }: { src: string; title: string }) {
   const [bad, setBad] = useState(!src);
   if (bad) return <span className="cthumb-ph" aria-hidden="true">{(title.trim()[0] || "?").toUpperCase()}</span>;
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBad(true)} />;
+  return <img src={src} alt="" width={320} height={180} loading="lazy" referrerPolicy="no-referrer" onError={() => setBad(true)} />;
 }
 
 export default function RecommendedCourses() {

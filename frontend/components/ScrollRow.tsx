@@ -26,7 +26,7 @@ export default function ScrollRow({ children }: { children: ReactNode }) {
 
   const go = (dir: -1 | 1) => {
     const el = ref.current;
-    if (el) el.scrollBy({ left: dir * Math.max(240, el.clientWidth * 0.8), behavior: "smooth" });
+    if (el) el.scrollBy({ left: dir * Math.max(240, el.clientWidth * 0.8), behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   };
 
   return (

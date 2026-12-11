@@ -81,7 +81,7 @@ export default function VideoCard({ v, q, progress }: { v: VideoResult; q: strin
       <div className="meta">
         <Avatar name={v.channel} id={v.video_id} />
         <div>
-          <h3><Link href={watchHref(v, q)}>{v.title}</Link></h3>
+          <h3><Link href={`/video/${encodeURIComponent(v.video_id)}`}>{v.title}</Link></h3>
           <p className="sub">{v.channel}{ago(v.published) ? ` · ${ago(v.published)}` : ""}</p>
           {(v.threads > 0 || !(v.course || v.level)) && <EvidenceLine v={v} />}
           <LevelBadges v={v} />
