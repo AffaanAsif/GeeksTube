@@ -11,7 +11,7 @@ export default function Error({ reset }: { error: Error & { digest?: string }; r
         <button type="button" onClick={() => reset()}>Try again</button>
       </p>
       <p>
-        <Link href="/">Home</Link> · <Link href="/learn">Learn by topic</Link> · <Link href="/courses">Free courses</Link> · <Link href="/roadmaps">Roadmaps</Link>
+        <Link href="/">Home</Link> · <Link href="/courses">Free courses</Link> · <Link href="/roadmaps">Roadmaps</Link>
       </p>
     </div>
   );

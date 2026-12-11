@@ -17,7 +17,7 @@ export default function NotFound() {
         <Link href="/">Home</Link>
         <Link href="/courses">Free courses</Link>
         <Link href="/roadmaps">Roadmaps</Link>
-        <Link href="/learn">Topics</Link>
+        <Link href="/categories">Topics</Link>
       </nav>
       <p className="sub small" style={{ marginTop: 18 }}>Something broken? <Link href="/sources">Report it here</Link>.</p>
     </div>
