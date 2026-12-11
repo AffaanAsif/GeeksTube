@@ -12,7 +12,7 @@ export default function LearnIndex() {
   return (
     <article style={{ maxWidth: 860, margin: "0 auto", padding: "16px 0" }}>
       <h1>Learn anything in tech, for free</h1>
-      <p>Choose a topic. Each page lists the best free full courses and videos for it, ranked by views, likes and course quality.</p>
+      <p>Choose a topic. Each page lists free full courses and videos for it, ranked by views, likes and course quality.</p>
       <ul>
         {TOPICS.map((t) => (
           <li key={t.slug}><Link href={`/learn/${t.slug}`}><b>{t.h1}</b></Link></li>
