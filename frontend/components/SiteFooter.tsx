@@ -6,7 +6,7 @@ export default function SiteFooter() {
     <>
       <footer className="sitefoot">
         <nav aria-label="Learn">
-          <Link href="/learn">Learn by topic</Link>
+          <Link href="/categories">Topics</Link>
           <Link href="/courses">Free courses</Link>
           <Link href="/roadmaps">Roadmaps</Link>
           <Link href="/quiz">Quizzes</Link>

@@ -43,7 +43,6 @@ function Ico({ name }: { name: string }) {
 
 const RAIL: Item[] = [
   { href: "/", label: "Home", icon: "home" },
-  { href: "/learn", label: "Learn", icon: "categories" },
   { href: "/courses", label: "Courses", icon: "courses" },
   { href: "/shorts", label: "Shorts", icon: "shorts" },
   { href: "/problems", label: "Solve", icon: "solve" },
