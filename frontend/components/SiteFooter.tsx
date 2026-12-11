@@ -23,7 +23,7 @@ export default function SiteFooter() {
           <Link href="/contact">Contact</Link>
         </nav>
         <p>
-          GeeksTube is a free, independent project with public source code built by <Link href="/about">Muhammad Affaan Asif</Link> in Lahore, Pakistan. Videos belong to their creators and play in
+          GeeksTube is a free, independent project with public source code. Videos belong to their creators and play in
           YouTube&apos;s own player. Not affiliated with YouTube.
         </p>
       </footer>
