@@ -11,7 +11,7 @@ export default function Privacy() {
   return (
     <article className="doc">
       <h1>Privacy</h1>
-      <p className="lead">Short version: there are no accounts, no ads and no tracking cookies. Your notes stay on your device.</p>
+      <p className="lead">Short version: there are no accounts. Your notes stay on your device. The site may show Google AdSense ads, which can use cookies.</p>
       <h2>Stored in your browser only</h2>
       <p>These are saved in your browser&apos;s local storage and are never sent to GeeksTube servers:</p>
       <ul>
@@ -36,7 +36,7 @@ export default function Privacy() {
       <h2>Third parties</h2>
       <p>
         Videos play in YouTube&apos;s embedded player, which may set its own cookies and is covered by YouTube&apos;s privacy policy.
-        The site is hosted on Vercel and Render.
+        The site is hosted on Vercel and Render. GeeksTube may show ads from Google AdSense. Google and its partners can use cookies to serve and measure ads. You can manage ad personalisation in Google&apos;s ad settings.
       </p>
       <h2>Your choices</h2>
       <p>
