@@ -305,7 +305,7 @@ body { background: var(--bg); }
 .drawer-list a.active { background: var(--bg-chip); font-weight: 600; }
 
 .main { margin-left: var(--rail); padding: calc(var(--top) + 16px) 24px 16px; min-height: 100vh; max-width: none; display: flex; flex-direction: column; }
-.main > :not(.sitefoot):not(.sr-only):not(script) { width: 100%; }
+.main > :not(.sitefoot):not(.fb-btn):not(.sr-only):not(script) { width: 100%; }
 
 .tabbar {
   display: none; position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; height: 60px; background: var(--bg);
