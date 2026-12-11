@@ -4,7 +4,7 @@ import { AUTHOR, CONTACT_EMAIL, GITHUB_PROFILE, REPO, UPDATED } from "@/lib/site
 
 export const metadata: Metadata = {
   title: "About GeeksTube and its founder",
-  description: "GeeksTube is a free learning site with public source code built by Muhammad Affaan Asif in Lahore. Read why it exists, how videos are chosen and how to contact him.",
+  description: "GeeksTube is a free learning site with public source code run as an independent project. Read why it exists, how videos are chosen and how to contact the developer.",
   alternates: { canonical: "/about" },
 };
 
@@ -15,7 +15,7 @@ export default function About() {
       <p className="lead">A free tool built for people who are tired of searching through noise to learn tech.</p>
       <h2>Who built it</h2>
       <p>
-        I am {AUTHOR}, a developer in Lahore, Pakistan. I built GeeksTube myself, on my own time, with no funding and no team.
+        I am {AUTHOR}, an independent developer. I built GeeksTube myself, on my own time, with no funding and no team.
         You can see my other work on my <a href="https://affaanasif.vercel.app" target="_blank" rel="noopener noreferrer">portfolio</a> and on{" "}
         <a href="https://www.linkedin.com/in/muhammad-affaan-asif-994485258/" target="_blank" rel="noopener noreferrer">LinkedIn</a>.
       </p>
