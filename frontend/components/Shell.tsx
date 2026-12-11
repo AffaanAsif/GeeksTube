@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import { addQuery, getRecentQueries } from "@/lib/store";
 import { SearchIcon } from "./Icons";
 import SiteFooter from "./SiteFooter";
+import { SERVER_STATE, cloudEnabled, getCloudState, initSync, subscribe } from "@/lib/cloud";
 
 type Item = { href: string; label: string; icon: string };
 
@@ -96,6 +97,8 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const [recent, setRecent] = useState<string[]>([]);
   const [drawer, setDrawer] = useState(false);
   const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const cloud = useSyncExternalStore(subscribe, getCloudState, () => SERVER_STATE);
+  useEffect(() => { initSync(); }, []);
 
   useEffect(() => {
     setTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark");
@@ -171,6 +174,9 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           <button type="submit" aria-label="Search"><SearchIcon /></button>
         </form>
         <div className="top-right">
+          {cloudEnabled && (cloud.user
+            ? <Link href="/account" className="signin-btn avatar" aria-label="Your account">{(cloud.user.email || "?").charAt(0)}</Link>
+            : <Link href="/account" className="signin-btn">Sign in</Link>)}
           <Link href="/how-it-works" className="icon-btn hide-sm" aria-label="How it works"><Ico name="help" /></Link>
           <button className="icon-btn" onClick={toggleTheme} aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}>
             <Ico name={theme === "dark" ? "moon" : "sun"} />
