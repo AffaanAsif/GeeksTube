@@ -30,3 +30,19 @@
 .nf nav { display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: center; }
 .credit { font-size: 13px; color: var(--text-2); margin: 6px 0; }
 .credit a { color: var(--accent); }
+
+/* Account */
+.signin-btn { display: inline-flex; align-items: center; justify-content: center; height: 34px; min-width: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg-chip); color: var(--text); font-size: 13px; font-weight: 600; text-decoration: none; }
+.signin-btn:hover { background: var(--bg-hover); }
+.signin-btn.avatar { padding: 0; width: 34px; background: linear-gradient(135deg, #ff4d6d, #ff8a3d); border: 0; color: #fff; text-transform: uppercase; }
+.acct { max-width: 560px; }
+.acct-row { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0; }
+.acct-btn { min-height: 40px; padding: 0 18px; border-radius: 999px; border: 0; background: var(--text); color: var(--bg); font-size: 14px; font-weight: 600; cursor: pointer; }
+.acct-btn.ghost { background: var(--bg-chip); color: var(--text); border: 1px solid var(--line); }
+.acct-btn:disabled { opacity: .6; cursor: default; }
+.acct-form { margin-top: 22px; }
+.acct-form label { display: block; font-size: 14px; color: var(--text-2); }
+.acct-form input { flex: 1; min-width: 200px; min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg-input); color: var(--text); font-size: 14px; }
+.acct-status { color: var(--text-2); font-size: 14px; }
+.acct-err { color: #ff6b6b; font-size: 14px; }
+.acct-small { color: var(--text-2); font-size: 13px; margin-top: 24px; }
