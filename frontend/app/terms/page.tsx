@@ -19,7 +19,7 @@ export default function Terms() {
         <li><b>Practice terminal.</b> Use it only to learn. Do not try to attack, scan or break into anything, or to get around its limits.</li>
         <li><b>Do not abuse the service.</b> No automated scraping at scale, and no attempts to overload or break it.</li>
         <li><b>No professional advice.</b> Learning material is for education. Check important decisions yourself.</li>
-        <li><b>Open source code.</b> The source code is published on GitHub under the licence in the repository.</li>
+        <li><b>Source-available code.</b> The source code is published on GitHub so you can read it and contribute. It is not open source: the licence in the repository says what you may and may not do.</li>
       </ul>
       <p>Questions: <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>. These terms can be updated; the date below shows the latest version.</p>
       <p className="meta">Last updated {UPDATED}.</p>
