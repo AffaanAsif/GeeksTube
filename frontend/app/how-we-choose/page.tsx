@@ -13,6 +13,7 @@ export default function HowWeChoose() {
     <article className="doc">
       <h1>How videos are chosen</h1>
       <p className="lead">A short, honest description of the method. It is not perfect, and it does not claim to find &ldquo;the best&rdquo;.</p>
+      <p>The videos on the home page were recommended by real people in real discussions, on Hacker News, Stack Exchange and developer forums. Open a video to read what they said about it. Free courses and step-by-step roadmaps are listed separately.</p>
       <h2>What counts in favour of a video</h2>
       <ul>
         <li>It is on topic: the title and description match what you searched for.</li>
