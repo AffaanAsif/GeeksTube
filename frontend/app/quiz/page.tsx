@@ -52,7 +52,7 @@ function Quiz() {
           <p className="sub">Type a topic, pick how many questions you want, and take the quiz. Wrong answers come with an explanation.</p>
           <h2>How the quizzes work</h2>
           <p>Pick a topic, a level and the number of questions. An AI model writes multiple-choice questions on the spot, so they can contain mistakes. After you check your answers, each wrong one comes with a short explanation.</p>
-          <p>Want to learn first? Start with a <Link href="/roadmaps">roadmap</Link>, read a <Link href="/learn">topic guide</Link>, or find <Link href="/courses">full free courses</Link>. Then come back and test yourself.</p>
+          <p>Want to learn first? Start with a <Link href="/roadmaps">roadmap</Link>, or find <Link href="/courses">full free courses</Link>. Then come back and test yourself.</p>
         </>
       )}
       {topic.length >= 2 && !qs && !error && <p className="sub">Writing questions about {topic}...</p>}
