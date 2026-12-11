@@ -2161,5 +2161,187 @@
     ]
    }
   ]
+ },
+ {
+  "slug": "git-github",
+  "title": "Git and GitHub collaboration",
+  "description": "Track changes safely, collaborate on branches and make reviewed contributions.",
+  "level": "Beginner to advanced",
+  "capstone": {
+   "title": "Ship a reviewed contribution",
+   "description": "Choose a project you are allowed to contribute to, make a focused change on a branch, write clear commits, open a pull request, respond to review feedback and follow the project's contribution and license rules."
+  },
+  "steps": [
+   {
+    "title": "Git's model and first commits",
+    "level": "beginner",
+    "hours": 5,
+    "summary": "Understand repositories, the working tree, staging, commits and history.",
+    "outcome": "You can inspect changes, stage selected files and write a useful commit.",
+    "query": "git basics working tree staging and commits",
+    "papers": "distributed version control systems git",
+    "articles": "git staging area commits",
+    "labs": [
+     {
+      "title": "Introduction to Git (GitHub Skills)",
+      "url": "https://github.com/skills/introduction-to-git",
+      "note": "Create a repository, make commits and inspect history in a guided exercise."
+     },
+     {
+      "title": "Learn Git Branching",
+      "url": "https://learngitbranching.js.org/",
+      "note": "Practice Git commands with a visual commit graph."
+     }
+    ],
+    "docs": [
+     {
+      "title": "Pro Git: Recording Changes",
+      "url": "https://git-scm.com/book/en/v2/Git-Basics-Recording-Changes-to-the-Repository",
+      "note": ""
+     },
+     {
+      "title": "git-status reference",
+      "url": "https://git-scm.com/docs/git-status",
+      "note": ""
+     }
+    ]
+   },
+   {
+    "title": "Branches and merges",
+    "level": "beginner",
+    "hours": 6,
+    "summary": "Create branches, move between them and combine work with merges.",
+    "outcome": "You can isolate a change on a branch and merge it without losing work.",
+    "query": "git branches merge tutorial beginner",
+    "papers": "git branching and merge strategies",
+    "articles": "git branches and merges",
+    "labs": [
+     {
+      "title": "Learn Git Branching",
+      "url": "https://learngitbranching.js.org/",
+      "note": "Work through branch, merge and remote exercises."
+     },
+     {
+      "title": "Oh My Git!",
+      "url": "https://ohmygit.org/",
+      "note": "Explore Git history, branches and merges in a free learning game."
+     }
+    ],
+    "docs": [
+     {
+      "title": "Pro Git: Basic Branching and Merging",
+      "url": "https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging",
+      "note": ""
+     },
+     {
+      "title": "git-merge reference",
+      "url": "https://git-scm.com/docs/git-merge",
+      "note": ""
+     }
+    ]
+   },
+   {
+    "title": "Remotes and GitHub collaboration",
+    "level": "intermediate",
+    "hours": 7,
+    "summary": "Connect remotes, work with forks and propose changes through pull requests.",
+    "outcome": "You can sync a branch with a remote and open a focused pull request.",
+    "query": "github forks remotes and pull requests tutorial",
+    "papers": "collaborative software development pull requests",
+    "articles": "github pull requests forks collaboration",
+    "labs": [
+     {
+      "title": "Introduction to GitHub (GitHub Skills)",
+      "url": "https://github.com/skills/introduction-to-github",
+      "note": "Create a branch, commit a change and open a pull request."
+     },
+     {
+      "title": "Review Pull Requests (GitHub Skills)",
+      "url": "https://github.com/skills/review-pull-requests",
+      "note": "Practice requesting and giving review feedback."
+     }
+    ],
+    "docs": [
+     {
+      "title": "GitHub pull requests",
+      "url": "https://docs.github.com/en/pull-requests/reference/pull-requests",
+      "note": ""
+     },
+     {
+      "title": "GitHub forks",
+      "url": "https://docs.github.com/en/pull-requests/reference/forks",
+      "note": ""
+     }
+    ]
+   },
+   {
+    "title": "Conflicts and code review",
+    "level": "intermediate",
+    "hours": 6,
+    "summary": "Resolve conflicting edits and use review comments to improve a change.",
+    "outcome": "You can resolve a simple conflict and respond to reviewer feedback with a follow-up commit.",
+    "query": "resolve git merge conflicts and review pull requests",
+    "papers": "code review collaborative software engineering",
+    "articles": "git merge conflict resolution code review",
+    "labs": [
+     {
+      "title": "Resolve Merge Conflicts (GitHub Skills)",
+      "url": "https://github.com/skills/resolve-merge-conflicts",
+      "note": "Resolve a conflict in a guided Markdown exercise."
+     },
+     {
+      "title": "Review Pull Requests (GitHub Skills)",
+      "url": "https://github.com/skills/review-pull-requests",
+      "note": "Leave a review, suggest edits and apply feedback."
+     }
+    ],
+    "docs": [
+     {
+      "title": "Resolve a merge conflict on GitHub",
+      "url": "https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/resolving-a-merge-conflict-on-github",
+      "note": ""
+     },
+     {
+      "title": "Review proposed changes in a pull request",
+      "url": "https://docs.github.com/en/pull-requests/how-tos/review-pull-requests/reviewing-proposed-changes-in-a-pull-request",
+      "note": ""
+     }
+    ]
+   },
+   {
+    "title": "History tools and contribution capstone",
+    "level": "advanced",
+    "hours": 10,
+    "summary": "Use rebase and bisect deliberately, then apply the workflow to a real contribution.",
+    "outcome": "You can find a regressing commit, clean up a feature branch and submit a tested contribution.",
+    "query": "git rebase bisect and open source contribution workflow",
+    "papers": "software version history debugging git bisect",
+    "articles": "git rebase bisect contributing open source",
+    "labs": [
+     {
+      "title": "Oh My Git!",
+      "url": "https://ohmygit.org/",
+      "note": "Experiment with Git history and remote workflows in a free game."
+     },
+     {
+      "title": "Learn Git Branching",
+      "url": "https://learngitbranching.js.org/",
+      "note": "Practice rebasing and inspecting commit history."
+     }
+    ],
+    "docs": [
+     {
+      "title": "git-rebase reference",
+      "url": "https://git-scm.com/docs/git-rebase",
+      "note": ""
+     },
+     {
+      "title": "git-bisect reference",
+      "url": "https://git-scm.com/docs/git-bisect",
+      "note": ""
+     }
+    ]
+   }
+  ]
  }
 ]
