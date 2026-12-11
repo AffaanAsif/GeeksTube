@@ -139,7 +139,7 @@ button { cursor: pointer; }
 .how h1 { font-size: 28px; margin: 8px 0 8px; }
 .how ol { list-style: none; counter-reset: s; padding: 0; margin: 20px 0; }
 .how li { counter-increment: s; display: flex; gap: 16px; background: var(--bg-elev); border-radius: 12px; padding: 16px; margin: 0 0 10px; }
-.how li::before { content: counter(s); flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--red); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+.how li::before { content: counter(s); flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--red); color: var(--bg); display: flex; align-items: center; justify-content: center; font-weight: 700; }
 .how li b { display: block; font-weight: 500; font-size: 16px; margin: 0 0 2px; }
 
 /* ---------- misc ---------- */
@@ -217,7 +217,7 @@ button { cursor: pointer; }
 .course-card { display: flex; flex-direction: column; gap: 6px; padding: 18px; border-radius: 14px; background: rgba(127,127,127,.12); text-decoration: none; color: inherit; }
 .course-card:hover { background: rgba(127,127,127,.2); }
 .course-card h3 { margin: 4px 0 0; font-size: 17px; }
-.course-mark { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 20px; background: var(--accent, #3ea6ff); color: #fff; }
+.course-mark { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 20px; background: var(--accent, #3ea6ff); color: var(--bg); }
 
 /* shorts */
 .shorts-wrap { max-width: 520px; margin: 0 auto; position: relative; }
@@ -362,7 +362,7 @@ body { background: var(--bg); }
   .search button { height: 40px; width: 48px; }
   .main { padding: calc(var(--top) + 8px) 12px 84px; }
   .grid { grid-template-columns: 1fr; gap: 24px; }
-  .thumb { border-radius: 0; margin: 0 -12px; width: calc(100% + 24px); }
+  .grid > .card > .thumb { border-radius: 0; margin: 0 -12px; width: calc(100% + 24px); }
   .page-title { font-size: 26px; }
   .cat-grid { grid-template-columns: 1fr; }
   .shorts { height: calc(100dvh - 230px); }
@@ -643,3 +643,27 @@ form .pill { height: 40px; padding: 0 20px; }
 .tn-del { border: none; background: none; color: var(--text-2); cursor: pointer; padding: 0 2px; }
 /* keep any icon inside the roadmap chip small on phones and tablets */
 .makeown svg, .makeown img { width: 18px; height: 18px; max-width: 18px; vertical-align: -3px; }
+
+/* ---------- light-theme contrast (WCAG AA) ---------- */
+[data-theme="light"] { --ok: #166a2e; --bad: #b42318; --warn: #7d4e00; }
+[data-theme="dark"]  { --ok: #4ade80; --bad: #f87171; --warn: #fbbf24; }
+.term-pass, .term-case.ok b, .lec.done .lec-n, .tw-win, .tm-win, .outcome { color: var(--ok); }
+.term-fail, .term-case.bad b, .error { color: var(--bad); }
+.badge-level.beginner, .verdict.solves { color: var(--ok); }
+.badge-level.intermediate, .verdict.partial { color: var(--warn); }
+.tm-tick, .tw-tick { color: var(--text-2); }
+.tm-tasks li.ok .tm-tick, .tw-tasks li.ok .tw-tick { color: var(--bg); }
+[data-theme="light"] .tm-tasks li.ok .tm-tick, [data-theme="light"] .tw-tasks li.ok .tw-tick { background: #166a2e; border-color: #166a2e; color: #fff; }
+.step.done { opacity: 1; }
+.step.done .step-head h3 { color: var(--text-2); }
+
+/* ---------- reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  .skeleton { animation: none; background: var(--bg-chip); }
+  .cta:hover, .cta:hover .arrow { transform: none; }
+}
+
+/* ---------- touch targets (WCAG 2.2, 24px minimum) ---------- */
+.tw-tasks li button, .term-link, .tn-del, .tn-go, .linklike { min-height: 24px; min-width: 24px; padding-block: 4px; }
+.tm-top button, .tm-top a { min-height: 28px; }

@@ -25,7 +25,7 @@
 .nf h1 { margin: 0 0 8px; }
 .nf form { display: flex; gap: 8px; margin: 18px 0; }
 .nf input { flex: 1; min-width: 0; padding: 10px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg-elev); color: var(--text); font: inherit; }
-.nf button { padding: 10px 16px; border-radius: 999px; border: 0; background: var(--accent); color: #fff; font: inherit; cursor: pointer; }
+.nf button { padding: 10px 16px; border-radius: 999px; border: 0; background: var(--accent); color: var(--bg); font: inherit; cursor: pointer; }
 .nf nav { display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: center; }
 .credit { font-size: 13px; color: var(--text-2); margin: 6px 0; }
 .credit a { color: var(--accent); }
