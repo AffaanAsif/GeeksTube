@@ -5,7 +5,13 @@ const nextConfig = {
   reactStrictMode: true,
   async headers() {
     return [
-      { source: "/:path*", headers: [{ key: "X-Content-Type-Options", value: "nosniff" }, { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" }] },
+      { source: "/:path*", headers: [
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        { key: "X-Frame-Options", value: "SAMEORIGIN" },
+        { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
+        { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+      ] },
       // Personal and tool pages are for people, not search results. A header works for pages that are client components.
       { source: "/:page(watch|course|practice|results|history|liked|watch-later|progress|settings|playlists)", headers: [{ key: "X-Robots-Tag", value: "noindex, follow" }] },
       { source: "/roadmaps/new", headers: [{ key: "X-Robots-Tag", value: "noindex, follow" }] },
