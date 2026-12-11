@@ -11,6 +11,17 @@ export const metadata: Metadata = {
 export default function LearnIndex() {
   return (
     <article style={{ maxWidth: 860, margin: "0 auto", padding: "16px 0" }}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "ItemList",
+            name: "Free programming topics on GeeksTube",
+            itemListElement: TOPICS.map((t, i) => ({ "@type": "ListItem", position: i + 1, name: t.h1, url: `https://www.geekstube.tech/learn/${t.slug}` })),
+          }),
+        }}
+      />
       <h1>Learn programming and tech topics for free</h1>
       <p>Choose a topic. Each page lists free full courses and videos for that topic, ordered by level and then by views, likes and course quality. See <Link href="/how-we-choose">how videos are chosen</Link>.</p>
       <ul>
