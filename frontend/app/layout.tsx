@@ -4,7 +4,7 @@ import "./globals.css";
 import "./trust.css";
 
 const SITE = "https://www.geekstube.tech";
-const DESC = "Free programming videos, full courses and step-by-step roadmaps in one place. Pick a topic, follow a path, or describe a problem and find videos for it.";
+const DESC = "Programming videos that developers actually recommend, taken from real discussions on Hacker News, Stack Exchange and developer forums. Plus free full courses and step-by-step roadmaps.";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -20,12 +20,12 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   other: { "google-adsense-account": "ca-pub-3011969752829047" },
   metadataBase: new URL(SITE),
-  title: { default: "GeeksTube: free programming courses, videos and roadmaps", template: "%s | GeeksTube" },
+  title: { default: "GeeksTube: programming videos developers actually recommend", template: "%s | GeeksTube" },
   description: DESC,
   applicationName: "GeeksTube",
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 } },
-  openGraph: { type: "website", siteName: "GeeksTube", title: "GeeksTube: free programming courses, videos and roadmaps", description: DESC, locale: "en_US" },
-  twitter: { card: "summary_large_image", title: "GeeksTube: free programming courses, videos and roadmaps", description: DESC, creator: "@AsifAffaan" },
+  openGraph: { type: "website", siteName: "GeeksTube", title: "GeeksTube: programming videos developers actually recommend", description: DESC, locale: "en_US" },
+  twitter: { card: "summary_large_image", title: "GeeksTube: programming videos developers actually recommend", description: DESC, creator: "@AsifAffaan" },
   // Paste the Search Console token here (the content="..." value) if you verify with the HTML tag method.
   verification: { google: process.env.NEXT_PUBLIC_GOOGLE_VERIFICATION || undefined },
 };

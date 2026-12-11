@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "GeeksTube: free programming courses, videos and roadmaps",
+    name: "GeeksTube: programming videos developers actually recommend",
     short_name: "GeeksTube",
     description: "Free programming videos and full courses that developers recommend.",
     start_url: "/",

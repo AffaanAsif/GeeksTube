@@ -3,9 +3,9 @@ import type { Metadata } from "next";
 import HomeClient from "@/components/HomeClient";
 
 export const metadata: Metadata = {
-  description: "Free programming videos, full courses and step-by-step roadmaps in one place. Pick a topic, follow a path, or describe a problem and find videos for it.",
+  description: "Programming videos that developers actually recommend, taken from real discussions on Hacker News, Stack Exchange and developer forums. Plus free full courses and step-by-step roadmaps.",
   alternates: { canonical: "/" },
-  openGraph: { type: "website", url: "https://www.geekstube.tech", siteName: "GeeksTube", title: "GeeksTube: free programming courses, videos and roadmaps", description: "Free programming videos, full courses and step-by-step roadmaps in one place. Pick a topic, follow a path, or describe a problem and find videos for it.", locale: "en_US" },
+  openGraph: { type: "website", url: "https://www.geekstube.tech", siteName: "GeeksTube", title: "GeeksTube: programming videos developers actually recommend", description: "Programming videos that developers actually recommend, taken from real discussions on Hacker News, Stack Exchange and developer forums. Plus free full courses and step-by-step roadmaps.", locale: "en_US" },
 };
 
 const API = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/$/, "");
@@ -32,7 +32,21 @@ export default async function HomePage() {
   const top = await topVideos();
   return (
     <>
-      <h1 className="sr-only">GeeksTube: free programming courses, videos and roadmaps</h1>
+      <section style={{ margin: "4px 0 18px", maxWidth: 820 }}>
+        <h1 style={{ margin: "0 0 8px", fontSize: "clamp(24px, 4vw, 34px)", lineHeight: 1.15, letterSpacing: "-0.02em" }}>
+          Programming videos developers actually recommend
+        </h1>
+        <p style={{ margin: "0 0 12px", color: "var(--text-2)", fontSize: 15, lineHeight: 1.5 }}>
+          Every video here was recommended by real people in real discussions, on Hacker News, Stack Exchange and
+          developer forums. Open a video to read what they said about it. Free courses and step-by-step roadmaps too.
+        </p>
+        <p style={{ margin: 0, fontSize: 14, display: "flex", gap: 16, flexWrap: "wrap" }}>
+          <Link href="/categories">Browse by topic</Link>
+          <Link href="/roadmaps">Roadmaps</Link>
+          <Link href="/courses">Free courses</Link>
+          <Link href="/how-we-choose">How videos are chosen</Link>
+        </p>
+      </section>
       {top.length > 0 && (
         <script
           type="application/ld+json"
