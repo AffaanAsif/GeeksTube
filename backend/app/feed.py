@@ -14,7 +14,7 @@ from .sources import hackernews, youtube
 
 REFRESH_AFTER = 6 * 3600  # seconds before the feed is rebuilt in the background
 FEED_SIZE = 15000  # videos kept in the feed
-CATALOG_IN_FEED = 15000  # best catalog videos mixed into the feed; the rest of the catalog stays searchable
+CATALOG_IN_FEED = 0  # home feed = only videos people recommended; the whole catalog stays searchable
 POOL_TTL = 600  # seconds the prepared feed is reused before it is rebuilt
 QUICK_SIZE = 48  # videos fetched synchronously the very first time, so the page is not empty
 FULL_ENOUGH = 300  # below this many videos a full crawl is still worth running
