@@ -76,7 +76,7 @@ async def _page(client: httpx.AsyncClient, params: dict) -> list[dict]:
 
 
 async def video_feed(
-    s: Settings, since_year: int = 2013, pages: int = 2, min_points: int = 5, quarterly: bool = False
+    s: Settings, since_year: int = 2013, pages: int = 2, min_points: int = 3, quarterly: bool = False
 ) -> list[Mention]:
     """Videos Hacker News keeps recommending: stories that ARE a YouTube link, plus comments that link one.
 
