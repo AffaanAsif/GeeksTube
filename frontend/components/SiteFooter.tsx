@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { CONTACT_EMAIL, REPO, feedbackMail } from "@/lib/site";
+import { REPO } from "@/lib/site";
+import FeedbackButton from "./FeedbackButton";
 
 export default function SiteFooter() {
   return (
@@ -27,7 +28,7 @@ export default function SiteFooter() {
           YouTube&apos;s own player. Not affiliated with YouTube.
         </p>
       </footer>
-      <a className="fb-btn" href={feedbackMail()} aria-label="Send feedback">Feedback</a>
+      <FeedbackButton />
     </>
   );
 }
