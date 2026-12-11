@@ -33,6 +33,19 @@ export default async function HomePage() {
   return (
     <>
       <h1 className="sr-only">GeeksTube: free programming courses, videos and roadmaps</h1>
+      {top.length > 0 && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "ItemList",
+              name: "Popular programming videos on GeeksTube",
+              itemListElement: top.slice(0, 20).map((v, i) => ({ "@type": "ListItem", position: i + 1, name: v.title, url: `https://www.geekstube.tech/video/${encodeURIComponent(v.video_id)}` })),
+            }),
+          }}
+        />
+      )}
       <HomeClient />
       <section className="about-seo" style={{ margin: "32px 0 24px", maxWidth: 900 }}>
         <h2>Learn tech without the noise</h2>
