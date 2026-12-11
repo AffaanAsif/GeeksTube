@@ -44,7 +44,7 @@ export default async function VideoPage({ params }: Props) {
     description: blurb(v),
     thumbnailUrl: v.thumbnail ? [v.thumbnail] : undefined,
     uploadDate: v.published || undefined,
-    duration: isoDuration(v.duration || 0),
+    duration: v.duration ? isoDuration(v.duration) : undefined,
     embedUrl: embed,
     isFamilyFriendly: true,
     inLanguage: "en",
