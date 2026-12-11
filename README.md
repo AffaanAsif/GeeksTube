@@ -55,6 +55,8 @@ https://github.com/user-attachments/assets/d0fe2e90-af3a-4127-8632-6b3fa9242f87
 
 ## How it works
 
+<p align="center"><img src="docs/flow.gif" alt="Animated flow: collect, extract, count people, check, feed" width="100%"></p>
+
 1. **Collect.** Read Hacker News (the full public archive), Stack Exchange, GitHub lists, Discourse forums, Lobsters and Lemmy.
 2. **Extract.** Pull every YouTube link and timestamp out of posts, answers and comments.
 3. **Count people, not mentions.** A video is kept only when at least two different authors recommend it.
@@ -66,6 +68,8 @@ Videos always play in YouTube's own player. GeeksTube links to them and never ho
 ## Run it yourself
 
 You need **Python 3.12 or 3.13** and **Node 20+**.
+
+<p align="center"><img src="docs/collector.gif" alt="Terminal: the collector reads the Hacker News archive and writes the snapshot" width="100%"></p>
 
 ```bash
 # Backend
