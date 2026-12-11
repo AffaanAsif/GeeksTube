@@ -158,7 +158,7 @@ export default function WatchPage() {
       w.postMessage(JSON.stringify({ event: "command", func: "seekTo", args: [t, true] }), "*");
       w.postMessage(JSON.stringify({ event: "command", func: "playVideo", args: [] }), "*");
     } else setJump(t);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }
   useEffect(() => {
     if (video) {
