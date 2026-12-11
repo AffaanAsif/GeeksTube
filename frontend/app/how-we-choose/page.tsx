@@ -4,7 +4,7 @@ import { UPDATED } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "How videos are chosen",
-  description: "How GeeksTube picks and orders free tech videos and courses, and what its limits are.",
+  description: "How GeeksTube picks and orders free tech videos and courses: what counts in favour of a video, how results are ranked and what the method cannot do.",
   alternates: { canonical: "/how-we-choose" },
 };
 
