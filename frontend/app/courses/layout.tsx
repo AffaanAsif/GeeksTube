@@ -3,8 +3,8 @@ import { Suspense } from "react";
 import PageIntro from "@/components/PageIntro";
 
 export const metadata: Metadata = {
-  title: "Free programming courses",
-  description: "Full free programming courses from trusted channels, grouped by provider and topic, with beginner-first ordering.",
+  title: "Free full programming courses, beginner first",
+  description: "Browse free full-length programming courses and lectures from known channels, grouped by provider and topic, with beginner courses listed first.",
   alternates: { canonical: "/courses" },
 };
 

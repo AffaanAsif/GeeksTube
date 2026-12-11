@@ -88,7 +88,7 @@ function Courses() {
     return (
       <>
         <div className="section-head">
-          <h2>{slug ? current?.name ?? "Courses" : `Courses and lectures: ${q}`}</h2>
+          <h1>{slug ? current?.name ?? "Courses" : `Courses and lectures: ${q}`}</h1>
           <Link href="/courses" className="evidence">Back to all courses</Link>
         </div>
         {search}
@@ -104,7 +104,7 @@ function Courses() {
   const list = shelves ?? [];
   return (
     <>
-      <div className="section-head"><h1>Courses</h1><span>Free lectures from {providers.length || "many"} sources, played right here</span></div>
+      <div className="section-head"><h1>Free programming courses</h1><span>Free lectures from {providers.length || "many"} sources, played right here</span></div>
       {search}
       <RecommendedCourses />
       <div className="chips">
