@@ -11,7 +11,7 @@ export default function Privacy() {
   return (
     <article className="doc">
       <h1>Privacy</h1>
-      <p className="lead">Short version: there are no accounts. Your notes stay on your device. The site may show Google AdSense ads, which can use cookies.</p>
+      <p className="lead">Short version: you do not need an account. Your notes stay on your device unless you choose to sign in. The site may show Google AdSense ads, which can use cookies.</p>
       <h2>Stored in your browser only</h2>
       <p>These are saved in your browser&apos;s local storage and are never sent to GeeksTube servers:</p>
       <ul>
@@ -21,6 +21,12 @@ export default function Privacy() {
         <li>The state of the practice terminal for each video.</li>
       </ul>
       <p>Clearing your browser data, or using Reset in the terminal, removes them. You can also clear them from Settings.</p>
+      <h2>Optional sign-in</h2>
+      <p>
+        If you sign in (Google, GitHub or an email link), your email address and a copy of the data listed above are stored in your own
+        private row in our database, run by Supabase, so your progress follows you between devices. Only you can read it. Sign out and it is
+        removed from that device. To delete your account data, email {CONTACT_EMAIL} from the address you signed in with.
+      </p>
       <h2>The practice terminal</h2>
       <ul>
         <li>It runs inside your browser in a sandbox. It has no network access and cannot reach other sites or computers.</li>
