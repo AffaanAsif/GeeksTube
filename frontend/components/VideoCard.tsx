@@ -18,7 +18,7 @@ export function watchHref(v: VideoResult, q: string) {
   return `/watch?${p.toString()}`;
 }
 
-export function Thumb({ v, q, progress }: { v: VideoResult; q: string; progress?: number }) {
+export function Thumb({ v, q, progress, priority }: { v: VideoResult; q: string; progress?: number; priority?: boolean }) {
   const [broken, setBroken] = useState(!v.thumbnail);
   const len = v.segment.end - v.segment.start;
   const hasSeg = v.segment.from_transcript || v.segment.start > 0;
@@ -31,7 +31,7 @@ export function Thumb({ v, q, progress }: { v: VideoResult; q: string; progress?
         </div>
       ) : (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={v.thumbnail} alt="" loading="lazy" decoding="async" width={320} height={180} onError={() => setBroken(true)} />
+        <img src={v.thumbnail} alt="" loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : "auto"} decoding="async" width={320} height={180} onError={() => setBroken(true)} />
       )}
       {hasSeg && v.segment.end > v.segment.start && (
         <span className="badge seg">Segment {range(v.segment.start, v.segment.end)}</span>
@@ -74,10 +74,10 @@ export function VerdictBadge({ v }: { v: VideoResult }) {
   return <span className={`verdict ${v.verdict}`}>{label}</span>;
 }
 
-export default function VideoCard({ v, q, progress }: { v: VideoResult; q: string; progress?: number }) {
+export default function VideoCard({ v, q, progress, priority }: { v: VideoResult; q: string; progress?: number; priority?: boolean }) {
   return (
     <article className="card">
-      <Thumb v={v} q={q} progress={progress} />
+      <Thumb v={v} q={q} progress={progress} priority={priority} />
       <div className="meta">
         <Avatar name={v.channel} id={v.video_id} />
         <div>

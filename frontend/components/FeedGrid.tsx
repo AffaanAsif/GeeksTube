@@ -130,7 +130,7 @@ export default function FeedGrid({
       {videos.length === 0 && <GridSkeleton n={12} />}
       {videos.length > 0 && (
         <div className="grid">
-          {videos.map((v) => <VideoCard key={v.video_id} v={v} q="" />)}
+          {videos.map((v, i) => <VideoCard key={v.video_id} v={v} q="" priority={i < 4} />)}
         </div>
       )}
       {videos.length > 0 && loading && <GridSkeleton n={4} />}
