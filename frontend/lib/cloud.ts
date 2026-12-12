@@ -324,6 +324,75 @@ export async function sendMagicLink(email: string): Promise<string> {
   }
 }
 
+function saveAuthSession(j: { access_token: string; refresh_token: string; expires_at?: number; expires_in?: number; user: { id: string; email?: string } }) {
+  writeSession({
+    access_token: j.access_token,
+    refresh_token: j.refresh_token,
+    expires_at: j.expires_at ?? Math.floor(Date.now() / 1000) + (j.expires_in ?? 3600),
+    user: { id: j.user.id, email: j.user.email ?? "" },
+  });
+}
+
+async function authCall(path: string, body: object): Promise<{ ok: boolean; j: any }> {
+  const r = await fetch(`${BASE}/auth/v1/${path}`, {
+    method: "POST",
+    headers: { apikey: ANON, "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const j = await r.json().catch(() => ({}));
+  return { ok: r.ok, j };
+}
+
+const niceError = (j: any, fallback: string) => {
+  const m: string = j?.msg || j?.error_description || j?.message || "";
+  if (/invalid login/i.test(m)) return "Wrong email or password.";
+  if (/already registered/i.test(m)) return "That email already has an account. Log in instead.";
+  if (/at least|password should/i.test(m)) return "Password must be at least 6 characters.";
+  if (/not confirmed/i.test(m)) return "Confirm your email first. Check your inbox for the link.";
+  if (/rate limit|too many/i.test(m)) return "Too many tries. Wait a minute and try again.";
+  return m || fallback;
+};
+
+// Returns "" on success (the page then reloads), otherwise a message to show.
+export async function passwordSignIn(email: string, password: string): Promise<string> {
+  try {
+    const { ok, j } = await authCall("token?grant_type=password", { email, password });
+    if (!ok) return niceError(j, "Could not log in. Try again.");
+    saveAuthSession(j);
+    window.location.href = "/account";
+    return "";
+  } catch {
+    return "Could not reach the sign-in service.";
+  }
+}
+
+// Returns { error } or { confirm: true } when an email must be confirmed first.
+export async function passwordSignUp(email: string, password: string): Promise<{ error?: string; confirm?: boolean }> {
+  try {
+    const { ok, j } = await authCall(`signup?redirect_to=${encodeURIComponent(window.location.origin + "/account")}`, { email, password });
+    if (!ok) return { error: niceError(j, "Could not create the account. Try again.") };
+    if (j.access_token) {
+      saveAuthSession(j);
+      window.location.href = "/account";
+      return {};
+    }
+    // Supabase hides whether an email already exists: an empty identities list means it does.
+    if (Array.isArray(j.identities) && j.identities.length === 0) return { error: "That email already has an account. Log in instead." };
+    return { confirm: true };
+  } catch {
+    return { error: "Could not reach the sign-in service." };
+  }
+}
+
+export async function sendPasswordReset(email: string): Promise<string> {
+  try {
+    const { ok, j } = await authCall(`recover?redirect_to=${encodeURIComponent(window.location.origin + "/account")}`, { email });
+    return ok ? "" : niceError(j, "Could not send the reset email.");
+  } catch {
+    return "Could not reach the sign-in service.";
+  }
+}
+
 export async function signOut() {
   try {
     if (lget(DIRTY_KEY) === "1") await push();
