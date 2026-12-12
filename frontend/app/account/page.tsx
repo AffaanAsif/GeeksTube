@@ -36,8 +36,6 @@ function Mark() {
   );
 }
 
-const SAVED_ITEMS = ["Watch history and liked videos", "Playlists and watch later", "Notes and timestamp notes", "Daily goal, streak and roadmap progress"];
-
 function timeAgo(ms: number) {
   if (!ms) return "";
   const s = Math.max(1, Math.round((Date.now() - ms) / 1000));
@@ -186,59 +184,50 @@ export default function AccountPage() {
   }
 
   /* ---------- signed out ---------- */
-  const showSocial = providers ? providers.google || providers.github : false;
   const showEmail = providers ? providers.email : true;
+  function social(p: "google" | "github") {
+    if (providers && !providers[p]) {
+      setErr(`${p === "google" ? "Google" : "GitHub"} sign-in is not switched on yet. Use your email below.`);
+      return;
+    }
+    signInWith(p);
+  }
   return (
     <div className="acct-wrap">
-      <div className="acct-card">
+      <div className="acct-card plain">
         <Mark />
         <h1>Sign in to GeeksTube</h1>
-        <p className="acct-sub">Keep your progress, notes and playlists on your account instead of only in this browser.</p>
+        <p className="acct-sub">Save your progress, notes and playlists to your account.</p>
         {st.message && <p className="acct-err" role="alert">{st.message}</p>}
 
-        {showSocial && (
-          <div className="acct-social">
-            {providers?.google && (
-              <button className="acct-oauth google" onClick={() => signInWith("google")}><GoogleLogo /> Continue with Google</button>
-            )}
-            {providers?.github && (
-              <button className="acct-oauth github" onClick={() => signInWith("github")}><GithubLogo /> Continue with GitHub</button>
-            )}
-          </div>
-        )}
-        {showSocial && showEmail && <div className="acct-or"><span>or</span></div>}
+        <div className="acct-social">
+          <button className="acct-oauth google" onClick={() => social("google")}><GoogleLogo /> Continue with Google</button>
+          <button className="acct-oauth github" onClick={() => social("github")}><GithubLogo /> Continue with GitHub</button>
+        </div>
 
         {showEmail && (
-          <form onSubmit={send} noValidate>
-            <label htmlFor="acct-email" className="acct-field-label">Email address</label>
-            <input
-              id="acct-email"
-              ref={emailRef}
-              type="email"
-              inputMode="email"
-              autoComplete="email"
-              value={email}
-              onChange={(e) => { setEmail(e.target.value); setErr(""); }}
-              placeholder="you@example.com"
-              aria-invalid={!!err}
-              aria-describedby={err ? "acct-err" : undefined}
-            />
-            {err && <p className="acct-err" id="acct-err" role="alert">{err}</p>}
-            <button className="acct-btn primary wide" disabled={busy}>{busy ? "Sending link..." : "Email me a sign-in link"}</button>
-            <p className="acct-fine">No password needed. We email you a link and you are in.</p>
-          </form>
+          <>
+            <div className="acct-or"><span>or</span></div>
+            <form onSubmit={send} noValidate>
+              <input
+                id="acct-email"
+                ref={emailRef}
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => { setEmail(e.target.value); setErr(""); }}
+                placeholder="Email address"
+                aria-label="Email address"
+                aria-invalid={!!err}
+              />
+              <button className="acct-btn primary wide" disabled={busy}>{busy ? "Sending link..." : "Continue with email"}</button>
+            </form>
+          </>
         )}
-
-        <ul className="acct-list" aria-label="What gets saved">
-          {SAVED_ITEMS.map((t) => (
-            <li key={t}>
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-              {t}
-            </li>
-          ))}
-        </ul>
+        {err && <p className="acct-err" role="alert">{err}</p>}
         <p className="acct-fine">
-          What you already saved on this device is kept and added to your account. By signing in you agree to the <Link href="/terms">terms</Link> and <Link href="/privacy">privacy page</Link>.
+          By continuing you agree to the <Link href="/terms">terms</Link> and <Link href="/privacy">privacy page</Link>.
         </p>
       </div>
     </div>
