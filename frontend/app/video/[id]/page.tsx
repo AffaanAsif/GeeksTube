@@ -16,7 +16,10 @@ function mins(sec: number) {
 
 function blurb(v: VideoResult) {
   const kind = v.course ? "full free course" : "video";
-  return `${v.title} is a ${mins(v.duration)} ${kind} by ${v.channel}${v.level ? ` for ${v.level} learners` : ""}, picked by GeeksTube for its views and likes. Watch it free.`;
+  const why = v.threads > 0
+    ? `recommended by developers in ${v.threads} public ${v.threads === 1 ? "thread" : "threads"}`
+    : "picked by GeeksTube for its views and likes";
+  return `${v.title} is a ${mins(v.duration)} ${kind} by ${v.channel}${v.level ? ` for ${v.level} learners` : ""}, ${why}. Watch it free.`;
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
