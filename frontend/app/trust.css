@@ -57,8 +57,8 @@
 .acct-card input[aria-invalid="true"] { border-color: #ff6b6b; }
 .acct-btn { min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font-size: 14px; font-weight: 600; cursor: pointer; }
 .acct-btn:hover { background: var(--bg-hover); }
-.acct-btn.primary { background: linear-gradient(135deg, #ff4d6d, #ff8a3d); color: #fff; border: 0; }
-.acct-btn.primary:hover { filter: brightness(1.07); background: linear-gradient(135deg, #ff4d6d, #ff8a3d); }
+.acct-btn.primary { background: var(--text); color: var(--bg); border: 0; }
+.acct-btn.primary:hover { filter: brightness(.9); background: var(--text); }
 .acct-btn.wide { width: 100%; margin-top: 12px; border-radius: 12px; min-height: 46px; font-size: 15px; }
 .acct-btn:disabled { opacity: .6; cursor: default; filter: none; }
 .acct-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
@@ -100,3 +100,19 @@
 .fb-go.ghost { background: var(--bg-chip); color: var(--text); border: 1px solid var(--line); }
 .fb-note { margin: 10px 0 0; font-size: 12px; color: var(--text-2); }
 @media (max-width: 900px) { .fb-panel { bottom: 130px; right: 12px; } }
+
+/* simple sign-in */
+.acct-card.plain { background: transparent; border: 0; box-shadow: none; max-width: 340px; text-align: center; padding-top: 40px; }
+.acct-card.plain .acct-mark { background: transparent; border: 1px solid var(--line); }
+.acct-card.plain .acct-mark svg { stroke: var(--text); }
+.acct-card.plain h1 { font-size: 22px; }
+.acct-card.plain .acct-sub { margin-bottom: 22px; }
+.acct-card.plain .acct-oauth { border-radius: 999px; }
+.acct-card.plain .acct-oauth.github { background: transparent; color: var(--text); border-color: var(--line); }
+.acct-card.plain input[type="email"] { border-radius: 999px; text-align: left; }
+.acct-card.plain .acct-btn.wide { border-radius: 999px; }
+/* chat-style feedback */
+.fb-chat { display: grid; gap: 8px; margin-bottom: 10px; }
+.fb-b { max-width: 85%; padding: 8px 12px; border-radius: 14px; font-size: 14px; line-height: 1.4; background: var(--bg-chip); border: 1px solid var(--line); }
+.fb-b.me { justify-self: end; background: var(--text); color: var(--bg); border-color: var(--text); }
+.fb-quick { display: flex; flex-wrap: wrap; gap: 6px; justify-self: end; }
