@@ -116,3 +116,26 @@
 .fb-b { max-width: 85%; padding: 8px 12px; border-radius: 14px; font-size: 14px; line-height: 1.4; background: var(--bg-chip); border: 1px solid var(--line); }
 .fb-b.me { justify-self: end; background: var(--text); color: var(--bg); border-color: var(--text); }
 .fb-quick { display: flex; flex-wrap: wrap; gap: 6px; justify-self: end; }
+
+/* login layout */
+.acct-card.plain.left { text-align: left; max-width: 380px; padding-top: 28px; }
+.acct-card.plain.left h1 { text-align: center; margin-top: 22px; }
+.acct-card.plain.left .acct-sub { text-align: center; }
+.acct-tabs { display: flex; justify-content: center; gap: 6px; }
+.acct-tabs button { background: transparent; border: 1px solid transparent; color: var(--text-2); padding: 6px 14px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.acct-tabs button.on { background: var(--bg-chip); border-color: var(--line); color: var(--text); }
+.acct-card.plain.left input[type="email"], .acct-card.plain.left input[type="password"], .acct-card.plain.left .acct-pwbox input[type="text"] { width: 100%; min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg-input); color: var(--text); font-size: 14px; margin-bottom: 14px; }
+.acct-card.plain.left input:focus { outline: 2px solid var(--text); outline-offset: 1px; }
+.acct-card.plain.left .acct-btn.wide, .acct-card.plain.left .acct-oauth { border-radius: 10px; }
+.acct-card.plain.left .acct-btn.wide { margin-top: 4px; min-height: 46px; }
+.acct-card.plain.left .acct-oauth { min-height: 44px; font-size: 14px; }
+.acct-pwrow { display: flex; justify-content: space-between; align-items: baseline; }
+.acct-forgot { background: none; border: 0; color: var(--text-2); font-size: 12px; cursor: pointer; padding: 0; text-decoration: underline; }
+.acct-pwbox { position: relative; }
+.acct-pwbox input { padding-right: 42px !important; }
+.acct-eye { position: absolute; right: 6px; top: 6px; width: 32px; height: 32px; background: none; border: 0; color: var(--text-2); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.acct-ok { margin: 0 0 10px; color: #2fbf71; font-size: 13px; line-height: 1.45; }
+.acct-switch { margin: 18px 0 0; text-align: center; font-size: 13px; color: var(--text-2); }
+.acct-switch button { background: none; border: 0; color: var(--text); font-weight: 600; text-decoration: underline; cursor: pointer; font-size: 13px; padding: 0; }
+.acct-fine.center { text-align: center; }
+.acct-card.plain.left .acct-err { margin: 0 0 10px; }
