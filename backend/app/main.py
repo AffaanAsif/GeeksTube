@@ -247,6 +247,10 @@ def course_list(slug: str, q: str = Query("", max_length=100)):
 def one_video(video_id: str):
     d = catalog.get(video_id)
     if not d:
+        # Videos people recommended (the home feed) live in the feed table, not the catalog.
+        item = db.feed_item(video_id)
+        if item:
+            return item
         raise HTTPException(404, "not in the catalog")
     d["_rank"] = 0.0
     d["course"], d["free_course"] = bool(d["course"]), bool(d["free_course"])

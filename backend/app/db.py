@@ -163,6 +163,13 @@ def save_feed(videos: list[dict], prune_days: float | None = None) -> None:
             c.execute("DELETE FROM feed WHERE updated_at < ?", (now - prune_days * 86400,))
 
 
+def feed_item(video_id: str) -> dict | None:
+    """One stored feed video (with its evidence), or None."""
+    with conn() as c:
+        row = c.execute("SELECT payload FROM feed WHERE video_id=?", (video_id,)).fetchone()
+    return json.loads(row["payload"]) if row else None
+
+
 def feed_stamp() -> tuple[int, float]:
     """(how many videos the stored feed has, when it was last updated): a cheap check that reads no payloads."""
     with conn() as c:
