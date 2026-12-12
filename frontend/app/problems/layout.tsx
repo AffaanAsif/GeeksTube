@@ -3,8 +3,8 @@ import { Suspense } from "react";
 import PageIntro from "@/components/PageIntro";
 
 export const metadata: Metadata = {
-  title: "Solve a coding problem",
-  description: "Describe the problem you are stuck on and get videos and answers from the community that solve it.",
+  title: "Fix a coding error with a video",
+  description: "Paste a coding error or describe the bug you are stuck on, and get videos and community answers that fix it. Free, for any language.",
   alternates: { canonical: "/problems" },
 };
 
