@@ -176,7 +176,9 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         <div className="top-right">
           {cloudEnabled && (cloud.user
             ? <Link href="/account" className="signin-btn avatar" aria-label="Your account">{(cloud.user.email || "?").charAt(0)}</Link>
-            : <Link href="/account" className="signin-btn">Sign in</Link>)}
+            : cloud.ready
+              ? <Link href="/account" className="signin-btn">Sign in</Link>
+              : <span className="signin-btn ph" aria-hidden="true">Sign in</span>)}
           <Link href="/how-it-works" className="icon-btn hide-sm" aria-label="How it works"><Ico name="help" /></Link>
           <button className="icon-btn" onClick={toggleTheme} aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}>
             <Ico name={theme === "dark" ? "moon" : "sun"} />
