@@ -16,9 +16,15 @@ const synced = (k: string) => (k.startsWith("gf_") || k.startsWith("lt_") || k.s
 
 export type CloudUser = { id: string; email: string };
 type Session = { access_token: string; refresh_token: string; expires_at: number; user: CloudUser };
-export type CloudState = { user: CloudUser | null; status: "idle" | "syncing" | "synced" | "error"; message: string };
+export type CloudState = {
+  user: CloudUser | null;
+  status: "idle" | "syncing" | "synced" | "error";
+  message: string;
+  ready: boolean; // true once we know whether this browser has a saved session
+  lastSynced: number; // ms timestamp of the last successful sync, 0 if none yet
+};
 
-export const SERVER_STATE: CloudState = { user: null, status: "idle", message: "" };
+export const SERVER_STATE: CloudState = { user: null, status: "idle", message: "", ready: false, lastSynced: 0 };
 let state: CloudState = SERVER_STATE;
 const listeners = new Set<() => void>();
 function setState(p: Partial<CloudState>) {
@@ -73,7 +79,7 @@ async function accessToken(): Promise<string | null> {
     });
     if (!r.ok) {
       clearSession();
-      setState({ user: null, status: "idle" });
+      setState({ user: null, status: "idle", message: "Your session expired. Please sign in again." });
       return null;
     }
     const j = await r.json();
@@ -232,7 +238,7 @@ function schedulePush() {
     try {
       setState({ status: "syncing" });
       await push();
-      setState({ status: "synced", message: "" });
+      setState({ status: "synced", message: "", lastSynced: Date.now() });
     } catch {
       setState({ status: "error", message: "Could not save. It will retry on your next change." });
     }
@@ -262,14 +268,16 @@ export async function initSync() {
     onLocalChange(this, k);
   };
 
+  const before = readSession();
+  if (before) setState({ user: before.user });
   const msg = await captureRedirect();
   const s = readSession();
-  setState({ user: s?.user ?? null, message: msg });
+  setState({ user: s?.user ?? null, message: msg, ready: true });
   if (!s) return;
   try {
     setState({ status: "syncing" });
     const changed = await pull();
-    setState({ status: "synced" });
+    setState({ status: "synced", lastSynced: Date.now() });
     const stamp = Number(window.sessionStorage.getItem(RELOAD_KEY) || 0);
     if (changed && Date.now() - stamp > 10000) {
       window.sessionStorage.setItem(RELOAD_KEY, String(Date.now()));
@@ -285,7 +293,7 @@ export async function syncNow() {
     setState({ status: "syncing", message: "" });
     if (lget(DIRTY_KEY) === "1") await push();
     const changed = await pull();
-    setState({ status: "synced" });
+    setState({ status: "synced", lastSynced: Date.now() });
     if (changed) window.location.reload();
   } catch {
     setState({ status: "error", message: "Could not sync right now." });
@@ -322,5 +330,18 @@ export async function signOut() {
   clearSession();
   replaceLocal({}); // the copy is safe in the cloud; do not leave it on a shared device
   setState({ user: null, status: "idle", message: "" });
-  window.location.href = "/";
+  window.location.href = "/account";
+}
+
+export type Providers = { google: boolean; github: boolean; email: boolean };
+let providersCache: Promise<Providers> | null = null;
+// Ask Supabase which sign-in methods are switched on, so we only show buttons that will work.
+export function getProviders(): Promise<Providers> {
+  if (!providersCache) {
+    providersCache = fetch(`${BASE}/auth/v1/settings`, { headers: { apikey: ANON } })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error("settings"))))
+      .then((j) => ({ google: !!j.external?.google, github: !!j.external?.github, email: j.external?.email !== false }))
+      .catch(() => ({ google: false, github: false, email: true }));
+  }
+  return providersCache;
 }
