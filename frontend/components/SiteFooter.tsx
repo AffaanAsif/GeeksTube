@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { REPO } from "@/lib/site";
-import FeedbackButton from "./FeedbackButton";
 
 export default function SiteFooter() {
   return (
@@ -28,7 +27,6 @@ export default function SiteFooter() {
           YouTube&apos;s own player. Not affiliated with YouTube.
         </p>
       </footer>
-      <FeedbackButton />
     </>
   );
 }
