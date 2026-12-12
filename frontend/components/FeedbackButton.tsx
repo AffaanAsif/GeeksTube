@@ -4,11 +4,11 @@ import { useEffect, useState } from "react";
 import { CONTACT_EMAIL, REPO_ISSUES } from "@/lib/site";
 
 const KINDS = [
-  { id: "bug", label: "Something is broken", tag: "Bug" },
-  { id: "video", label: "A video is wrong or off-topic", tag: "Video" },
+  { id: "love", label: "Good", tag: "Praise" },
+  { id: "confusing", label: "Confusing", tag: "Confusing" },
+  { id: "bug", label: "Broken", tag: "Bug" },
   { id: "idea", label: "I have an idea", tag: "Idea" },
-  { id: "confusing", label: "Something is confusing", tag: "Confusing" },
-  { id: "love", label: "I like it", tag: "Praise" },
+  { id: "video", label: "Wrong video", tag: "Video" },
 ];
 
 export default function FeedbackButton() {
@@ -43,26 +43,41 @@ export default function FeedbackButton() {
       {open && (
         <div className="fb-panel" role="dialog" aria-label="Send feedback">
           <div className="fb-head">
-            <b>What is this about?</b>
+            <b>Feedback</b>
             <button className="fb-x" onClick={() => setOpen(false)} aria-label="Close">×</button>
           </div>
-          <div className="fb-chips">
-            {KINDS.map((k) => (
-              <button key={k.id} className={`fb-chip${kind === k.id ? " on" : ""}`} onClick={() => setKind(k.id)}>{k.label}</button>
-            ))}
+          <div className="fb-chat">
+            <div className="fb-b">Hey! How is GeeksTube for you?</div>
+            {!kind && (
+              <div className="fb-quick">
+                {KINDS.map((k) => (
+                  <button key={k.id} className="fb-chip" onClick={() => setKind(k.id)}>{k.label}</button>
+                ))}
+              </div>
+            )}
+            {kind && (
+              <>
+                <div className="fb-b me">{KINDS.find((k) => k.id === kind)?.label}</div>
+                <div className="fb-b">Thanks. Want to tell us more? (optional)</div>
+              </>
+            )}
           </div>
-          <textarea
-            className="fb-text"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder="Add details if you like (optional)"
-            rows={3}
-            maxLength={1500}
-          />
-          <div className="fb-send">
-            <a className="fb-go" href={mail} onClick={() => setOpen(false)}>Send by email</a>
-            <a className="fb-go ghost" href={gh} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}>Post on GitHub</a>
-          </div>
+          {kind && (
+            <>
+              <textarea
+                className="fb-text"
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                placeholder="Type here"
+                rows={3}
+                maxLength={1500}
+              />
+              <div className="fb-send">
+                <a className="fb-go" href={mail} onClick={() => setOpen(false)}>Send by email</a>
+                <a className="fb-go ghost" href={gh} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}>GitHub</a>
+              </div>
+            </>
+          )}
           <p className="fb-note">The page you are on is added automatically. No account needed for email.</p>
         </div>
       )}
