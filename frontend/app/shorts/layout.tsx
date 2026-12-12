@@ -3,8 +3,8 @@ import { Suspense } from "react";
 import PageIntro from "@/components/PageIntro";
 
 export const metadata: Metadata = {
-  title: "Tech shorts",
-  description: "Quick, useful tech and coding shorts picked for what they teach.",
+  title: "Short coding tutorials and tech shorts",
+  description: "Short coding tutorials and tech shorts under a minute or two: quick programming tips, tools and explanations, picked for what they teach.",
   alternates: { canonical: "/shorts" },
 };
 
