@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import HomeClient from "@/components/HomeClient";
+import type { FeedResponse } from "@/lib/types";
 
 export const metadata: Metadata = {
   description: "Programming videos that developers actually recommend, taken from real discussions on Hacker News, Stack Exchange and developer forums. Plus free full courses and step-by-step roadmaps.",
@@ -9,26 +10,27 @@ export const metadata: Metadata = {
 
 const API = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/$/, "");
 
-type Item = { video_id: string; title: string; channel: string };
-
-// Fetched on the server (and cached for 10 minutes), so search engines get real text and links
-// even before the browser app below has loaded, and even if the API is slow to wake up.
-async function topVideos(): Promise<Item[]> {
+// The first page of the feed, fetched on the server and cached for 10 minutes. It goes into the HTML,
+// so the first thumbnails start loading at once (fast LCP) and search engines see real links.
+async function firstPage(): Promise<FeedResponse | null> {
   try {
     const ctl = new AbortController();
     const t = setTimeout(() => ctl.abort(), 6000);
     const r = await fetch(`${API}/api/feed?limit=24&seed=1`, { next: { revalidate: 600 }, signal: ctl.signal });
     clearTimeout(t);
-    if (!r.ok) return [];
-    const j = await r.json();
-    return (j.videos ?? []).map((v: Item) => ({ video_id: v.video_id, title: v.title, channel: v.channel }));
+    if (!r.ok) return null;
+    const j = (await r.json()) as FeedResponse;
+    if (!j.videos?.length) return null;
+    // The grid needs no category tree, and it is the heaviest part of the response.
+    return { ...j, tree: [], seed: j.seed ?? 1 };
   } catch {
-    return [];
+    return null;
   }
 }
 
 export default async function HomePage() {
-  const top = await topVideos();
+  const initial = await firstPage();
+  const top = initial?.videos ?? [];
   return (
     <>
       <h1 className="sr-only">GeeksTube: programming videos developers actually recommend</h1>
@@ -46,7 +48,7 @@ export default async function HomePage() {
           }}
         />
       )}
-      <HomeClient />
+      <HomeClient initial={initial} />
     </>
   );
 }
