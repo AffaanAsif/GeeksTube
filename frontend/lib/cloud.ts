@@ -4,7 +4,10 @@
 // signs in, a copy of those keys is kept in their own row in Supabase. No extra packages: plain fetch against
 // Supabase Auth and its REST API. Without the two env vars below this file does nothing.
 
-const BASE = (process.env.NEXT_PUBLIC_SUPABASE_URL || "").replace(/\/$/, "");
+const RAW_URL = (process.env.NEXT_PUBLIC_SUPABASE_URL || "").trim();
+const BASE = (() => {
+  try { return RAW_URL ? new URL(RAW_URL).origin : ""; } catch { return RAW_URL.replace(/\/+$/, ""); }
+})();
 const ANON = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
 export const cloudEnabled = Boolean(BASE && ANON);
 
