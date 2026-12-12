@@ -32,6 +32,7 @@ export default async function HomePage() {
   return (
     <>
       <h1 className="sr-only">GeeksTube: programming videos developers actually recommend</h1>
+      <h2 className="sr-only">Recommended programming videos</h2>
       {top.length > 0 && (
         <script
           type="application/ld+json"

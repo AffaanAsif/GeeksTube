@@ -12,7 +12,7 @@ const PAGES: [string, number, MetadataRoute.Sitemap[number]["changeFrequency"]][
   ["/about", 0.5, "monthly"], ["/contact", 0.4, "yearly"], ["/how-we-choose", 0.5, "monthly"], ["/sources", 0.4, "monthly"], ["/privacy", 0.3, "yearly"], ["/terms", 0.3, "yearly"], ["/changelog", 0.4, "weekly"],
 ];
 
-type Feed = { videos: { video_id: string; course?: boolean; outcomes?: string[]; evidence?: unknown[]; bridge?: string | null }[] };
+type Feed = { videos: { video_id: string; course?: boolean; outcomes?: string[]; evidence?: unknown[]; bridge?: string | null; threads?: number }[] };
 type Roads = { slug: string }[];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
