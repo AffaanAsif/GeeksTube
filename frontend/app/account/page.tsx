@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import {
-  SERVER_STATE, cloudEnabled, getCloudState, getProviders, initSync, sendMagicLink, signInWith, signOut, subscribe, syncNow,
+  SERVER_STATE, cloudEnabled, getCloudState, getProviders, initSync, passwordSignIn, passwordSignUp, sendMagicLink, sendPasswordReset, signInWith, signOut, subscribe, syncNow,
   type Providers,
 } from "@/lib/cloud";
 import { getAllNotes, getHistory, getLiked, getPlaylists, getSaved } from "@/lib/store";
@@ -48,6 +48,11 @@ export default function AccountPage() {
   const st = useSyncExternalStore(subscribe, getCloudState, () => SERVER_STATE);
   const [providers, setProviders] = useState<Providers | null>(null);
   const [email, setEmail] = useState("");
+  const [mode, setMode] = useState<"login" | "signup">("login");
+  const [pw, setPw] = useState("");
+  const [showPw, setShowPw] = useState(false);
+  const [info, setInfo] = useState("");
+  const [linkMode, setLinkMode] = useState(false);
   const [sentTo, setSentTo] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -187,48 +192,120 @@ export default function AccountPage() {
   const showEmail = providers ? providers.email : true;
   function social(p: "google" | "github") {
     if (providers && !providers[p]) {
-      setErr(`${p === "google" ? "Google" : "GitHub"} sign-in is not switched on yet. Use your email below.`);
+      setErr(`${p === "google" ? "Google" : "GitHub"} sign-in is not switched on yet. Use email instead.`);
       return;
     }
     signInWith(p);
   }
+  function validEmail() {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setErr("Enter a valid email address.");
+      emailRef.current?.focus();
+      return false;
+    }
+    return true;
+  }
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setInfo("");
+    if (linkMode) return send(e);
+    if (!validEmail()) return;
+    if (pw.length < 6) return setErr("Password must be at least 6 characters.");
+    setBusy(true);
+    setErr("");
+    if (mode === "login") {
+      const problem = await passwordSignIn(email.trim(), pw);
+      if (problem) { setBusy(false); setErr(problem); }
+    } else {
+      const res = await passwordSignUp(email.trim(), pw);
+      setBusy(false);
+      if (res.error) setErr(res.error);
+      else if (res.confirm) setInfo("Account created. Check your email and open the link to confirm it, then log in.");
+    }
+  }
+  async function forgot() {
+    if (!validEmail()) return;
+    setBusy(true);
+    setErr("");
+    const problem = await sendPasswordReset(email.trim());
+    setBusy(false);
+    if (problem) setErr(problem);
+    else setInfo("Password reset email sent. Check your inbox.");
+  }
+  const switchMode = (m: "login" | "signup") => { setMode(m); setErr(""); setInfo(""); setLinkMode(false); };
   return (
     <div className="acct-wrap">
-      <div className="acct-card plain">
-        <Mark />
-        <h1>Sign in to GeeksTube</h1>
-        <p className="acct-sub">Save your progress, notes and playlists to your account.</p>
+      <div className="acct-card plain left">
+        <div className="acct-tabs" role="tablist">
+          <button role="tab" aria-selected={mode === "login"} className={mode === "login" ? "on" : ""} onClick={() => switchMode("login")}>Login</button>
+          <button role="tab" aria-selected={mode === "signup"} className={mode === "signup" ? "on" : ""} onClick={() => switchMode("signup")}>Sign Up</button>
+        </div>
+        <h1>{mode === "login" ? "Welcome back!" : "Create your account"}</h1>
+        <p className="acct-sub">{mode === "login" ? "Please enter your details to log in." : "Save your progress, notes and playlists."}</p>
         {st.message && <p className="acct-err" role="alert">{st.message}</p>}
 
+        {showEmail && (
+          <form onSubmit={submit} noValidate>
+            <label htmlFor="acct-email" className="acct-field-label">Email address</label>
+            <input
+              id="acct-email"
+              ref={emailRef}
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => { setEmail(e.target.value); setErr(""); }}
+              placeholder="Enter your email address"
+              aria-invalid={!!err}
+            />
+            {!linkMode && (
+              <>
+                <div className="acct-pwrow">
+                  <label htmlFor="acct-pw" className="acct-field-label">Password</label>
+                  {mode === "login" && <button type="button" className="acct-forgot" onClick={forgot}>Forgot password?</button>}
+                </div>
+                <div className="acct-pwbox">
+                  <input
+                    id="acct-pw"
+                    type={showPw ? "text" : "password"}
+                    autoComplete={mode === "login" ? "current-password" : "new-password"}
+                    value={pw}
+                    onChange={(e) => { setPw(e.target.value); setErr(""); }}
+                    placeholder="Enter your password"
+                  />
+                  <button type="button" className="acct-eye" onClick={() => setShowPw((v) => !v)} aria-label={showPw ? "Hide password" : "Show password"}>
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      {showPw ? <><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></> : <><path d="M3 3l18 18" /><path d="M10.6 5.1A9.7 9.7 0 0112 5c6.4 0 10 7 10 7a17 17 0 01-3.2 4M6.5 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7c1.7 0 3.2-.4 4.5-1" /></>}
+                    </svg>
+                  </button>
+                </div>
+              </>
+            )}
+            {err && <p className="acct-err" role="alert">{err}</p>}
+            {info && <p className="acct-ok" role="status">{info}</p>}
+            <button className="acct-btn primary wide" disabled={busy}>
+              {busy ? "Please wait..." : linkMode ? "Email me a sign-in link" : mode === "login" ? "Log In" : "Create account"}
+            </button>
+          </form>
+        )}
+
+        <div className="acct-or"><span>or</span></div>
         <div className="acct-social">
           <button className="acct-oauth google" onClick={() => social("google")}><GoogleLogo /> Continue with Google</button>
           <button className="acct-oauth github" onClick={() => social("github")}><GithubLogo /> Continue with GitHub</button>
+          {showEmail && (
+            <button className="acct-oauth github" onClick={() => { setLinkMode((v) => !v); setErr(""); setInfo(""); }}>
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" /><path d="M3.5 7l8.5 6 8.5-6" /></svg>
+              {linkMode ? "Use a password instead" : "Continue with email link"}
+            </button>
+          )}
         </div>
 
-        {showEmail && (
-          <>
-            <div className="acct-or"><span>or</span></div>
-            <form onSubmit={send} noValidate>
-              <input
-                id="acct-email"
-                ref={emailRef}
-                type="email"
-                inputMode="email"
-                autoComplete="email"
-                value={email}
-                onChange={(e) => { setEmail(e.target.value); setErr(""); }}
-                placeholder="Email address"
-                aria-label="Email address"
-                aria-invalid={!!err}
-              />
-              <button className="acct-btn primary wide" disabled={busy}>{busy ? "Sending link..." : "Continue with email"}</button>
-            </form>
-          </>
-        )}
-        {err && <p className="acct-err" role="alert">{err}</p>}
-        <p className="acct-fine">
-          By continuing you agree to the <Link href="/terms">terms</Link> and <Link href="/privacy">privacy page</Link>.
+        <p className="acct-switch">
+          {mode === "login" ? "Don't have an account? " : "Already have an account? "}
+          <button type="button" onClick={() => switchMode(mode === "login" ? "signup" : "login")}>{mode === "login" ? "Sign up" : "Log in"}</button>
         </p>
+        <p className="acct-fine center">By continuing you agree to the <Link href="/terms">terms</Link> and <Link href="/privacy">privacy page</Link>.</p>
       </div>
     </div>
   );
