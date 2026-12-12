@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import FeedGrid, { type FeedMeta } from "@/components/FeedGrid";
+import type { FeedResponse } from "@/lib/types";
 import ContinueRow from "@/components/ContinueRow";
 import "../app/progress.css";
 
@@ -18,7 +19,7 @@ const LENGTHS = [
   { key: "long", label: "30 to 60 min" },
 ];
 
-export default function HomeClient() {
+export default function HomeClient({ initial }: { initial?: FeedResponse | null }) {
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState("");
   const [dur, setDur] = useState("");
@@ -71,7 +72,7 @@ export default function HomeClient() {
       {meta?.demo && !meta.note && (
         <div className="notice">Sample data. Remove DEMO_MODE=1 from backend/.env and restart the backend to load real videos.</div>
       )}
-      <FeedGrid key={nonce} cat={cat} mode={mode} dur={dur} onMeta={setMeta} emptyHint="Try another filter." />
+      <FeedGrid key={nonce} cat={cat} mode={mode} dur={dur} onMeta={setMeta} emptyHint="Try another filter." initial={nonce === 0 && !cat && !mode && !dur ? initial : null} />
     </>
   );
 }

@@ -21,6 +21,7 @@ export default function FeedGrid({
   dur = "",
   onMeta,
   emptyHint,
+  initial,
 }: {
   cat?: string;
   sub?: string;
@@ -28,10 +29,13 @@ export default function FeedGrid({
   dur?: string;
   onMeta?: (m: FeedMeta) => void;
   emptyHint?: string;
+  /** The first page, fetched on the server, so the first thumbnails are already in the HTML. */
+  initial?: FeedResponse | null;
 }) {
-  const [videos, setVideos] = useState<FeedVideo[]>([]);
-  const [done, setDone] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [videos, setVideos] = useState<FeedVideo[]>(initial?.videos ?? []);
+  const [done, setDone] = useState(initial ? initial.next_offset === null : false);
+  const [loading, setLoading] = useState(!initial);
+  const fromServer = useRef(!!initial);
   const [error, setError] = useState<string | null>(null);
   const next = useRef<number | null>(0);
   const seed = useRef(0);
@@ -85,6 +89,14 @@ export default function FeedGrid({
   useEffect(() => {
     gen.current += 1;
     busy.current = false;
+    if (fromServer.current && initial) {
+      // Keep the server-rendered first page and carry on from where it stopped.
+      fromServer.current = false;
+      next.current = initial.next_offset;
+      seed.current = initial.seed;
+      onMetaRef.current?.({ categories: initial.categories, demo: initial.demo, note: initial.note, total: initial.total });
+      return;
+    }
     next.current = 0;
     seed.current = Math.floor(Math.random() * 2 ** 30);
     tries.current = 0;
