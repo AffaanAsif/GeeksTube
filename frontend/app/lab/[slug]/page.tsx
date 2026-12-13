@@ -6,14 +6,18 @@ import { LESSONS, lessonBySlug } from "@/lib/lab";
 import { SITE } from "@/lib/server";
 import "../../lab.css";
 
+// Flip to true together with the /lab page to open the lessons.
+const LIVE = false;
+
 type Props = { params: Promise<{ slug: string }> };
 
 export function generateStaticParams() {
+  if (!LIVE) return [];
   return LESSONS.map((l) => ({ slug: l.slug }));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const l = lessonBySlug((await params).slug);
+  const l = LIVE ? lessonBySlug((await params).slug) : undefined;
   if (!l) return { title: "Not found", robots: { index: false } };
   return {
     title: `${l.title} (visual lesson)`,
@@ -25,7 +29,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function LessonPage({ params }: Props) {
   const slug = (await params).slug;
-  const l = lessonBySlug(slug);
+  const l = LIVE ? lessonBySlug(slug) : undefined;
   if (!l) notFound();
   return (
     <div className="lab">
