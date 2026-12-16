@@ -13,6 +13,7 @@ GeeksTube does not host or copy videos. Videos play in YouTube's own player and 
 
 ## About the project
 - [About and founder](https://www.geekstube.tech/about)
+- [Common questions](https://www.geekstube.tech/faq)
 - [How videos are chosen](https://www.geekstube.tech/how-we-choose)
 - [Credits and takedowns](https://www.geekstube.tech/sources)
 - [Privacy](https://www.geekstube.tech/privacy)
