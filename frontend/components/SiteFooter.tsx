@@ -14,6 +14,7 @@ export default function SiteFooter() {
         </nav>
         <nav aria-label="About GeeksTube">
           <Link href="/about">About</Link>
+          <Link href="/faq">FAQ</Link>
           <Link href="/how-we-choose">How we choose</Link>
           <Link href="/sources">Credits and takedowns</Link>
           <Link href="/privacy">Privacy</Link>
