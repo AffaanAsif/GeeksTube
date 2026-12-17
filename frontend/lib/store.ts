@@ -140,6 +140,7 @@ export function setNote(id: string, title: string, text: string) {
 // Timestamped notes: many short notes per video, each pinned to a moment
 export type TNote = { id: string; t: number; text: string };
 export const getTNotes = (id: string): TNote[] => (read<Record<string, { title: string; items: TNote[] }>>("gf_tnotes_v1", {})[id]?.items ?? []);
+export const getAllTNotes = () => read<Record<string, { title: string; items: TNote[] }>>("gf_tnotes_v1", {});
 export function setTNotes(id: string, title: string, items: TNote[]) {
   const all = read<Record<string, { title: string; items: TNote[] }>>("gf_tnotes_v1", {});
   if (items.length) all[id] = { title, items };
