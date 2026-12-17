@@ -25,7 +25,7 @@ export default function Privacy() {
       <p>
         If you sign in (Google, GitHub or an email link), your email address and a copy of the data listed above are stored in your own
         private row in our database, run by Supabase, so your progress follows you between devices. Only you can read it. Sign out and it is
-        removed from that device. To delete your account data, email {CONTACT_EMAIL} from the address you signed in with.
+        removed from that device. If you are signed out, Google may show a small sign-in box; its script comes from Google and can use cookies. To delete your account data, email {CONTACT_EMAIL} from the address you signed in with.
       </p>
       <h2>The practice terminal</h2>
       <ul>
