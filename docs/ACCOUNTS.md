@@ -41,6 +41,12 @@ Row level security means each person can only read and write their own row, even
 - **Email** is on by default (sign-in link, no password). The built-in mailer is limited to a few emails an hour, so add your own SMTP later if people use it a lot.
 - **Google** and **GitHub**: create an OAuth app with each, paste the client ID and secret into Supabase, and use the callback URL Supabase shows you.
 
+### Google One Tap
+
+In Google Cloud Console, open the same OAuth client and add these under **Authorised JavaScript origins**:
+`https://www.geekstube.tech`, `https://geekstube.tech` (add `http://localhost:3000` and `http://localhost` for local testing).
+Then add `NEXT_PUBLIC_GOOGLE_CLIENT_ID` (the Client ID, not the secret) in Vercel and redeploy.
+
 ## 4. Add the keys to Vercel
 
 **Settings → Environment Variables** on the frontend project:
