@@ -5,5 +5,5 @@ export const CONTACT_EMAIL = "affaan802@gmail.com";
 export const REPO = "https://github.com/AffaanAsif/GeeksTube";
 export const REPO_ISSUES = REPO + "/issues/new";
 export const GITHUB_PROFILE = "https://github.com/AffaanAsif";
-export const UPDATED = "10 December 2026";
+export const UPDATED = "17 December 2026";
 export const feedbackMail = (subject = "GeeksTube feedback") => `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}`;

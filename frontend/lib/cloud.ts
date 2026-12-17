@@ -405,6 +405,20 @@ export async function signOut() {
   window.location.href = "/account";
 }
 
+// Google One Tap: Google hands us an ID token and Supabase swaps it for a normal session (new emails get an account).
+// Returns true on success.
+export async function oneTapSignIn(idToken: string, nonce: string): Promise<boolean> {
+  try {
+    const { ok, j } = await authCall("token?grant_type=id_token", { provider: "google", id_token: idToken, nonce });
+    if (!ok || !j.access_token) return false;
+    saveAuthSession(j);
+    window.location.reload(); // initSync then merges this device's progress with the account
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export type Providers = { google: boolean; github: boolean; email: boolean };
 let providersCache: Promise<Providers> | null = null;
 // Ask Supabase which sign-in methods are switched on, so we only show buttons that will work.
