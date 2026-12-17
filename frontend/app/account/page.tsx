@@ -6,6 +6,7 @@ import {
   SERVER_STATE, cloudEnabled, getCloudState, getProviders, initSync, passwordSignIn, passwordSignUp, sendMagicLink, sendPasswordReset, signInWith, signOut, subscribe, syncNow,
   type Providers,
 } from "@/lib/cloud";
+import GoogleButton from "@/components/GoogleButton";
 import { getAllNotes, getHistory, getLiked, getPlaylists, getSaved } from "@/lib/store";
 
 function GoogleLogo() {
@@ -291,7 +292,9 @@ export default function AccountPage() {
 
         <div className="acct-or"><span>or</span></div>
         <div className="acct-social">
-          <button className="acct-oauth google" onClick={() => social("google")}><GoogleLogo /> Continue with Google</button>
+          <GoogleButton onError={setErr}>
+            <button className="acct-oauth google" onClick={() => social("google")}><GoogleLogo /> Continue with Google</button>
+          </GoogleButton>
           <button className="acct-oauth github" onClick={() => social("github")}><GithubLogo /> Continue with GitHub</button>
           {showEmail && (
             <button className="acct-oauth github" onClick={() => { setLinkMode((v) => !v); setErr(""); setInfo(""); }}>
