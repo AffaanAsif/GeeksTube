@@ -3,11 +3,12 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import {
-  SERVER_STATE, cloudEnabled, getCloudState, getProviders, initSync, passwordSignIn, passwordSignUp, sendMagicLink, sendPasswordReset, signInWith, signOut, subscribe, syncNow,
+  SERVER_STATE, cloudEnabled, getCloudState, getProviders, initSync, passwordSignIn, sendMagicLink, sendPasswordReset, signInWith, subscribe,
   type Providers,
 } from "@/lib/cloud";
 import GoogleButton from "@/components/GoogleButton";
-import { getAllNotes, getHistory, getLiked, getPlaylists, getSaved } from "@/lib/store";
+import YouView from "@/components/YouView";
+import "./account.css";
 
 function GoogleLogo() {
   return (
@@ -37,12 +38,22 @@ function Mark() {
   );
 }
 
-function timeAgo(ms: number) {
-  if (!ms) return "";
-  const s = Math.max(1, Math.round((Date.now() - ms) / 1000));
-  if (s < 60) return "just now";
-  const m = Math.round(s / 60);
-  return m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`;
+// An example of what an account keeps, shown next to the sign-up form.
+function SignupPreview() {
+  return (
+    <aside className="auth-aside" aria-label="What an account keeps for you">
+      <h2>Never lose your place in a course again.</h2>
+      <div className="auth-item">
+        <span style={{ background: "#1e3a5f" }} aria-hidden="true">python<i style={{ width: "42%" }} /></span>
+        <div>Learn Python - Full Course<small>Resume where you stopped</small></div>
+      </div>
+      <div className="auth-item">
+        <span style={{ background: "#3f2d63" }} aria-hidden="true">flask<i style={{ width: "25%" }} /></span>
+        <div>Python Flask Tutorial, Part 1<small>13 min left</small></div>
+      </div>
+      <div className="auth-note"><em>12:40</em>Lists can change, tuples cannot.<small>Your notes, saved at the exact moment</small></div>
+    </aside>
+  );
 }
 
 export default function AccountPage() {
@@ -58,8 +69,6 @@ export default function AccountPage() {
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [cooldown, setCooldown] = useState(0);
-  const [counts, setCounts] = useState<[string, number][]>([]);
-  const [, tick] = useState(0);
   const emailRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -68,27 +77,10 @@ export default function AccountPage() {
   }, []);
 
   useEffect(() => {
-    if (!st.user) return;
-    const n = Object.keys(getAllNotes()).length;
-    setCounts([
-      ["Watched", getHistory().length],
-      ["Liked", getLiked().length],
-      ["Saved", getSaved().length],
-      ["Playlists", getPlaylists().length],
-      ["Notes", n],
-    ]);
-  }, [st.user, st.lastSynced]);
-
-  useEffect(() => {
     if (cooldown <= 0) return;
     const t = setTimeout(() => setCooldown((c) => c - 1), 1000);
     return () => clearTimeout(t);
   }, [cooldown]);
-  useEffect(() => {
-    const t = setInterval(() => tick((x) => x + 1), 30000);
-    return () => clearInterval(t);
-  }, []);
-
   async function send(e?: React.FormEvent) {
     e?.preventDefault();
     const addr = (sentTo || email).trim();
@@ -130,42 +122,7 @@ export default function AccountPage() {
   }
 
   /* ---------- signed in ---------- */
-  if (st.user) {
-    const label = st.status === "syncing" ? "Saving..." : st.status === "error" ? "Not saved yet" : "Saved to your account";
-    const tone = st.status === "error" ? "bad" : st.status === "syncing" ? "busy" : "ok";
-    return (
-      <div className="acct-wrap">
-        <div className="acct-card">
-          <div className="acct-who">
-            <span className="acct-avatar" aria-hidden="true">{(st.user.email || "?").charAt(0)}</span>
-            <div>
-              <div className="acct-label">Signed in as</div>
-              <div className="acct-email">{st.user.email}</div>
-            </div>
-          </div>
-          <div className={`acct-pill ${tone}`} role="status" aria-live="polite">
-            <span className="dot" />
-            {label}
-            {st.status === "synced" && st.lastSynced ? <span className="acct-when"> · {timeAgo(st.lastSynced)}</span> : null}
-          </div>
-          {st.message && <p className="acct-err" role="alert">{st.message}</p>}
-          {counts.length > 0 && (
-            <div className="acct-stats" aria-label="What is saved">
-              {counts.map(([k, v]) => (
-                <div key={k}><b>{v}</b><span>{k}</span></div>
-              ))}
-            </div>
-          )}
-          <p className="acct-sub">Your progress follows you to any device where you sign in.</p>
-          <div className="acct-actions">
-            <button className="acct-btn primary" onClick={() => syncNow()} disabled={st.status === "syncing"}>Sync now</button>
-            <button className="acct-btn" onClick={() => signOut()}>Sign out</button>
-          </div>
-          <p className="acct-fine">Signing out removes your data from this device. It stays safe on your account.</p>
-        </div>
-      </div>
-    );
-  }
+  if (st.user) return <YouView st={st} />;
 
   /* ---------- link sent ---------- */
   if (sentTo) {
@@ -209,20 +166,13 @@ export default function AccountPage() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setInfo("");
-    if (linkMode) return send(e);
+    if (linkMode || mode === "signup") return send(e);
     if (!validEmail()) return;
     if (pw.length < 6) return setErr("Password must be at least 6 characters.");
     setBusy(true);
     setErr("");
-    if (mode === "login") {
-      const problem = await passwordSignIn(email.trim(), pw);
-      if (problem) { setBusy(false); setErr(problem); }
-    } else {
-      const res = await passwordSignUp(email.trim(), pw);
-      setBusy(false);
-      if (res.error) setErr(res.error);
-      else if (res.confirm) setInfo("Account created. Check your email and open the link to confirm it, then log in.");
-    }
+    const problem = await passwordSignIn(email.trim(), pw);
+    if (problem) { setBusy(false); setErr(problem); }
   }
   async function forgot() {
     if (!validEmail()) return;
@@ -234,18 +184,27 @@ export default function AccountPage() {
     else setInfo("Password reset email sent. Check your inbox.");
   }
   const switchMode = (m: "login" | "signup") => { setMode(m); setErr(""); setInfo(""); setLinkMode(false); };
+  const signup = mode === "signup";
+  const byLink = signup || linkMode;
   return (
-    <div className="acct-wrap">
-      <div className="acct-card plain left">
-        <div className="acct-tabs" role="tablist">
-          <button role="tab" aria-selected={mode === "login"} className={mode === "login" ? "on" : ""} onClick={() => switchMode("login")}>Login</button>
-          <button role="tab" aria-selected={mode === "signup"} className={mode === "signup" ? "on" : ""} onClick={() => switchMode("signup")}>Sign Up</button>
+    <div className="auth">
+      <div className="auth-form">
+        <div>
+          <h1>{signup ? "Sign up" : "Log in"}</h1>
+          <p>{signup ? "Takes a few seconds." : "Pick up where you left off."}</p>
         </div>
-        <h1>{mode === "login" ? "Welcome back!" : "Create your account"}</h1>
-        <p className="acct-sub">{mode === "login" ? "Please enter your details to log in." : "Save your progress, notes and playlists."}</p>
         {st.message && <p className="acct-err" role="alert">{st.message}</p>}
+        <div className="acct-social">
+          <GoogleButton onError={setErr}>
+            <button className="acct-oauth google" onClick={() => social("google")}><GoogleLogo /> Continue with Google</button>
+          </GoogleButton>
+          <button className="acct-oauth github" onClick={() => social("github")}><GithubLogo /> Continue with GitHub</button>
+        </div>
+        {err && !showEmail && <p className="acct-err" role="alert">{err}</p>}
 
         {showEmail && (
+          <>
+            <div className="acct-or"><span>or</span></div>
           <form onSubmit={submit} noValidate>
             <label htmlFor="acct-email" className="acct-field-label">Email address</label>
             <input
@@ -259,17 +218,17 @@ export default function AccountPage() {
               placeholder="Enter your email address"
               aria-invalid={!!err}
             />
-            {!linkMode && (
+            {!byLink && (
               <>
                 <div className="acct-pwrow">
                   <label htmlFor="acct-pw" className="acct-field-label">Password</label>
-                  {mode === "login" && <button type="button" className="acct-forgot" onClick={forgot}>Forgot password?</button>}
+                  <button type="button" className="acct-forgot" onClick={forgot}>Forgot password?</button>
                 </div>
                 <div className="acct-pwbox">
                   <input
                     id="acct-pw"
                     type={showPw ? "text" : "password"}
-                    autoComplete={mode === "login" ? "current-password" : "new-password"}
+                    autoComplete="current-password"
                     value={pw}
                     onChange={(e) => { setPw(e.target.value); setErr(""); }}
                     placeholder="Enter your password"
@@ -285,31 +244,24 @@ export default function AccountPage() {
             {err && <p className="acct-err" role="alert">{err}</p>}
             {info && <p className="acct-ok" role="status">{info}</p>}
             <button className="acct-btn primary wide" disabled={busy}>
-              {busy ? "Please wait..." : linkMode ? "Email me a sign-in link" : mode === "login" ? "Log In" : "Create account"}
+              {busy ? "Please wait..." : signup ? "Email me a sign-up link" : linkMode ? "Email me a sign-in link" : "Log in"}
             </button>
           </form>
+            {!signup && (
+              <button type="button" className="acct-forgot" onClick={() => { setLinkMode((v) => !v); setErr(""); setInfo(""); }}>
+                {linkMode ? "Use a password instead" : "Email me a sign-in link instead"}
+              </button>
+            )}
+          </>
         )}
 
-        <div className="acct-or"><span>or</span></div>
-        <div className="acct-social">
-          <GoogleButton onError={setErr}>
-            <button className="acct-oauth google" onClick={() => social("google")}><GoogleLogo /> Continue with Google</button>
-          </GoogleButton>
-          <button className="acct-oauth github" onClick={() => social("github")}><GithubLogo /> Continue with GitHub</button>
-          {showEmail && (
-            <button className="acct-oauth github" onClick={() => { setLinkMode((v) => !v); setErr(""); setInfo(""); }}>
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" /><path d="M3.5 7l8.5 6 8.5-6" /></svg>
-              {linkMode ? "Use a password instead" : "Continue with email link"}
-            </button>
-          )}
-        </div>
-
         <p className="acct-switch">
-          {mode === "login" ? "Don't have an account? " : "Already have an account? "}
-          <button type="button" onClick={() => switchMode(mode === "login" ? "signup" : "login")}>{mode === "login" ? "Sign up" : "Log in"}</button>
+          {signup ? "Have an account? " : "New here? "}
+          <button type="button" onClick={() => switchMode(signup ? "login" : "signup")}>{signup ? "Log in" : "Create an account"}</button>
         </p>
         <p className="acct-fine center">By continuing you agree to the <Link href="/terms">terms</Link> and <Link href="/privacy">privacy page</Link>.</p>
       </div>
+      {signup && <SignupPreview />}
     </div>
   );
 }
