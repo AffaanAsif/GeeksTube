@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { apiServer, isoDuration, SITE } from "@/lib/server";
 import type { VideoResult } from "@/lib/types";
 import { videoIsRich } from "@/lib/videoGate";
+import { relatedVideos } from "@/lib/library";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -66,6 +67,7 @@ export default async function VideoPage({ params }: Props) {
   };
   const ld = { "@context": "https://schema.org", "@graph": videoLd ? [videoLd, crumbs] : [crumbs] };
   const watch = `/watch?v=${encodeURIComponent(v.video_id)}`;
+  const more = await relatedVideos(v.video_id);
   return (
     <article style={{ maxWidth: 860, margin: "0 auto", padding: "16px 0" }}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
@@ -113,7 +115,17 @@ export default async function VideoPage({ params }: Props) {
       <p><Link href={watch} className="filter-btn">Watch on GeeksTube</Link></p>
       <p className="credit">Video by <b>{v.channel}</b>. <a href={`https://www.youtube.com/watch?v=${encodeURIComponent(v.video_id)}`} target="_blank" rel="noopener noreferrer nofollow">Watch the original</a>. It belongs to its creator. <Link href="/sources">Credits and takedowns</Link></p>
       <p className="sub small">Channel: {v.channel} · Length: {mins(v.duration)}{v.level ? ` · Level: ${v.level}` : ""}</p>
-      <p><Link href="/courses">More free courses</Link> · <Link href="/roadmaps">Roadmaps</Link> · <Link href="/categories">Browse topics</Link></p>
+      {more.length > 0 && (
+        <>
+          <h2>More videos</h2>
+          <ul>
+            {more.map((m) => (
+              <li key={m.video_id}><Link href={`/video/${encodeURIComponent(m.video_id)}`}>{m.title}</Link> <span className="sub small">by {m.channel}</span></li>
+            ))}
+          </ul>
+        </>
+      )}
+      <p><Link href="/library">All videos</Link> · <Link href="/courses">More free courses</Link> · <Link href="/roadmaps">Roadmaps</Link> · <Link href="/categories">Browse topics</Link></p>
     </article>
   );
 }
