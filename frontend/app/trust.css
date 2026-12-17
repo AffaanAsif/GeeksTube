@@ -34,7 +34,8 @@
 /* Account */
 .signin-btn { display: inline-flex; align-items: center; justify-content: center; height: 34px; min-width: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg-chip); color: var(--text); font-size: 13px; font-weight: 600; text-decoration: none; }
 .signin-btn:hover { background: var(--bg-hover); }
-.signin-btn.avatar { padding: 0; width: 34px; background: linear-gradient(135deg, #ff4d6d, #ff8a3d); border: 0; color: #fff; text-transform: uppercase; }
+.signin-btn.avatar { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: #6d28d9; color: #fff; font-size: 14px; font-weight: 600; line-height: 1; text-transform: uppercase; transition: box-shadow .15s; }
+.signin-btn.avatar:hover, .signin-btn.avatar:focus-visible { background: #6d28d9; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px #6d28d9; }
 .signin-btn.ph { visibility: hidden; }
 
 .acct-wrap { display: flex; justify-content: center; padding: 28px 0 8px; }
