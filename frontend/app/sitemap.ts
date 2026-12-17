@@ -25,6 +25,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const pages = (mode: string, n: number) =>
     Array.from({ length: n }, (_, i) => apiServer<Feed>(`/api/feed?limit=100&offset=${i * 100}&seed=7&mode=${mode}`, 3600, 12000, { strict: true }));
   const [roads, ...feeds] = await Promise.all([apiServer<Roads>("/api/roadmaps", 3600, 9000, { strict: true }), ...pages("all", 8), ...pages("longs", 4)]);
+  const rich = new Set(feeds.flatMap((f) => f?.videos ?? []).filter(videoIsRich).map((v) => v.video_id)).size;
+  for (let i = 1; i <= Math.max(1, Math.ceil(rich / 100)); i++) out.push({ url: `${SITE}/library${i > 1 ? "/" + i : ""}`, changeFrequency: "weekly", priority: 0.7 });
   for (const r of roads ?? []) out.push({ url: `${SITE}/roadmaps/${r.slug}`, changeFrequency: "monthly", priority: 0.7 });
   const seen = new Set<string>();
   for (const v of feeds.flatMap((f) => f?.videos ?? [])) {
