@@ -17,6 +17,8 @@ export default function Contact() {
         Write to <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> for feedback, a wrong result, a roadmap suggestion, a privacy
         question or a request to remove a video.
       </p>
+      <h2>Where we are</h2>
+      <p>GeeksTube is run from Lahore, Pakistan. Email is the fastest way to reach us.</p>
       <h2>Report a problem or suggest a change</h2>
       <p>
         Open an issue or a pull request on <a href={REPO} target="_blank" rel="noopener noreferrer">GitHub</a>, or message{" "}
