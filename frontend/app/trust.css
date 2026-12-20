@@ -140,3 +140,10 @@
 .acct-switch button { background: none; border: 0; color: var(--text); font-weight: 600; text-decoration: underline; cursor: pointer; font-size: 13px; padding: 0; }
 .acct-fine.center { text-align: center; }
 .acct-card.plain.left .acct-err { margin: 0 0 10px; }
+
+.cookie-note { position: fixed; left: 16px; bottom: 16px; z-index: 60; max-width: 380px; display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--bg-elev); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 6px 24px rgba(0,0,0,.35); font-size: 13px; line-height: 1.45; color: var(--text); }
+.cookie-note p { margin: 0; }
+.cookie-note a { color: inherit; text-decoration: underline; }
+.cookie-note button { flex: none; height: 32px; padding: 0 14px; border: 0; border-radius: 999px; background: #6d28d9; color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; }
+.cookie-note button:hover { background: #7c3aed; }
+@media (max-width: 600px) { .cookie-note { left: 10px; right: 10px; bottom: 10px; max-width: none; } }

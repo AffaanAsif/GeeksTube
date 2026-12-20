@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import Shell from "@/components/Shell";
 import GoogleOneTap from "@/components/GoogleOneTap";
+import CookieNotice from "@/components/CookieNotice";
 import "./globals.css";
 import "./trust.css";
 
@@ -67,6 +68,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script defer src="/_vercel/insights/script.js" />
         <Shell>{children}</Shell>
         <GoogleOneTap />
+        <CookieNotice />
       </body>
     </html>
   );
