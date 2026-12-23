@@ -71,7 +71,7 @@ export default function Terminal({ id, mode, label, fontSize, status, onRun, hin
       const t = src.trim();
       push(shown);
       if (!t) return;
-      if (t === "hint") { push({ k: "info", t: hint?.() ?? "No hint here. Try the tasks on the right." }); return; }
+      if (t === "hint") { push({ k: "info", t: hint?.() ?? "No hint here. Try a command and see what happens." }); return; }
       if (t === "explain") {
         const last = [...hist].reverse().find((h) => h !== "explain" && h !== "hint");
         push({ k: "info", t: (last && explainCmd(last)) || "Run a command first, then type explain." });
