@@ -30,7 +30,7 @@ function GithubLogo() {
 function Mark() {
   return (
     <span className="acct-mark" aria-hidden="true">
-      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
         <polyline points="6,5 14,12 6,19" />
         <line x1="15" y1="19.5" x2="21" y2="19.5" />
       </svg>
@@ -44,11 +44,11 @@ function SignupPreview() {
     <aside className="auth-aside" aria-label="What an account keeps for you">
       <h2>Never lose your place in a course again.</h2>
       <div className="auth-item">
-        <span style={{ background: "#1e3a5f" }} aria-hidden="true">python<i style={{ width: "42%" }} /></span>
+        <span style={{ background: "#2a2a2a" }} aria-hidden="true">python<i style={{ width: "42%" }} /></span>
         <div>Learn Python - Full Course<small>Resume where you stopped</small></div>
       </div>
       <div className="auth-item">
-        <span style={{ background: "#3f2d63" }} aria-hidden="true">flask<i style={{ width: "25%" }} /></span>
+        <span style={{ background: "#3a3a3a" }} aria-hidden="true">flask<i style={{ width: "25%" }} /></span>
         <div>Python Flask Tutorial, Part 1<small>13 min left</small></div>
       </div>
       <div className="auth-note"><em>12:40</em>Lists can change, tuples cannot.<small>Your notes, saved at the exact moment</small></div>

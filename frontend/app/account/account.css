@@ -4,7 +4,7 @@
 .you h2 { font-size: 20px; margin: 0; }
 .you p { margin: 0; }
 .you-head { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
-.you-avatar { width: 56px; height: 56px; border-radius: 50%; background: #6d28d9; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 600; flex: none; }
+.you-avatar { width: 56px; height: 56px; border-radius: 50%; background: var(--text); color: var(--bg); display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 600; flex: none; }
 .you-who { flex: 1 1 200px; min-width: 0; }
 .you-who p, .you-dim, .you small { color: var(--text-2); }
 .you-manage { min-height: 44px; padding: 0 18px; border-radius: 22px; border: 1px solid var(--line); background: transparent; }
@@ -28,8 +28,8 @@
 .you-shot { display: block; position: relative; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: var(--bg-chip); }
 .you-shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .you-len { position: absolute; right: 6px; bottom: 10px; background: rgba(0, 0, 0, .85); color: #fff; border-radius: 4px; padding: 1px 6px; font-size: 12px; }
-.you-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: #555; }
-.you-bar i { display: block; height: 100%; background: #8b5cf6; }
+.you-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--bg-hover); }
+.you-bar i { display: block; height: 100%; background: var(--text); }
 .you-cols { display: flex; flex-wrap: wrap; gap: 40px; }
 .you-notes { flex: 999 1 420px; min-width: 0; }
 .you-lib { flex: 1 1 260px; }
@@ -51,15 +51,15 @@
 .auth-aside h2 { font-size: 28px; line-height: 1.25; margin: 0; }
 .auth-item { display: flex; gap: 14px; align-items: center; }
 .auth-item > span { width: 128px; flex: none; aspect-ratio: 16 / 9; border-radius: 8px; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; font: 700 20px ui-monospace, Menlo, monospace; color: #fff; }
-.auth-item i { position: absolute; left: 0; bottom: 0; height: 4px; background: #8b5cf6; }
+.auth-item i { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--text); }
 .auth-item small, .auth-note small { display: block; color: var(--text-2); }
 .auth-note { background: var(--bg); border-radius: 12px; padding: 16px; }
 .auth-note em { font-style: normal; color: var(--accent); margin-right: 8px; }
 .auth-form .acct-field-label { font-weight: 500; }
 .auth-form input { width: 100%; height: 48px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg-input); color: var(--text); padding: 0 14px; margin: 0; }
-.auth-form input[aria-invalid="true"] { border-color: #f87171; }
+.auth-form input[aria-invalid="true"] { border-color: var(--text-2); }
 .auth-form .acct-pwbox { position: relative; margin: 0; }
 .auth-form .acct-pwbox input { padding-right: 48px; }
 .auth-form .acct-eye { position: absolute; right: 8px; top: 8px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border: 0; background: transparent; color: var(--text-2); transform: none; }
-.auth-form .acct-btn.primary.wide { width: 100%; height: 48px; border-radius: 24px; background: #8b5cf6; border-color: #8b5cf6; color: #0f0f0f; margin-top: 8px; }
+.auth-form .acct-btn.primary.wide { width: 100%; height: 48px; border-radius: 24px; background: var(--text); border-color: var(--text); color: var(--bg); margin-top: 8px; }
 .auth-form .acct-oauth { border-radius: 24px; min-height: 48px; }
