@@ -60,7 +60,7 @@ button { cursor: pointer; }
   background: rgba(0, 0, 0, .8); color: #fff;
 }
 .badge.dur { right: 6px; bottom: 6px; }
-.badge.seg { left: 6px; top: 6px; }
+.badge.seg { left: 6px; top: 6px; display: block; max-width: calc(100% - 12px); padding: 2px 7px; border: 0; border-radius: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: rgba(0, 0, 0, .8); color: #fff; gap: 0; }
 .progress { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(255, 255, 255, .3); }
 .progress i { display: block; height: 100%; background: var(--red); }
 

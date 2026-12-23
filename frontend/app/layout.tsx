@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import Shell from "@/components/Shell";
 import GoogleOneTap from "@/components/GoogleOneTap";
 import CookieNotice from "@/components/CookieNotice";
+import SplashHide from "@/components/SplashHide";
 import "./globals.css";
 import "./trust.css";
 
@@ -59,6 +60,18 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body>
+        <div id="splash" className="splash" aria-hidden="true">
+          <div className="splash-in">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <polyline className="sp-a" points="6,5 14,12 6,19" pathLength="1" />
+              <line className="sp-b" x1="15" y1="19.5" x2="21" y2="19.5" pathLength="1" />
+            </svg>
+            <b>geekstube</b>
+            <i />
+          </div>
+        </div>
+        <script dangerouslySetInnerHTML={{ __html: "window.__splashT=performance.now();try{if(sessionStorage.getItem('gt-splash')){document.documentElement.className+=' splash-skip'}}catch(e){}" }} />
+        <SplashHide />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
         <script
           dangerouslySetInnerHTML={{
