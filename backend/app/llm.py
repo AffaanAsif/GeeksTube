@@ -51,7 +51,7 @@ def _json(text: str) -> dict:
     return {}
 
 
-async def _complete(prompt: str, s: Settings, max_tokens: int = 500, timeout: int = 45) -> dict:
+async def _complete(prompt: str, s: Settings, max_tokens: int = 500, timeout: int = 45, system: str | None = None) -> dict:
     if not s.has_llm:
         return {}
     try:
@@ -63,7 +63,7 @@ async def _complete(prompt: str, s: Settings, max_tokens: int = 500, timeout: in
                     json={
                         "model": s.llm_model,
                         "max_tokens": max_tokens,
-                        "messages": [{"role": "user", "content": prompt}],
+                        "messages": ([{"role": "system", "content": system}] if system else []) + [{"role": "user", "content": prompt}],
                         "response_format": {"type": "json_object"},  # Groq, OpenAI and Gemini accept this
                     },
                 )

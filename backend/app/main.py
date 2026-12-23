@@ -13,6 +13,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from pydantic import BaseModel, Field
 
 from . import ratelimit
+from . import explain as explainer
 from . import catalog, courselib, courses, practice, problems, db, feed, ingest, pipeline, quizgen, repos, resources, roadmapgen, roadmaps, seedpack
 from .config import get_settings
 from .sources import youtube
@@ -383,6 +384,20 @@ async def quiz(topic: str = Query(..., min_length=2, max_length=120), level: str
     if not qs:
         raise HTTPException(502, "The model did not return a usable quiz. Try again.")
     return {"topic": topic, "questions": qs}
+
+
+@app.get("/api/explain/{video_id}")
+async def explain_video(video_id: str = UrlPath(..., pattern=r"^[A-Za-z0-9_-]{6,20}$")):
+    """AI brief of a video with jump-to timestamps, written from its captions."""
+    s = get_settings()
+    title = ""
+    d = catalog.get(video_id) or db.feed_item(video_id)
+    if d:
+        title = d.get("title", "") or ""
+    out = await explainer.explain(video_id, title, s)
+    if not out.get("ok"):
+        raise HTTPException(503 if "not switched on" in out.get("reason", "") else 422, out.get("reason", "Not available."))
+    return out
 
 
 @app.post("/api/feedback")

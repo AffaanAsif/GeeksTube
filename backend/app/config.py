@@ -43,6 +43,9 @@ class Settings:
     llm_base_url: str = field(
         default_factory=lambda: (_env("LLM_BASE_URL") or "https://api.openai.com/v1").rstrip("/")
     )
+    explain_model: str = field(default_factory=lambda: _env("EXPLAIN_MODEL"))  # empty = pick a gpt-oss-120b name that fits the provider
+    explain_base_url: str = field(default_factory=lambda: _env("EXPLAIN_BASE_URL").rstrip("/"))
+    explain_api_key: str = field(default_factory=lambda: _env("EXPLAIN_API_KEY"))
     judge0_url: str = field(default_factory=lambda: _env("JUDGE0_URL").rstrip("/"))  # code runner for C++, Java and others
     judge0_key: str = field(default_factory=lambda: _env("JUDGE0_KEY"))
     cors_origins: list[str] = field(

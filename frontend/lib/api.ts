@@ -114,3 +114,18 @@ export function getRepos(o: { q?: string; category?: string; level?: string; tag
   return get<Repo[]>(`/api/repos?${p.toString()}`);
 }
 export const getRepo = (owner: string, name: string) => get<Repo>(`/api/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`);
+
+export type Explainer = {
+  ok: true; tldr: string; model?: string; length?: number;
+  sections: { t: number; title: string; points: string[] }[];
+  takeaways: string[]; terms: { term: string; meaning: string }[];
+};
+export async function getExplainer(videoId: string): Promise<Explainer> {
+  const res = await fetch(`${BASE}/api/explain/${encodeURIComponent(videoId)}`);
+  if (!res.ok) {
+    let msg = "The explainer is not available for this video.";
+    try { msg = (await res.json()).detail || msg; } catch { /* keep default */ }
+    throw new Error(msg);
+  }
+  return (await res.json()) as Explainer;
+}

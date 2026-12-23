@@ -260,3 +260,26 @@ html.embed .main { margin: 0; padding: 16px 16px 24px; min-height: 0; }
 @media (prefers-reduced-motion: reduce) { .pl *, .pl { animation-duration: .01s !important; animation-iteration-count: 1 !important; } .pl-draw, .pl-ring, .pl-line { stroke-dashoffset: 0; } }
 
 .tw-body { grid-template-columns: minmax(0, 1fr) !important; grid-template-rows: minmax(0, 1fr) !important; }
+
+/* AI explainer */
+.aix { margin: 18px 0; padding: 18px 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--bg-elev); }
+.aix-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.aix h2 { margin: 0 0 2px; font-size: 18px; font-weight: 600; }
+.aix h3 { margin: 22px 0 8px; font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text-2); }
+.aix-go { height: 40px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--text); color: var(--bg); font: 600 14px inherit; font-family: inherit; cursor: pointer; }
+.aix-go:disabled { opacity: .6; cursor: progress; }
+.aix-tldr { margin: 16px 0 0; font-size: 16px; line-height: 1.6; }
+.aix-secs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.aix-secs > li { display: grid; grid-template-columns: 64px 1fr; gap: 12px; align-items: start; }
+.aix-t { height: 28px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg-chip); color: var(--text); font: 600 12.5px ui-monospace, monospace; cursor: pointer; }
+.aix-t:hover { background: var(--text); color: var(--bg); }
+.aix-secs b { display: block; font-size: 15px; margin-bottom: 4px; }
+.aix-secs ul, .aix-take { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 14.5px; line-height: 1.55; }
+.aix code { font: 13px ui-monospace, Menlo, monospace; background: var(--bg-chip); padding: 1px 6px; border-radius: 5px; }
+.aix-terms { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; font-size: 14.5px; }
+.aix-terms dt { font-weight: 600; } .aix-terms dd { margin: 0; color: var(--text-2); }
+.aix-skel { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+.aix-skel i { display: block; height: 14px; border-radius: 7px; background: linear-gradient(90deg, var(--bg-chip), var(--bg-hover), var(--bg-chip)); background-size: 200% 100%; animation: aix-sh 1.2s linear infinite; }
+.aix-skel i:nth-child(2) { width: 85%; } .aix-skel i:nth-child(3) { width: 70%; } .aix-skel i:nth-child(4) { width: 55%; }
+@keyframes aix-sh { to { background-position: -200% 0; } }
+@media (max-width: 640px) { .aix-secs > li { grid-template-columns: 56px 1fr; } .aix-terms { grid-template-columns: 1fr; } }

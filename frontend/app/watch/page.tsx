@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import AiExplainer from "@/components/AiExplainer";
 import { CheckIcon, ClockIcon, HeartIcon, NotesIcon, TerminalIcon } from "@/components/Icons";
 import { Avatar, Thumb, watchHref } from "@/components/VideoCard";
 import { getFeed, getVideo, search, sendFeedback } from "@/lib/api";
@@ -310,6 +311,8 @@ export default function WatchPage() {
           </section>
         )}
 
+
+        {video && !isDemo && !external && <AiExplainer key={id} videoId={id} onSeek={seek} />}
 
         {q.trim().length >= 2 && (
         <div className="pill-row" style={{ display: "flex", alignItems: "center", gap: 8, margin: "0 0 16px" }}>

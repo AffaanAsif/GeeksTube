@@ -6,6 +6,7 @@ RULES = [
     ("/api/roadmaps/generate", "llm", 5, 60),
     ("/api/practice", "llm", 8, 60),
     ("/api/quiz", "llm", 8, 60),
+    ("/api/explain", "llm", 6, 60),
     ("/api/run", "run", 20, 60),
     ("/api/feedback", "write", 20, 60),
     ("/api/search", "live", 20, 60),
