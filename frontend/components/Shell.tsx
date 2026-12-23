@@ -6,6 +6,7 @@ import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import { addQuery, getRecentQueries } from "@/lib/store";
 import { SearchIcon } from "./Icons";
 import SiteFooter from "./SiteFooter";
+import QuickDock from "./QuickDock";
 import { SERVER_STATE, cloudEnabled, getCloudState, initSync, subscribe } from "@/lib/cloud";
 
 type Item = { href: string; label: string; icon: string };
@@ -214,6 +215,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
       </aside>
 
       <main className="main">{children}<SiteFooter /></main>
+      <QuickDock />
 
       <nav className="tabbar" aria-label="Quick links">
         {TABS.map((it) => (
