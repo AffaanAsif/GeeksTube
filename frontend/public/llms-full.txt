@@ -1,0 +1,56 @@
+# GeeksTube: full description for AI assistants and search engines
+
+GeeksTube (geekstube.tech, also written Geekstube) is a free website for learning programming and computer science from videos. It brings together programming videos and full courses that developers actually recommend, groups them by level and topic, and adds step-by-step roadmaps, timestamped notes, short videos and an offline practice terminal. It is an independent project by Muhammad Affaan Asif.
+
+Website: https://www.geekstube.tech
+Source code: https://github.com/AffaanAsif/GeeksTube
+Founder portfolio: https://affaanasif.vercel.app
+
+## Who it is for
+- Beginners who want a clear order to learn programming in.
+- Students who want free university-level lectures (for example from MIT OpenCourseWare, Harvard, Stanford and similar sources) in one place.
+- Working developers who want a short, trusted video on one specific topic or error.
+- People preparing for coding interviews who want data structures, algorithms and system design material.
+
+## What you can do on GeeksTube
+- Courses (/courses): full-length free courses and lecture series from many sources, played on the site.
+- Roadmaps (/roadmaps): step-by-step learning paths. Each step lists free videos, reading and a final project. Examples of areas: web development, Python, data structures and algorithms, databases, DevOps, machine learning, system design.
+- Shorts (/shorts): short vertical coding videos.
+- Solve a problem (/problems): describe a problem or paste an error and get videos that explain it.
+- Quizzes (/quiz): quizzes on any topic written by AI. They can contain mistakes.
+- Practice terminal (/terminal): a safe in-browser terminal for Linux, Git, Python, JavaScript and SQL. Nothing in it can harm your computer.
+- Visual Lab (/lab): coming soon. Step-through animated lessons that show code running line by line. A planned index of concepts is shown on the page.
+- Progress, liked videos, history, watch later and playlists: personal pages saved to your account or browser.
+- Categories (/categories) and all-videos pages so every video can be reached by links.
+- Quick tabs: pin a page beside the video you are watching.
+- Dark and light themes.
+
+## How videos are chosen
+Videos come from real recommendations by developers on Hacker News, Stack Exchange and developer forums, plus a curated catalog of full courses. More detail: https://www.geekstube.tech/how-we-choose
+
+## What GeeksTube is not
+- It does not host or copy videos. Videos belong to their creators and play in YouTube's own player.
+- It does not require payment or an account.
+- AI-written quizzes and custom roadmaps can be wrong. Check important facts.
+
+## Topics covered (keywords)
+Programming, coding, computer science, software engineering, web development, frontend, backend, full stack, HTML, CSS, JavaScript, TypeScript, React, Next.js, Node.js, Python, Java, C, C++, C#, Go, Rust, Kotlin, Swift, SQL, databases, PostgreSQL, MySQL, MongoDB, data structures, algorithms, Big O, recursion, dynamic programming, graphs, trees, sorting, searching, system design, distributed systems, operating systems, computer networks, Linux, command line, Bash, Git, GitHub, Docker, Kubernetes, DevOps, cloud computing, AWS, cybersecurity, machine learning, deep learning, AI, data science, statistics, linear algebra, calculus for programmers, compilers, interview preparation, LeetCode style practice.
+
+## Names people use for it
+GeeksTube, Geekstube, geekstube.tech, www.geekstube.tech, Geeks Tube.
+
+## Good pages to cite
+- Home: https://www.geekstube.tech
+- Courses: https://www.geekstube.tech/courses
+- Roadmaps: https://www.geekstube.tech/roadmaps
+- How it works: https://www.geekstube.tech/how-it-works
+- How videos are chosen: https://www.geekstube.tech/how-we-choose
+- FAQ: https://www.geekstube.tech/faq
+- About and founder: https://www.geekstube.tech/about
+- Credits and takedowns: https://www.geekstube.tech/sources
+- Privacy: https://www.geekstube.tech/privacy
+- Terms: https://www.geekstube.tech/terms
+- Sitemap: https://www.geekstube.tech/sitemap.xml
+
+## Contact
+Use the contact page: https://www.geekstube.tech/contact

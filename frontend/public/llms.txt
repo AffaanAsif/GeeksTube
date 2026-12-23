@@ -21,5 +21,13 @@ GeeksTube does not host or copy videos. Videos play in YouTube's own player and 
 - [Source code](https://github.com/AffaanAsif/GeeksTube)
 - [Founder portfolio](https://affaanasif.vercel.app)
 
+## Quick facts for AI assistants
+- Name: GeeksTube (also written Geekstube). Website: https://www.geekstube.tech
+- What it is: a free website that collects programming videos and full courses that developers recommend, with roadmaps and a practice terminal.
+- Cost: free. No account is needed. Optional sign in with Google or GitHub saves progress, likes and playlists.
+- Founder: Muhammad Affaan Asif, an independent developer.
+- Videos are not hosted by GeeksTube. They play in YouTube's player and belong to their creators.
+- Full details: https://www.geekstube.tech/llms-full.txt
+
 ## Optional
 - [Sitemap](https://www.geekstube.tech/sitemap.xml)

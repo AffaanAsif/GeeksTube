@@ -26,6 +26,10 @@ export const metadata: Metadata = {
   title: { default: "GeeksTube: programming videos developers actually recommend", template: "%s | GeeksTube" },
   description: DESC,
   applicationName: "GeeksTube",
+  keywords: ["GeeksTube", "Geekstube", "geekstube.tech", "free programming videos", "best programming tutorials", "free coding courses", "full length programming courses", "learn to code free", "developer recommended videos", "programming roadmaps", "step by step learning paths", "computer science courses free", "MIT OpenCourseWare", "Harvard CS50", "Stanford lectures", "freeCodeCamp", "data structures and algorithms", "system design", "operating systems", "databases", "machine learning", "web development", "Python", "JavaScript", "Java", "C++", "Rust", "Go", "SQL", "Git", "Linux command line", "DevOps", "cloud computing", "cybersecurity", "LeetCode alternative", "practice terminal online", "timestamped video notes", "AI quiz generator", "coding interview preparation", "YouTube alternative for programmers", "curated programming videos", "Hacker News recommended videos", "Stack Overflow recommended tutorials", "learn programming without ads clutter", "free developer education", "Visual Lab coding animations"],
+  authors: [{ name: "Muhammad Affaan Asif", url: "https://affaanasif.vercel.app" }],
+  category: "education",
+  alternates: { canonical: SITE },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 } },
   openGraph: { type: "website", siteName: "GeeksTube", title: "GeeksTube: programming videos developers actually recommend", description: DESC, locale: "en_US" },
   twitter: { card: "summary_large_image", title: "GeeksTube: programming videos developers actually recommend", description: DESC, creator: "@AsifAffaan" },
@@ -39,7 +43,7 @@ const jsonLd = {
     { "@type": "WebSite", "@id": SITE + "/#website", url: SITE, name: "GeeksTube", alternateName: ["Geekstube", "geekstube.tech"], description: DESC, inLanguage: "en" },
     { "@type": "Organization", "@id": SITE + "/#org", name: "GeeksTube", alternateName: "Geekstube", url: SITE, logo: SITE + "/logo.svg", image: SITE + "/logo.svg", sameAs: ["https://github.com/AffaanAsif/GeeksTube"], founder: { "@id": SITE + "/#founder" } },
     { "@type": "Person", "@id": SITE + "/#founder", name: "Muhammad Affaan Asif", jobTitle: "Developer and founder of GeeksTube", url: "https://affaanasif.vercel.app", sameAs: ["https://github.com/AffaanAsif", "https://x.com/AsifAffaan", "https://www.linkedin.com/in/muhammad-affaan-asif-994485258/"] },
-    { "@type": "WebApplication", "@id": SITE + "/#app", name: "GeeksTube", alternateName: "Geekstube", url: SITE, description: DESC, applicationCategory: "EducationalApplication", operatingSystem: "Any (web browser)", isAccessibleForFree: true, inLanguage: "en", image: SITE + "/opengraph-image", offers: { "@type": "Offer", price: "0", priceCurrency: "USD" }, author: { "@id": SITE + "/#founder" }, publisher: { "@id": SITE + "/#org" }, sameAs: ["https://github.com/AffaanAsif/GeeksTube"] },
+    { "@type": "WebApplication", "@id": SITE + "/#app", name: "GeeksTube", alternateName: "Geekstube", url: SITE, description: DESC, applicationCategory: "EducationalApplication", operatingSystem: "Any (web browser)", isAccessibleForFree: true, featureList: ["Free full-length programming courses and university lectures", "Step-by-step roadmaps with free videos, reading and a final project", "Programming videos recommended by developers on Hacker News and Stack Exchange", "Short vertical coding videos", "Describe a problem and get videos that explain it", "AI-written quizzes on any topic (can contain mistakes)", "Offline practice terminal for Linux, Git, Python, JavaScript and SQL", "Timestamped notes and segments inside videos", "Playlists, liked videos, history and watch later", "Dark and light themes", "No account required; optional sign in with Google or GitHub"], keywords: "free programming videos, programming courses, coding roadmaps, computer science, data structures, algorithms, system design, Python, JavaScript, SQL, Git, Linux", inLanguage: "en", image: SITE + "/opengraph-image", offers: { "@type": "Offer", price: "0", priceCurrency: "USD" }, author: { "@id": SITE + "/#founder" }, publisher: { "@id": SITE + "/#org" }, sameAs: ["https://github.com/AffaanAsif/GeeksTube"] },
     { "@type": "SiteNavigationElement", name: "Main pages", hasPart: [["Free courses", "/courses"], ["Roadmaps", "/roadmaps"], ["About", "/about"]].map(([name, p]) => ({ "@type": "WebPage", name, url: SITE + p })) },
   ],
 };
@@ -70,7 +74,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <i />
           </div>
         </div>
-        <script dangerouslySetInnerHTML={{ __html: "window.__splashT=performance.now();try{if(sessionStorage.getItem('gt-splash')){document.documentElement.className+=' splash-skip'}}catch(e){}" }} />
+        <script dangerouslySetInnerHTML={{ __html: "window.__splashT=performance.now();" }} />
         <SplashHide />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
         <script

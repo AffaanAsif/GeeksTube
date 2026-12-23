@@ -11,7 +11,6 @@ export default function SplashHide() {
     const wait = Math.max(0, 900 - (performance.now() - started));
     const t = setTimeout(() => {
       el.classList.add("hide");
-      try { sessionStorage.setItem("gt-splash", "1"); } catch { /* private mode */ }
     }, wait);
     return () => clearTimeout(t);
   }, []);
