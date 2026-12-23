@@ -97,25 +97,6 @@ function Page() {
         <main className="tw-term">
           <Terminal key={`${mode}-${run}`} id={v} mode={mode} label={label} fontSize={15} onRun={onRun} hint={nextHint} />
         </main>
-        <aside className="tw-tasks" aria-label="Tasks">
-          <div className="tw-head"><b>Tasks</b><span>{count} of {tasks.length}</span></div>
-          <div className="tw-bar2"><i style={{ width: `${tasks.length ? (count / tasks.length) * 100 : 0}%` }} /></div>
-          <ol>
-            {tasks.map((t, i) => (
-              <li key={i} className={done[i] ? "ok" : ""}>
-                <span className="tw-tick" aria-hidden="true">{done[i] ? "✓" : i + 1}</span>
-                <div>
-                  <p>{t.text}</p>
-                  {!done[i] && (hintAt === i
-                    ? <code>{t.hint}</code>
-                    : <button onClick={() => setHintAt(i)}>Show hint</button>)}
-                </div>
-              </li>
-            ))}
-          </ol>
-          {count === tasks.length && tasks.length > 0 && <p className="tw-win">All done. Keep experimenting, or try another language above.</p>}
-          {(mode === "bash" || mode === "git") && <p className="tw-tip">Type <code>hint</code> for a nudge or <code>explain</code> to see what your last command did.</p>}
-        </aside>
       </div>
     </div>
   );
