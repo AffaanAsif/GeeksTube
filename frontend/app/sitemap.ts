@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 const PAGES: [string, number, MetadataRoute.Sitemap[number]["changeFrequency"]][] = [
   ["/", 1.0, "daily"], ["/courses", 0.9, "daily"], ["/browse", 0.8, "daily"], ["/categories", 0.8, "weekly"],
   ["/roadmaps", 0.8, "weekly"], ["/repos", 0.8, "weekly"], ["/shorts", 0.6, "daily"], ["/problems", 0.6, "weekly"],
-  ["/quiz", 0.5, "weekly"], ["/how-it-works", 0.5, "monthly"], ["/faq", 0.5, "monthly"],
+  ["/quiz", 0.5, "weekly"], ["/terminal", 0.5, "monthly"], ["/how-it-works", 0.5, "monthly"], ["/faq", 0.5, "monthly"],
   ["/about", 0.5, "monthly"], ["/contact", 0.4, "yearly"], ["/how-we-choose", 0.5, "monthly"], ["/sources", 0.4, "monthly"], ["/privacy", 0.3, "yearly"], ["/terms", 0.3, "yearly"], ["/changelog", 0.4, "weekly"],
 ];
 
