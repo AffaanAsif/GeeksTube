@@ -1,0 +1,79 @@
+/* Visual Lab teaser: black and white only. */
+.ls { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 72px; padding-bottom: 48px; }
+.ls h1, .ls h2, .ls h3, .ls p { margin: 0; }
+.ls-hero { display: grid; grid-template-columns: 1fr 1.1fr; gap: 40px; align-items: center; padding-top: 24px; }
+.ls-tag { display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; font-size: 13px; font-weight: 500; color: var(--text-2); }
+.ls-tag i { width: 8px; height: 8px; border-radius: 50%; background: var(--text); animation: lspulse 1.6s ease-in-out infinite; }
+.ls-copy { display: flex; flex-direction: column; gap: 20px; align-items: flex-start; }
+.ls-copy h1 { font-size: clamp(48px, 7vw, 92px); line-height: .98; letter-spacing: -.045em; font-weight: 700; }
+.ls-copy p { font-size: 17px; line-height: 1.6; color: var(--text-2); max-width: 480px; }
+.ls-btns { display: flex; gap: 10px; flex-wrap: wrap; }
+.ls-btn { display: inline-flex; align-items: center; height: 44px; padding: 0 22px; border-radius: 999px; background: var(--text); color: var(--bg); font-weight: 600; font-size: 14px; }
+.ls-btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
+.ls-btn:hover { opacity: .85; }
+.ls-stage { border: 1px solid var(--line); border-radius: 18px; background: var(--bg-elev); overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,.25); }
+.ls-tabs { display: flex; gap: 6px; padding: 10px; border-bottom: 1px solid var(--line); }
+.ls-tabs span { height: 28px; padding: 0 12px; display: inline-flex; align-items: center; border-radius: 8px; font-size: 12.5px; font-weight: 500; color: var(--text-2); transition: background .3s, color .3s; }
+.ls-tabs span.on { background: var(--text); color: var(--bg); }
+.ls-split { display: grid; grid-template-columns: 1fr 1fr; min-height: 270px; }
+.ls-code { margin: 0; padding: 16px 0; border-right: 1px solid var(--line); background: var(--bg); font: 12.5px/28px ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", Consolas, monospace; overflow: hidden; }
+.ls-code div { padding: 0 14px; white-space: pre; border-left: 3px solid transparent; color: var(--text-2); }
+.ls-code div.hl { background: rgba(128,128,128,.18); border-left-color: var(--text); color: var(--text); }
+.ls-code u { text-decoration: none; display: inline-block; width: 22px; opacity: .45; }
+.ls-vis { display: flex; align-items: flex-end; justify-content: center; gap: 8px; padding: 24px 16px 20px; }
+.ls-vis i { position: relative; width: 100%; max-width: 30px; background: var(--bg-hover); border-radius: 6px 6px 0 0; transition: height .3s, background .2s; }
+.ls-vis i b { position: absolute; top: -20px; left: 0; right: 0; text-align: center; font: 600 11px ui-monospace, monospace; color: var(--text-2); }
+.ls-vis i.cmp { background: var(--text-2); }
+.ls-vis i.swap, .ls-vis i.done { background: var(--text); }
+.ls-foot { display: flex; justify-content: space-between; padding: 10px 16px; border-top: 1px solid var(--line); font: 12px ui-monospace, monospace; color: var(--text-2); }
+.ls-marquee { margin: 0 -24px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
+.ls-track { display: flex; width: max-content; }
+.ls-track > div { display: flex; gap: 10px; padding-right: 10px; animation: lsmarq 90s linear infinite; }
+.ls-track.rev > div { animation-direction: reverse; animation-duration: 110s; }
+.ls-track span { flex: none; height: 40px; padding: 0 18px; display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 999px; font-size: 14px; color: var(--text-2); white-space: nowrap; }
+.ls-track span:nth-child(5n) { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 600; }
+.ls-sec { display: flex; flex-direction: column; gap: 14px; }
+.ls-sec h2, .ls-end h2 { font-size: clamp(30px, 4vw, 48px); letter-spacing: -.03em; line-height: 1.05; }
+.ls-lead { color: var(--text-2); font-size: 16px; margin-bottom: 8px !important; }
+.ls-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
+.ls-card { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--bg-elev); transition: transform .25s, border-color .25s; }
+.ls-card:hover { transform: translateY(-4px); border-color: var(--text-2); }
+.ls-art { height: 150px; border-radius: 10px; background: var(--bg); display: grid; place-items: center; overflow: hidden; margin-bottom: 8px; }
+.ls-cat { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--text-2); }
+.ls-card h3 { font-size: 20px; letter-spacing: -.01em; }
+.ls-card p:last-of-type { color: var(--text-2); font-size: 14px; line-height: 1.5; }
+.ls-soon { position: absolute; top: 26px; left: 26px; font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--text); color: var(--bg); }
+.ls-later { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.ls-later li { padding: 8px 14px; border: 1px dashed var(--line); border-radius: 999px; font-size: 13px; color: var(--text-2); }
+.ls-later li:first-child { border: 0; padding-left: 0; font-weight: 600; color: var(--text); }
+.ls-how { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; counter-reset: x; }
+.ls-how li { padding: 22px; border-top: 2px solid var(--text); background: var(--bg-elev); border-radius: 0 0 14px 14px; display: flex; flex-direction: column; gap: 8px; }
+.ls-how b { font: 700 40px/1 ui-monospace, monospace; color: var(--text-2); }
+.ls-how h3 { font-size: 20px; }
+.ls-how p { color: var(--text-2); line-height: 1.55; font-size: 14.5px; }
+.ls-end { text-align: center; display: flex; flex-direction: column; gap: 14px; align-items: center; padding: 56px 20px; border: 1px solid var(--line); border-radius: 24px; background: var(--bg-elev); }
+.ls-end p { color: var(--text-2); }
+/* card animations */
+.ls-mini { color: var(--text); }
+.ls-list { display: flex; align-items: center; gap: 6px; font: 600 15px ui-monospace, monospace; }
+.ls-list span { display: inline-flex; align-items: center; gap: 6px; opacity: 0; animation: lsnode 4.5s infinite; }
+.ls-list b { font-weight: 600; padding: 10px 14px; border: 1px solid var(--text-2); border-radius: 8px; }
+.ls-list i, .ls-list em { color: var(--text-2); font-style: normal; font-size: 13px; }
+.ls-bars { display: flex; align-items: flex-end; gap: 7px; height: 110px; }
+.ls-bars i { width: 20px; height: 20px; border-radius: 4px 4px 0 0; background: var(--bg-hover); animation: lsbar 3.2s ease-in-out infinite; }
+.ls-bars i:nth-child(4) { background: var(--text); }
+.ls-fit { width: 82%; }
+.ls-fit circle { fill: var(--text-2); }
+.ls-fit .ln { stroke: var(--text); stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 220; stroke-dashoffset: 220; animation: lsline 3.6s ease-in-out infinite; }
+.ls-test { display: flex; flex-direction: column; gap: 7px; width: 80%; font: 13px ui-monospace, monospace; }
+.ls-test p { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; animation: lstest 3.6s infinite; }
+.ls-test i { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--text-2); }
+.ls-test p:nth-child(2) { border-style: dashed; }
+@keyframes lspulse { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+@keyframes lsmarq { to { transform: translateX(-50%); } }
+@keyframes lsnode { 0%, 8% { opacity: 0; transform: translateY(8px); } 20%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes lsbar { 0%, 100% { height: 20px; } 50% { height: var(--h); } }
+@keyframes lsline { 0%, 12% { stroke-dashoffset: 220; } 70%, 100% { stroke-dashoffset: 0; } }
+@keyframes lstest { 0%, 10% { opacity: .25; } 30%, 100% { opacity: 1; } }
+@media (max-width: 860px) { .ls-hero { grid-template-columns: 1fr; } .ls { gap: 52px; } .ls-split { min-height: 230px; } }
+@media (prefers-reduced-motion: reduce) { .ls *, .ls *::before { animation: none !important; } .ls-list span { opacity: 1; } .ls-bars i { height: var(--h); } .ls-fit .ln { stroke-dashoffset: 0; } }
