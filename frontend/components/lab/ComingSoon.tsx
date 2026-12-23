@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { CONCEPTS, CONCEPT_CATS } from "@/lib/labconcepts";
 
 const CODE: Record<string, string[]> = {
   Python: ["for i in range(n):", "  for j in range(n - i - 1):", "    if a[j] > a[j + 1]:", "      a[j], a[j + 1] = a[j + 1], a[j]"],
@@ -26,15 +27,12 @@ function steps(): Step[] {
   return out;
 }
 
-const CONCEPTS = ("Binary search|Bubble sort|Quick sort|Merge sort|Heap sort|Linked list|Stack|Queue|Hash table|Binary tree|AVL tree|Trie|Graph BFS|Graph DFS|Dijkstra|A* search|Union find|Dynamic programming|Knapsack|Recursion|Call stack|Pointers|Stack vs heap|Memory leak|Garbage collection|Closures|Promises|Event loop|Async await|Generators|Decorators|Iterators|Lifetimes|Borrow checker|Ownership|Traits|Templates|Smart pointers|Race condition|Mutex|Deadlock|Threads|Scheduler|Virtual memory|Paging|TCP handshake|HTTP request|DNS lookup|TLS handshake|WebSockets|SQL join|Indexes|B-tree|Transactions|Caching|Load balancer|Rate limiter|Sharding|Gradient descent|Backpropagation|Neural network|Convolution|Attention|Tokenizer|Embeddings|Overfitting|K-means|Decision tree|Linear regression|Bayes rule|Git branches|Git rebase|Merge conflict|Unit tests|Mocking|Docker layers|Big O|Bit manipulation|Two pointers|Sliding window|Backtracking|Topological sort|Bloom filter|LRU cache|Skip list|Regex engine|Parser|Type inference|Floating point|Unicode|Hashing|JWT|Cache lines|Fourier transform|Markov chain").split("|");
-
 const LEARN = [
   { k: "list", t: "Linked list", c: "Data structures", d: "Add, insert and delete nodes and watch every pointer move." },
   { k: "bars", t: "Sorting", c: "Algorithms", d: "Bubble, selection and insertion sort as bars that swap." },
   { k: "fit", t: "Gradient descent", c: "Machine learning", d: "A real training loop. The line settles and the loss falls." },
   { k: "test", t: "Unit tests", c: "Testing", d: "Read the failure, fix the function, run the tests again." },
 ];
-const LATER = ["Neural network: a forward pass", "Pointers and memory", "Binary tree: BFS and DFS", "Recursion: the call stack"];
 
 function Mini({ k }: { k: string }) {
   if (k === "list") return (
@@ -61,6 +59,15 @@ export default function ComingSoon() {
   const seq = useMemo(steps, []);
   const [i, setI] = useState(0);
   const [lang, setLang] = useState(0);
+  const hero = useRef<HTMLElement>(null);
+  const [q, setQ] = useState("");
+  const [cat, setCat] = useState("All");
+  const [all, setAll] = useState(false);
+  const rows = useMemo(() => {
+    const t = q.trim().toLowerCase();
+    return CONCEPTS.filter((r) => (cat === "All" || r.cat === cat) && (!t || r.title.toLowerCase().includes(t) || r.cat.toLowerCase().includes(t)));
+  }, [q, cat]);
+  const shown = all || q || cat !== "All" ? rows : rows.slice(0, 40);
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduce) { setI(seq.length - 1); return; }
@@ -71,25 +78,34 @@ export default function ComingSoon() {
     const t = setInterval(() => setLang((l) => (l + 1) % NAMES.length), 3600);
     return () => clearInterval(t);
   }, []);
+  // The terminal and the big words behind it tilt a little toward the pointer.
+  function tilt(e: React.PointerEvent) {
+    const el = hero.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width - 0.5;
+    const y = (e.clientY - r.top) / r.height - 0.5;
+    el.style.setProperty("--rx", `${(-y * 8).toFixed(2)}deg`);
+    el.style.setProperty("--ry", `${(x * 12).toFixed(2)}deg`);
+  }
   const s = seq[Math.min(i, seq.length - 1)];
   const lines = CODE[NAMES[lang]];
-  const row = [...CONCEPTS, ...CONCEPTS];
-  const row2 = [...CONCEPTS].reverse();
+  const file = ["bubble_sort.py", "bubble_sort.cpp", "bubble_sort.rs", "bubbleSort.js"][lang];
 
   return (
     <div className="ls">
-      <section className="ls-hero">
-        <div className="ls-copy">
-          <span className="ls-tag"><i />Visual Lab · Coming soon</span>
-          <h1>Code, in motion.</h1>
-          <p>Step through real programs one line at a time and watch the picture change with them. Pick your language. Change the input. Break it on purpose.</p>
-          <div className="ls-btns">
-            <Link href="/roadmaps" className="ls-btn">Browse roadmaps</Link>
-            <Link href="/courses" className="ls-btn ghost">Free courses</Link>
-          </div>
+      <section className="ls-hero" ref={hero} onPointerMove={tilt}>
+        <div className="ls-bg3d" aria-hidden="true">
+          <span>Code,</span>
+          <span>in motion.</span>
         </div>
-        <div className="ls-stage" aria-hidden="true">
-          <div className="ls-tabs">{NAMES.map((n, k) => <span key={n} className={k === lang ? "on" : ""}>{n}</span>)}</div>
+        <h1 className="sr-only">Code, in motion.</h1>
+        <div className="ls-term" aria-hidden="true">
+          <div className="ls-bar">
+            <span className="ls-dots"><i /><i /><i /></span>
+            <span className="ls-file">{file}</span>
+            <span className="ls-tabs">{NAMES.map((n, k) => <em key={n} className={k === lang ? "on" : ""}>{n}</em>)}</span>
+          </div>
           <div className="ls-split">
             <pre className="ls-code">
               {lines.map((l, k) => <div key={k} className={k === s.line && !s.done && i > 0 ? "hl" : ""}><u>{k + 1}</u>{l}</div>)}
@@ -100,18 +116,19 @@ export default function ComingSoon() {
               ))}
             </div>
           </div>
-          <div className="ls-foot"><span>{s.done ? "Sorted" : s.swap ? "Swap" : i === 0 ? "Ready" : "Compare"}</span><span>step {Math.min(i, seq.length - 1)} of {seq.length - 1}</span></div>
+          <div className="ls-foot"><span>$ {s.done ? "sorted" : s.swap ? "swap" : i === 0 ? "ready" : "compare"}</span><span>step {Math.min(i, seq.length - 1)} / {seq.length - 1}</span></div>
+        </div>
+        <div className="ls-under">
+          <p>Step through real programs one line at a time and watch the picture change.</p>
+          <div className="ls-btns">
+            <Link href="/roadmaps" className="ls-btn">Browse roadmaps</Link>
+            <Link href="/courses" className="ls-btn ghost">Free courses</Link>
+          </div>
         </div>
       </section>
 
-      <section className="ls-marquee" aria-label="Concepts you will see">
-        <div className="ls-track"><div>{row.map((c, k) => <span key={k}>{c}</span>)}</div></div>
-        <div className="ls-track rev"><div>{[...row2, ...row2].map((c, k) => <span key={k}>{c}</span>)}</div></div>
-      </section>
-
       <section className="ls-sec">
-        <h2>What you will learn</h2>
-        <p className="ls-lead">Four lessons first. Each one runs in Python, C++, Rust and JavaScript.</p>
+        <h2>First lessons</h2>
         <div className="ls-grid">
           {LEARN.map((l) => (
             <article key={l.k} className="ls-card">
@@ -119,32 +136,32 @@ export default function ComingSoon() {
               <p className="ls-cat">{l.c}</p>
               <h3>{l.t}</h3>
               <p>{l.d}</p>
-              <span className="ls-soon">Soon</span>
             </article>
           ))}
         </div>
-        <ul className="ls-later" aria-label="After that">
-          <li>After that</li>
-          {LATER.map((t) => <li key={t}>{t}</li>)}
-        </ul>
       </section>
 
-      <section className="ls-sec">
-        <h2>How a lesson works</h2>
-        <ol className="ls-how">
-          <li><b>1</b><h3>Pick a language</h3><p>The same lesson in Python, C++, Rust or JavaScript. Switch any time.</p></li>
-          <li><b>2</b><h3>Step through it</h3><p>Press play or go one line at a time. The picture changes with every line.</p></li>
-          <li><b>3</b><h3>Make it yours</h3><p>Type your own numbers, change the learning rate, break a test and see why it fails.</p></li>
-        </ol>
-      </section>
-
-      <section className="ls-end">
-        <h2>Opening soon.</h2>
-        <p>Until then, the roadmaps and free courses are ready.</p>
-        <div className="ls-btns" style={{ justifyContent: "center" }}>
-          <Link href="/roadmaps" className="ls-btn">Open roadmaps</Link>
-          <Link href="/courses" className="ls-btn ghost">See courses</Link>
+      <section className="ls-sec" id="index">
+        <h2>Every concept, one line at a time</h2>
+        <p className="ls-lead">{CONCEPTS.length} concepts and problems planned, and the list keeps growing. Search it or pick a topic.</p>
+        <div className="ls-find">
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search: binary search, deadlock, attention…" aria-label="Search concepts" />
+          <span>{rows.length} concepts</span>
         </div>
+        <div className="ls-cats" role="tablist" aria-label="Topic">
+          {["All", ...CONCEPT_CATS].map((k) => (
+            <button key={k} role="tab" aria-selected={cat === k} className={cat === k ? "on" : ""} onClick={() => { setCat(k); setAll(false); }}>{k}</button>
+          ))}
+        </div>
+        <ol className="ls-list-rows">
+          {shown.map((r) => (
+            <li key={r.n}><span className="n">{String(r.n).padStart(3, "0")}</span><span className="t">{r.title}</span><span className="c">{r.cat}</span></li>
+          ))}
+          {rows.length === 0 && <li className="none">Nothing matches. Try another word.</li>}
+        </ol>
+        {!all && !q && cat === "All" && rows.length > shown.length && (
+          <button className="ls-more" onClick={() => setAll(true)}>Show all {rows.length}</button>
+        )}
       </section>
     </div>
   );
