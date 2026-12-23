@@ -19,7 +19,7 @@ Founder portfolio: https://affaanasif.vercel.app
 - Solve a problem (/problems): describe a problem or paste an error and get videos that explain it.
 - Quizzes (/quiz): quizzes on any topic written by AI. They can contain mistakes.
 - Practice terminal (/terminal): a safe in-browser terminal for Linux, Git, Python, JavaScript and SQL. Nothing in it can harm your computer.
-- Visual Lab (/lab): coming soon. Step-through animated lessons that show code running line by line. A planned index of concepts is shown on the page.
+- Visual Lab (/lab): 705 step-by-step lessons. Each one runs a real program one line at a time and shows a picture of the data. Topics: arrays, sorting, trees, graphs, dynamic programming, recursion, math, memory and systems, concurrency, networking, databases, machine learning, language features (Python, C++, Rust, JavaScript, TypeScript), testing and compilers.
 - Progress, liked videos, history, watch later and playlists: personal pages saved to your account or browser.
 - Categories (/categories) and all-videos pages so every video can be reached by links.
 - Quick tabs: pin a page beside the video you are watching.

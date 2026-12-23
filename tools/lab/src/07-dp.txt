@@ -1,0 +1,626 @@
+@264
+? Work out Fibonacci numbers without repeating work.
+* Write every answer down. When it is needed again, just read it.
+! O(n) | O(n)
+def fib(n, memo):
+    if n in memo:
+        return memo[n]  # fib({n}) is already written down: {result}.
+    if n < 2:
+        return n  # fib({n}) is simply {result}.
+    memo[n] = fib(n - 1, memo) + fib(n - 2, memo)  # fib({n}) = {memo[n]}. Write it down.
+    return memo[n]
+> fib(7, {})
+= 13
+@265
+? You can climb one or two steps at a time. In how many ways can you reach the top?
+* The last move came from one step below or two steps below. Add those two counts.
+! O(n) | O(1)
+def climb(n):
+    ways = [1, 1]  # One way to stand still, and one way to climb a single step.
+    for i in range(2, n + 1):
+        ways.append(ways[i - 1] + ways[i - 2])  # Step {i}: {ways[i - 1]} + {ways[i - 2]} = {ways[i]} ways.
+    return ways[n]  # There are {result} ways to climb {n} steps.
+> climb(6)
+= 13
+@266
+? Rob houses in a row, but never two next to each other. What is the most you can take?
+* At each house, choose: skip it and keep the last best, or take it plus the best from two houses back.
+! O(n) | O(1)
+def rob(money):
+    before, best = 0, 0
+    for i in range(len(money)):
+        take = before + money[i]  # Taking house {i} gives {before} + {money[i]} = {take}.
+        before, best = best, max(best, take)  # Skipping it gives {before}. The best is {best}.
+    return best  # The most you can take is {result}.
+> rob([2, 7, 9, 3, 1])
+= 12
+@267
+? The houses now stand in a circle, so the first and last are neighbours.
+* You can't have both ends. Solve the row without the last house, then without the first, and compare.
+! O(n) | O(1)
+def rob_circle(money):
+    def rob_row(row):
+        before, best = 0, 0
+        for x in row:
+            before, best = best, max(best, before + x)  # House with {x}: the best so far is {best}.
+        return best
+    a = rob_row(money[:-1])  # Without the last house: {a}.
+    b = rob_row(money[1:])  # Without the first house: {b}.
+    return max(a, b)  # The better one is {result}.
+> rob_circle([2, 7, 9, 3, 4])
+= 13
+@268
+? Pay an amount with as few coins as possible.
+* Solve every smaller amount first. The last coin used was one of the coins you have.
+! O(amount × coins) | O(amount)
+def coin_change(coins, amount):
+    need = [0] + [99] * amount  # Amount 0 needs 0 coins. 99 means "not possible yet".
+    for a in range(1, amount + 1):
+        for c in coins:
+            if c <= a and need[a - c] + 1 < need[a]:
+                need[a] = need[a - c] + 1  # Amount {a}: use a {c}, then {a - c} needs {need[a - c]} more. That makes {need[a]}.
+    return need[amount] if need[amount] < 99 else -1  # {amount} needs {result} coins.
+> coin_change([1, 4, 5], 8)
+= 2
+@269
+? In how many ways can you pay an amount?
+* Add one kind of coin at a time, so that 1 + 2 and 2 + 1 are not counted twice.
+! O(amount × coins) | O(amount)
+def count_ways(coins, amount):
+    ways = [1] + [0] * amount  # There is one way to pay 0: use nothing.
+    for c in coins:  # Now {c}-coins are allowed too.
+        for a in range(c, amount + 1):
+            ways[a] += ways[a - c]  # Amount {a}: add the {ways[a - c]} way(s) to pay {a - c}. Now {ways[a]}.
+    return ways[amount]  # There are {result} ways to pay {amount}.
+> count_ways([1, 2, 5], 6)
+= 5
+@270
+? Walk from the top left to the bottom right, moving right or down, with the smallest sum.
+* The cheapest way to a cell comes from above or from the left, whichever is cheaper.
+! O(rows × cols) | O(1) extra
+def min_path(grid):
+    for r in range(len(grid)):
+        for c in range(len(grid[0])):
+            if r == 0 and c == 0:
+                continue
+            up = grid[r - 1][c] if r else math.inf
+            left = grid[r][c - 1] if c else math.inf
+            grid[r][c] += min(up, left)  # Cheaper way in: min({up}, {left}). Total here: {grid[r][c]}.
+    return grid[-1][-1]  # The cheapest walk costs {result}.
+> min_path([[1, 3, 1], [1, 5, 1], [4, 2, 1]])
+= 7
+@271
+? In how many ways can you walk to the bottom right, moving only right or down?
+* The ways into a cell are the ways from above plus the ways from the left.
+! O(rows × cols) | O(rows × cols)
+def unique_paths(rows, cols):
+    ways = [[1] * cols for _ in range(rows)]  # Along the top and the left edge there is only one way.
+    for r in range(1, rows):
+        for c in range(1, cols):
+            ways[r][c] = ways[r - 1][c] + ways[r][c - 1]  # {ways[r - 1][c]} from above + {ways[r][c - 1]} from the left = {ways[r][c]}.
+    return ways[-1][-1]  # There are {result} ways.
+> unique_paths(3, 5)
+= 15
+@272
+? Count the ways again, but some cells are blocked.
+* A blocked cell has zero ways. Everything else stays the same.
+! O(rows × cols) | O(cols)
+def paths(grid):
+    ways = [1] + [0] * (len(grid[0]) - 1)  # One way to stand at the start.
+    for r in range(len(grid)):
+        for c in range(len(grid[0])):
+            if grid[r][c] == 1:  # Row {r}, column {c} is blocked, so 0 ways. ||
+                ways[c] = 0
+            elif c > 0:
+                ways[c] += ways[c - 1]  # Row {r}, column {c}: add the way(s) from the left. Now {ways[c]}.
+    return ways[-1]  # There are {result} ways.
+> paths([[0, 0, 0, 0], [0, 1, 0, 0], [0, 0, 0, 1], [0, 0, 0, 0]])
+= 4
+@273
+? Go down a triangle of numbers, always to a neighbour below, with the smallest sum.
+* Start at the bottom and fold upwards. Each number adds the smaller of the two below it.
+! O(n²) | O(n)
+def triangle(rows):
+    best = rows[-1][:]  # Start with the bottom row, {best}.
+    for r in range(len(rows) - 2, -1, -1):
+        for i in range(r + 1):
+            best[i] = rows[r][i] + min(best[i], best[i + 1])  # {rows[r][i]} plus the smaller one below gives {best[i]}.
+    return best[0]  # The smallest sum is {result}.
+> triangle([[2], [3, 4], [6, 5, 7], [4, 1, 8, 3]])
+= 11
+@274
+? Find the biggest square made only of 1s.
+* A square ending here is one bigger than the smallest of its three neighbours above and left.
+! O(rows × cols) | O(rows × cols)
+def biggest_square(grid):
+    size = [row[:] for row in grid]
+    best = max(map(max, grid))
+    for r in range(1, len(grid)):
+        for c in range(1, len(grid[0])):
+            if grid[r][c]:
+                size[r][c] = 1 + min(size[r - 1][c], size[r][c - 1], size[r - 1][c - 1])  # The smallest neighbour is {size[r][c] - 1}, so a square of side {size[r][c]} ends here.
+                best = max(best, size[r][c])
+    return best * best  # The biggest side is {best}, so the area is {result}.
+> biggest_square([[1, 0, 1, 0, 0], [1, 0, 1, 1, 1], [1, 1, 1, 1, 1], [1, 0, 0, 1, 0]])
+= 4
+@275
+? Find the longest set of numbers that keeps going up. You may skip numbers.
+* For each length, keep the smallest number it can end with. Small endings leave the most room.
+! O(n log n) | O(n)
+def lis(nums):
+    ends = []
+    for x in nums:
+        i = bisect.bisect_left(ends, x)
+        if i == len(ends):  # {x} is bigger than every ending, so the longest run grows. || {x} can replace {ends[i]} as a smaller ending.
+            ends.append(x)
+        else:
+            ends[i] = x
+        size = len(ends)  # The smallest endings are {ends}. Longest: {size}.
+    return len(ends)  # The longest has {result} numbers.
+> lis([10, 9, 2, 5, 3, 7, 101, 18])
+= 4
+@276
+? Which letters appear in both words in the same order?
+* If the last letters match, they belong to the answer. If not, drop one of them and take the better result.
+! O(n × m) | O(n × m)
+def lcs(a, b):
+    t = [[0] * (len(b) + 1) for _ in range(len(a) + 1)]  # The table starts with zeros.
+    for i in range(1, len(a) + 1):
+        for j in range(1, len(b) + 1):
+            if a[i - 1] == b[j - 1]:  # Both have "{a[i - 1]}", so add 1 to the diagonal. || "{a[i - 1]}" and "{b[j - 1]}" differ, so copy the bigger neighbour.
+                t[i][j] = t[i - 1][j - 1] + 1
+            else:
+                t[i][j] = max(t[i - 1][j], t[i][j - 1])
+    return t[-1][-1]  # The longest common part has {result} letters.
+> lcs("GEEKS", "GKES")
+= 3
+@277
+? How many single-letter changes turn one word into another?
+* If the letters match, it is free. Otherwise take the cheapest of insert, delete and replace, plus one.
+! O(n × m) | O(n × m)
+def edit_distance(a, b):
+    t = [[i + j if i * j == 0 else 0 for j in range(len(b) + 1)] for i in range(len(a) + 1)]  # Turning a word into nothing costs one change per letter.
+    for i in range(1, len(a) + 1):
+        for j in range(1, len(b) + 1):
+            if a[i - 1] == b[j - 1]:
+                t[i][j] = t[i - 1][j - 1]  # Both are "{a[i - 1]}", so it is free: {t[i][j]}.
+            else:
+                t[i][j] = 1 + min(t[i - 1][j], t[i][j - 1], t[i - 1][j - 1])  # "{a[i - 1]}" and "{b[j - 1]}" differ: 1 + the cheapest neighbour = {t[i][j]}.
+    return t[-1][-1]  # It takes {result} changes.
+> edit_distance("horse", "ros")
+= 3
+@278
+? In how many ways can you delete letters from s so that t is left?
+* Each letter of s that matches adds the ways that were possible without it.
+! O(n × m) | O(m)
+def ways_to_make(s, t):
+    ways = [1] + [0] * len(t)  # There is one way to make nothing.
+    for ch in s:  # Read "{ch}".
+        for j in range(len(t) - 1, -1, -1):
+            if t[j] == ch:
+                ways[j + 1] += ways[j]  # It can end "{t[:j + 1]}". That now works in {ways[j + 1]} way(s).
+    return ways[-1]  # There are {result} ways.
+> ways_to_make("rabbbit", "rabbit")
+= 3
+@279
+? Can you mix two words, keeping each one's order, to get a third?
+* Mark which amounts of the first and second word can build the start of the third.
+! O(n × m) | O(n × m)
+def interleave(a, b, c):
+    if len(a) + len(b) != len(c):
+        return False
+    ok = [["." for _ in range(len(b) + 1)] for _ in range(len(a) + 1)]
+    ok[0][0] = "Y"  # Using nothing from both words builds nothing. That works.
+    for i in range(len(a) + 1):
+        for j in range(len(b) + 1):
+            from_a = i > 0 and ok[i - 1][j] == "Y" and a[i - 1] == c[i + j - 1]
+            from_b = j > 0 and ok[i][j - 1] == "Y" and b[j - 1] == c[i + j - 1]
+            if from_a or from_b:
+                ok[i][j] = "Y"  # {i} letter(s) of "{a}" and {j} of "{b}" can build "{c[:i + j]}".
+    return ok[-1][-1] == "Y"  # Can the whole word be built? {result}.
+> interleave("aab", "axy", "aaxaby")
+= True
+@280
+? Does a text match a pattern with "." for any letter and "*" for "repeat"?
+* A star can mean zero copies (skip it) or one more copy (use a letter and stay).
+! O(n × m) | O(n × m)
+def matches(s, p):
+    if not p:
+        return not s  # The pattern is used up. Is the text used up too? {result}.
+    first = bool(s) and p[0] in (s[0], ".")
+    if len(p) > 1 and p[1] == "*":  # "{p[:2]}" can repeat. Try "{s}" against "{p}". || Match one letter: "{s}" against "{p}".
+        return matches(s, p[2:]) or (first and matches(s[1:], p))
+    return first and matches(s[1:], p[1:])
+> matches("aab", "c*a*b")
+= True
+@281
+? Does a file name match a pattern like *a?b, where * is anything and ? is one letter?
+* Remember the last star. When something fails, let that star swallow one more letter.
+! O(n × m) at worst | O(1)
+def wildcard(s, p):
+    i = j = 0
+    star, back = -1, 0
+    while i < len(s):
+        if j < len(p) and p[j] in (s[i], "?"):
+            i, j = i + 1, j + 1  # "{s[i - 1]}" fits "{p[j - 1]}".
+        elif j < len(p) and p[j] == "*":
+            star, back, j = j, i, j + 1  # Remember this star. It starts by matching nothing.
+        elif star >= 0:
+            back += 1
+            i, j = back, star + 1  # Failed, so go back. The star swallows one more letter.
+        else:
+            return False
+    return set(p[j:]) <= {"*"}  # The text is used up. Is only "*" left in the pattern? {result}.
+> wildcard("abcabd", "*ab?")
+= True
+@282
+? Can the text be cut into words from a list?
+* A position is reachable if some word ends there and started at a reachable position.
+! O(n² × word length) | O(n)
+def word_break(s, words):
+    ok = [True] + [False] * len(s)  # The start is reachable.
+    for i in range(1, len(s) + 1):
+        for w in words:
+            if i >= len(w) and ok[i - len(w)] and s[i - len(w):i] == w:
+                ok[i] = True  # "{w}" ends at position {i} and starts at a reachable place, so {i} is reachable.
+                break
+    return ok[-1]  # Is the end reachable? {result}.
+> word_break("applepenapple", ["apple", "pen", "app"])
+= True
+@283
+? Cut a text into pieces that each read the same both ways. List all options.
+* Try every palindrome at the front, then solve the rest the same way.
+! O(n × 2^n) | O(n)
+def partitions(s, path, out):
+    if not s:
+        out.append(path)  # Nothing is left, so {path} is a complete answer.
+        return out
+    for i in range(1, len(s) + 1):
+        piece = s[:i]
+        if piece == piece[::-1]:  # "{piece}" is a palindrome, so cut here. || "{piece}" is not a palindrome.
+            partitions(s[i:], path + [piece], out)
+    return out
+> partitions("aab", [], [])
+= [["a", "a", "b"], ["aa", "b"]]
+@284
+? A is 1, B is 2, up to Z is 26. In how many ways can you read a string of digits?
+* The last letter used one digit or two. Add the ways for each that is allowed.
+! O(n) | O(1)
+def decodings(s):
+    ways = [1] + [0] * len(s)
+    for i in range(1, len(s) + 1):
+        if s[i - 1] != "0":
+            ways[i] += ways[i - 1]  # "{s[i - 1]}" alone is a letter. Ways: {ways[i]}.
+        if i > 1 and "10" <= s[i - 2:i] <= "26":
+            ways[i] += ways[i - 2]  # "{s[i - 2:i]}" together is also a letter. Ways: {ways[i]}.
+    return ways[-1]  # There are {result} readings.
+> decodings("2263")
+= 3
+@285
+? Can you split the numbers into two groups with the same sum?
+* Find out which sums are possible. You need exactly half of the total.
+! O(n × sum) | O(sum)
+def can_split(nums):
+    half, rest = divmod(sum(nums), 2)  # The total is {sum(nums)}, so each group needs {half}.
+    if rest:
+        return False
+    sums = {0}
+    for x in nums:
+        sums |= {s + x for s in sums if s + x <= half}  # With {x} we can make {short(sums)}.
+        if half in sums:  # {half} is possible. || {half} is not possible yet.
+            return True  # So the numbers can be split.
+    return False
+> can_split([1, 5, 11, 5])
+= True
+@286
+? Put + or − before each number. In how many ways do you hit the target?
+* Keep a table of every total you can reach, with the number of ways.
+! O(n × sum) | O(sum)
+def target_sum(nums, target):
+    ways = {0: 1}
+    for x in nums:  # Add or subtract {x}.
+        new = {}
+        for total, count in ways.items():
+            for t in (total + x, total - x):
+                new[t] = new.get(t, 0) + count
+        ways = new  # Reachable totals and their ways: {ways}.
+    return ways.get(target, 0)  # {target} can be reached in {result} ways.
+> target_sum([1, 1, 1, 2], 1)
+= 4
+@287
+? Fill a bag with a weight limit so that its value is as high as possible.
+* For every limit, either leave the item or take it and use the best for the weight that remains.
+! O(items × limit) | O(limit)
+def knapsack(items, limit):
+    best = [0] * (limit + 1)  # With nothing packed, the value is 0 for every limit.
+    for name, weight, value in items:  # Consider the {name}: weight {weight}, value {value}.
+        for w in range(limit, weight - 1, -1):
+            if best[w - weight] + value > best[w]:
+                best[w] = best[w - weight] + value  # With limit {w}, taking it gives {best[w]}.
+    return best[limit]  # The best value for a limit of {limit} is {result}.
+> knapsack([("lamp", 1, 1), ("radio", 3, 4), ("book", 4, 5), ("clock", 5, 7)], 7)
+= 9
+@288
+? Fill the bag again, but every item can be used as often as you like.
+* Go through the limits from small to big, so an item can be added on top of itself.
+! O(items × limit) | O(limit)
+def unbounded(items, limit):
+    best = [0] * (limit + 1)
+    for weight, value in items:  # Items of weight {weight} and value {value}.
+        for w in range(weight, limit + 1):
+            if best[w - weight] + value > best[w]:
+                best[w] = best[w - weight] + value  # Limit {w}: one more of these gives {best[w]}.
+    return best[limit]  # The best value is {result}.
+> unbounded([(2, 3), (3, 5), (4, 6)], 8)
+= 13
+@289
+? Cut a rod into pieces to earn the most money.
+* The first piece has some length. The rest is a smaller rod you have already solved.
+! O(n²) | O(n)
+def cut_rod(price):
+    n = len(price)
+    best = [0] * (n + 1)
+    for size in range(1, n + 1):
+        for cut in range(1, size + 1):
+            if price[cut - 1] + best[size - cut] > best[size]:
+                best[size] = price[cut - 1] + best[size - cut]  # Length {size}: a piece of {cut} for {price[cut - 1]} plus {best[size - cut]} for the rest = {best[size]}.
+    return best[n]  # The rod earns {result}.
+> cut_rod([1, 5, 8, 9, 10])
+= 13
+@290
+? In which order should you multiply matrices to do the least work?
+* Try every place for the last multiplication, using the best cost of both sides.
+! O(n³) | O(n²)
+def matrix_chain(size):
+    n = len(size) - 1
+    cost = [[0] * n for _ in range(n)]
+    for length in range(2, n + 1):
+        for i in range(n - length + 1):
+            j = i + length - 1
+            options = [cost[i][k] + cost[k + 1][j] + size[i] * size[k + 1] * size[j + 1] for k in range(i, j)]
+            cost[i][j] = min(options)  # Matrices {i} to {j}: the options cost {options}. Take {cost[i][j]}.
+    return cost[0][n - 1]  # The least work is {result} multiplications.
+> matrix_chain([10, 30, 5, 60, 8])
+= 4300
+@291
+? Burst balloons. Each one earns its number times its two neighbours. What is the most?
+* Decide which balloon in a range bursts last. Then the two sides no longer affect each other.
+! O(n³) | O(n²)
+def burst(nums):
+    a = [1] + nums + [1]
+    n = len(a)
+    best = [[0] * n for _ in range(n)]
+    for gap in range(2, n):
+        for lo in range(n - gap):
+            hi = lo + gap
+            for last in range(lo + 1, hi):
+                got = best[lo][last] + a[lo] * a[last] * a[hi] + best[last][hi]
+                if got > best[lo][hi]:
+                    best[lo][hi] = got  # Between {lo} and {hi}, bursting {a[last]} last earns {got}.
+    return best[0][n - 1]  # The most you can earn is {result}.
+> burst([3, 1, 5, 8])
+= 167
+@292
+? Trade shares, but after selling you must wait one day before buying again.
+* Each day you are in one of three states: holding, just sold, or resting.
+! O(n) | O(1)
+def cooldown(prices):
+    hold, sold, rest = -math.inf, -math.inf, 0
+    for p in prices:
+        hold, sold, rest = max(hold, rest - p), hold + p, max(rest, sold)  # Price {p}. Best if holding: {hold}, just sold: {sold}, resting: {rest}.
+    return max(sold, rest)  # The best profit is {result}.
+> cooldown([1, 2, 3, 0, 2])
+= 3
+@293
+? Trade shares at most k times. What is the best profit?
+* For each trade number, keep the best result while holding and after selling.
+! O(n × k) | O(k)
+def k_trades(prices, k):
+    hold, free = [-math.inf] * (k + 1), [0] * (k + 1)
+    for p in prices:
+        for t in range(1, k + 1):
+            free[t] = max(free[t], hold[t] + p)
+            hold[t] = max(hold[t], free[t - 1] - p)
+        now = free[k]  # Price {p}. After at most {k} trades the best profit is {now}.
+    return free[k]
+> k_trades([3, 2, 6, 5, 0, 3], 2)
+= 7
+@294
+? Delete letters until the rest reads the same both ways. What is the longest you can keep?
+* If the two ends match, keep both. If not, drop one end and take the better result.
+! O(n²) | O(n²)
+def longest_pal(s):
+    n = len(s)
+    best = [[1 if i == j else 0 for j in range(n)] for i in range(n)]  # One letter is always a palindrome.
+    for i in range(n - 2, -1, -1):
+        for j in range(i + 1, n):
+            if s[i] == s[j]:  # The ends of "{s[i:j + 1]}" match, so add 2. || The ends of "{s[i:j + 1]}" differ, so take the better neighbour.
+                best[i][j] = best[i + 1][j - 1] + 2
+            else:
+                best[i][j] = max(best[i + 1][j], best[i][j - 1])
+    return best[0][n - 1]  # You can keep {result} letters.
+> longest_pal("bbabcb")
+= 5
+@295
+? With a few eggs, find the highest floor an egg survives, in the fewest drops.
+* Turn the question round: with this many drops and eggs, how many floors can you check?
+! O(eggs × drops) | O(eggs)
+def egg_drop(eggs, floors):
+    reach, drops = [0] * (eggs + 1), 0
+    while reach[eggs] < floors:
+        drops += 1
+        for e in range(eggs, 0, -1):
+            reach[e] += reach[e - 1] + 1
+        now = reach[eggs]  # With {drops} drop(s) and {eggs} eggs you can check {now} floors.
+    return drops  # {result} drops are enough for {floors} floors.
+> egg_drop(2, 36)
+= 8
+@296
+? Paint a fence so that no three posts in a row have the same colour.
+* Count separately: the last two posts are equal, or they are different.
+! O(n) | O(1)
+def fence(posts, colors):
+    same, different = 0, colors  # One post: {colors} ways.
+    for i in range(2, posts + 1):
+        same, different = different, (same + different) * (colors - 1)  # Post {i}: {same} ways end with a pair, {different} end with two colours.
+    return same + different  # There are {result} ways.
+> fence(4, 3)
+= 66
+@297
+? In how many ways can dice add up to a target?
+* Add one die at a time. Each total is reached from up to six smaller ones.
+! O(dice × target) | O(target)
+def dice(count, target):
+    ways = [1] + [0] * target
+    for d in range(1, count + 1):
+        new = [0] * (target + 1)
+        for t in range(1, target + 1):
+            new[t] = sum(ways[t - f] for f in range(1, 7) if t >= f)
+        ways = new  # With {d} dice, the ways for totals 0 to {target} are {ways}.
+    return ways[target]  # {target} can be thrown in {result} ways.
+> dice(3, 9)
+= 25
+@298
+? Find the run of neighbours with the largest product.
+* A very negative number can become very positive. So keep the smallest product too.
+! O(n) | O(1)
+def max_product(nums):
+    high = low = best = nums[0]  # Start with {nums[0]}.
+    for i in range(1, len(nums)):
+        x = nums[i]
+        options = (x, high * x, low * x)
+        high, low = max(options), min(options)  # With {x}: the largest is {high}, the smallest is {low}.
+        best = max(best, high)
+    return best  # The largest product is {result}.
+> max_product([2, 3, -2, 4, -1])
+= 48
+@299
+? How many envelopes fit inside each other?
+* Sort by width, with equal widths tallest first. Then it is just the longest rising run of heights.
+! O(n log n) | O(n)
+def envelopes(env):
+    env.sort(key=lambda e: (e[0], -e[1]))  # Sorted: {env}.
+    ends = []
+    for w, h in env:
+        i = bisect.bisect_left(ends, h)
+        ends[i:i + 1] = [h]  # Envelope {w} × {h}: the smallest endings are now {ends}.
+    return len(ends)  # {result} envelopes fit inside each other.
+> envelopes([[5, 4], [6, 4], [6, 7], [2, 3]])
+= 3
+@300
+? Two pickers walk down a field together. How many cherries can they collect?
+* Move both at the same time, row by row, so a shared cell is counted only once.
+! O(rows × cols²) | O(cols²)
+def cherries(field):
+    w = len(field[0])
+    best = {(0, w - 1): field[0][0] + field[0][w - 1]}  # They start in the two top corners with {field[0][0] + field[0][w - 1]} cherries.
+    for r in range(1, len(field)):
+        new = {}
+        for (a, b), got in best.items():
+            for x in (a - 1, a, a + 1):
+                for y in (b - 1, b, b + 1):
+                    if 0 <= x < y < w:
+                        new[x, y] = max(new.get((x, y), 0), got + field[r][x] + field[r][y])
+        best = new  # Row {r}: best results by column pair: {short(best)}.
+    return max(best.values())  # Together they collect {result}.
+> cherries([[3, 1, 1], [2, 5, 1], [1, 5, 5], [2, 1, 1]])
+= 24
+@301
+? How much health does a knight need to survive the walk to the princess?
+* Work backwards from the end. You must never have less than 1.
+! O(rows × cols) | O(rows × cols)
+def dungeon(grid):
+    h, w = len(grid), len(grid[0])
+    need = [[0] * w for _ in range(h)]
+    for r in range(h - 1, -1, -1):
+        for c in range(w - 1, -1, -1):
+            down = need[r + 1][c] if r + 1 < h else 999
+            right = need[r][c + 1] if c + 1 < w else 999
+            after = 1 if down == right == 999 else min(down, right)
+            need[r][c] = max(1, after - grid[r][c])  # This room changes health by {grid[r][c]}. Enter with at least {need[r][c]}.
+    return need[0][0]  # The knight must start with {result}.
+> dungeon([[-2, -3, 3], [-5, -10, 1], [10, 30, -5]])
+= 7
+@302
+? Give each worker one job at the lowest total cost.
+* Write the set of finished jobs as bits of a number, and keep the best cost for every set.
+! O(2^n × n) | O(2^n)
+def assign(cost):
+    n = len(cost)
+    best = {0: 0}
+    for worker in range(n):  # Worker {worker} picks a job. The costs are {cost[worker]}.
+        new = {}
+        for done, total in best.items():
+            for job in range(n):
+                if not done >> job & 1:
+                    key = done | 1 << job
+                    new[key] = min(new.get(key, 999), total + cost[worker][job])
+        best = new
+        view = {format(k, f"0{n}b"): v for k, v in best.items()}  # Best cost for each set of finished jobs: {view}.
+    return best[2 ** n - 1]  # All jobs are done for {result}.
+> assign([[9, 2, 7], [6, 4, 3], [5, 8, 1]])
+= 9
+- best new
+@303
+? How many numbers from 1 to n contain no digit 4?
+* Build the number digit by digit. Once you are below n, every remaining digit is free.
+! O(digits × 10) | O(digits)
+def without_four(n):
+    s = str(n)
+    count, tight = 0, True
+    for i in range(len(s)):
+        d = int(s[i])
+        smaller = sum(1 for x in range(d) if x != 4)
+        free = 9 ** (len(s) - 1 - i)
+        count += smaller * free  # Digit {i + 1} can be smaller than {d} in {smaller} ways, and the rest is free: {free}. Count {count}.
+        if d == 4:  # {n} itself has a 4 here, so stop. || Keep the digit {d} and go on.
+            tight = False
+            break
+    return count + tight - 1  # Not counting 0, there are {result} numbers.
+> without_four(253)
+= 201
+@304
+? Invite people to a party, but never someone together with their direct boss. Most fun wins.
+* For every person, work out two values: the best with them and the best without them.
+! O(n) | O(height)
+def party(node):
+    if node is None:
+        return 0, 0
+    lw, lo = party(node.left)
+    rw, ro = party(node.right)
+    come = node.val + lo + ro  # If {node.val} comes, the people right below stay home: {come}.
+    stay = max(lw, lo) + max(rw, ro)  # If {node.val} stays home, everyone below is free to choose: {stay}.
+    return come, stay
+> party(tree([3, 4, 5, 1, 3, None, 1]))
+= (8, 9)
+@305
+? A big table is needed only to look at the row above. Can you save memory?
+* Keep a single row and overwrite it from left to right.
+! O(rows × cols) | O(cols) instead of O(rows × cols)
+def paths(rows, cols):
+    row = [1] * cols  # One row is enough. It starts as {row}.
+    for r in range(1, rows):
+        for c in range(1, cols):
+            row[c] += row[c - 1]  # The old value is the cell above, {row[c] - row[c - 1]}. Add the left one, {row[c - 1]}: {row[c]}.
+        cells = cols  # Row {r} is finished: {row}. We still store only {cells} numbers.
+    return row[-1]  # There are {result} ways.
+> paths(4, 4)
+= 20
+@306
+? Two ways to solve the same problem: start from the question, or from the smallest case.
+* Top-down asks for what it needs and remembers it. Bottom-up fills a list in order. Both do each step once.
+! O(n) for both | O(n)
+def top_down(n, memo):
+    if n in memo:
+        return memo[n]
+    memo[n] = top_down(n - 1, memo) + top_down(n - 2, memo)  # Top-down: step {n} asked for two smaller ones and got {memo[n]}.
+    return memo[n]
+def bottom_up(n):
+    ways = [1, 1]
+    for i in range(2, n + 1):
+        ways.append(ways[-1] + ways[-2])  # Bottom-up: step {i} is {ways[-1]}.
+    return ways[n]
+a = top_down(5, {0: 1, 1: 1})
+b = bottom_up(5)
+same = a == b  # Both give {a}. The same answer: {same}.
+= same

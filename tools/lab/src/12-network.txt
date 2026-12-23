@@ -1,0 +1,802 @@
+@466
+? You type an address and press Enter. What happens?
+* Find the number, open a connection, make it secure, ask for the page, and draw it.
+steps = []
+def step(name, detail):
+    steps.append(name)  # {name}: {detail}.
+url = "https://www.geekstube.tech/lab"
+scheme, rest = url.split("://")
+host, path = rest.split("/", 1)  # The browser splits the address: {scheme}, {host} and /{path}.
+step("Cache", "do we still know the address of this site?")
+step("DNS", "turn the name into an IP number")
+step("TCP", "open a connection to that number")
+step("TLS", "check the certificate and agree on a secret key")
+step("Request", "GET /lab")
+step("Response", "200 OK, with the HTML")
+step("More requests", "fetch the CSS, scripts and pictures")
+step("Draw", "build the page and show it")
+= len(steps) == 8 and host == "www.geekstube.tech"
+- step rest
+@467
+? How does your computer turn a name into an IP address?
+* It asks from the top down: the root, then .org, then the site's own name server.
+servers = {"root": {"org": "org server"}, "org server": {"example.org": "example server"}, "example server": {"www.example.org": "93.184.216.34"}}
+cache = {}
+def lookup(name):
+    if name in cache:  # We asked for {name} recently, so the answer is in the cache. || {name} is not in the cache, so ask the servers.
+        return cache[name]
+    parts, at = name.split("."), "root"
+    for i in range(len(parts) - 1, -1, -1):
+        ask = ".".join(parts[i:])
+        answer = servers[at][ask]  # Ask the {at} about "{ask}". It answers: {answer}.
+        at = answer
+    cache[name] = at  # Remember {name} = {at} for a while.
+    return at
+first = lookup("www.example.org")
+second = lookup("www.example.org")
+= first == second == "93.184.216.34"
+@468
+? How do two computers start a reliable connection?
+* Both must know that the other can hear them. That takes three messages.
+client = {"state": "closed", "seq": 100}
+server = {"state": "listening", "seq": 500}
+client["state"] = "SYN sent"  # Client: "Hello, my numbers start at {client["seq"]}." This is SYN.
+server["ack"] = client["seq"] + 1
+server["state"] = "SYN received"  # Server: "I heard you, next I expect {server["ack"]}. Mine start at {server["seq"]}." This is SYN-ACK.
+client["ack"] = server["seq"] + 1
+client["state"] = "connected"  # Client: "I heard you too, next I expect {client["ack"]}." This is ACK.
+server["state"] = "connected"  # The server gets it. Now both know that both directions work.
+ready = client["state"] == server["state"]  # Data can flow: {ready}.
+= ready and client["ack"] == 501
+@469
+? How does a computer find out how fast the network is?
+* Start small and double. After a loss, halve the speed and then grow slowly.
+def congestion(rounds, loss_at):
+    window, limit, history = 1, 16, []
+    for r in range(1, rounds + 1):
+        history.append(window)
+        if r in loss_at:  # Round {r}: with {window} packets some got lost, so halve. || Round {r}: all {window} packets arrived.
+            limit = window // 2
+            window = limit
+        elif window < limit:
+            window *= 2  # Double it to {window}.
+        else:
+            window += 1  # Grow carefully, to {window}.
+    return history  # The window over time: {result}.
+> congestion(10, {7})
+= [1, 2, 4, 8, 16, 17, 18, 9, 10, 11]
+@470
+? Two ways to send data: with a guarantee, or as fast as possible.
+* TCP numbers everything and sends lost parts again. UDP just sends.
+sent = ["1", "2", "3", "4"]
+lost = {"3"}  # The network loses packet 3.
+udp = []
+for p in sent:
+    if p not in lost:  # UDP: packet {p} arrives. || UDP: packet {p} is lost, and nobody notices.
+        udp.append(p)
+tcp, missing = [], []
+for p in sent:
+    if p in lost:  # TCP: no confirmation for packet {p}. || TCP: packet {p} arrives and is confirmed.
+        missing.append(p)
+    else:
+        tcp.append(p)
+for p in missing:
+    tcp.append(p)
+    tcp.sort()  # TCP sends packet {p} again and puts it in the right place: {tcp}.
+= udp == ["1", "2", "4"] and tcp == sent
+@471
+? Must a sender wait for a confirmation after every packet?
+* No. A few may be on the way at once. Each confirmation moves the window forward.
+def send(packets, window):
+    base, nxt, log = 0, 0, []
+    while base < packets:
+        while nxt < min(base + window, packets):
+            log.append(f"send {nxt}")  # Send packet {nxt}. On the way: {nxt - base + 1} of {window}.
+            nxt += 1
+        log.append(f"ack {base}")
+        base += 1  # Packet {base - 1} is confirmed, so the window moves to {base}.
+    return log
+def run():
+    log = send(5, 3)
+    return log.count("send 4"), len(log)
+> run()
+= (1, 10)
+@472
+? What does 192.168.1.0/24 mean?
+* The first 24 bits name the network. The remaining 8 bits number the devices in it.
+def to_bits(ip):
+    return "".join(format(int(p), "08b") for p in ip.split("."))
+def same_network(ip, network):
+    base, size = network.split("/")
+    a, b = to_bits(ip), to_bits(base)
+    n = int(size)
+    left, right = a[:n], b[:n]  # The first {n} bits of {ip} are {left[-12:]} at the end, and the network has {right[-12:]}.
+    return left == right  # Is {ip} in {network}? {result}.
+x = same_network("192.168.1.77", "192.168.1.0/24")
+y = same_network("192.168.2.77", "192.168.1.0/24")
+devices = 2 ** (32 - 24) - 2  # 8 bits are left, which is room for {devices} devices.
+= x and not y and devices == 254
+@473
+? All phones at home share one public address. How does each get its own answers?
+* The router gives every conversation its own port and remembers whose it is.
+table, next_port = {}, 40001
+def outgoing(device, port, site):
+    global next_port
+    table[next_port] = (device, port)  # {device} port {port} goes out as public port {next_port}, to {site}.
+    next_port += 1
+    return next_port - 1
+def incoming(port):
+    if port in table:  # An answer for port {port}. The table says {table[port]}. || Nobody inside asked for port {port}, so drop it.
+        return table[port]
+    return "dropped"
+a = outgoing("192.168.1.5", 5000, "youtube")
+b = outgoing("192.168.1.9", 5000, "github")
+one = incoming(b)
+two = incoming(50000)
+= one == ("192.168.1.9", 5000) and two == "dropped"
+@474
+? What do a browser and a server really say to each other?
+* Plain text: a line with the wish, some headers, an empty line and maybe a body.
+request = "GET /lab HTTP/1.1\nHost: geekstube.tech\nAccept: text/html\n\n"
+lines = request.split("\n")
+method, path, version = lines[0].split()  # The first line says {method} (give me) {path}.
+headers = dict(line.split(": ") for line in lines[1:] if line)  # The headers add details: {headers}.
+pages = {"/lab": "<h1>Visual Lab</h1>"}
+if path in pages:  # The server has {path}, so the status is 200. || The server does not have {path}, so the status is 404.
+    status, body = "200 OK", pages[path]
+else:
+    status, body = "404 Not Found", "nothing here"
+response = f"HTTP/1.1 {status}\nContent-Length: {len(body)}\n\n{body}"  # The answer: {status}, {len(body)} characters, then the page.
+= status == "200 OK" and "Visual Lab" in response
+- request response
+@475
+? A page needs many files. Why is HTTP/2 faster than HTTP/1.1?
+* It cuts all files into pieces and mixes them on one connection. A big file no longer blocks the small ones.
+files = {"video": 5, "css": 1, "icon": 1}
+def http1():
+    time, done = 0, {}
+    for name, size in files.items():
+        time += size
+        done[name] = time  # HTTP/1.1: {name} is finished at {time}. The next one had to wait.
+    return done
+def http2():
+    left, time, done = dict(files), 0, {}
+    while left:
+        for name in list(left):
+            left[name] -= 1
+            time += 1
+            if left[name] == 0:  # HTTP/2: {name} is finished at {time}. || HTTP/2: send one piece of {name}.
+                done[name] = time
+                del left[name]
+    return done
+one, two = http1(), http2()
+= one["css"] == 6 and two["css"] == 2
+@476
+? One lost packet stops every file on an HTTP/2 connection. How does HTTP/3 fix this?
+* QUIC keeps a separate order for each stream, so only the affected file waits.
+packets = [("css", 1), ("photo", 1), ("css", 2), ("photo", 2), ("css", 3)]
+lost = ("photo", 1)
+def deliver(one_line):
+    ready, blocked = [], set()
+    for p in packets:
+        key = "all" if one_line else p[0]
+        if p == lost:
+            blocked.add(key)
+        elif key in blocked:  # {p} arrived, but it has to wait for the lost packet. || {p} arrived and can be used.
+            continue
+        else:
+            ready.append(p)
+    return ready  # Usable right now: {result}.
+tcp = deliver(True)
+quic = deliver(False)
+= len(tcp) == 1 and len(quic) == 3
+@477
+? How do two strangers agree on a secret while everyone is listening?
+* Each mixes a private number into a public one. Mixing in both gives the same result, and nobody can undo it.
+g, p = 5, 23  # Public numbers. Everyone may see them.
+a, b = 6, 15  # The browser secretly chooses {a}, and the server {b}.
+A = g ** a % p  # The browser sends 5^6 % 23 = {A}.
+B = g ** b % p  # The server sends 5^15 % 23 = {B}.
+key_1 = B ** a % p  # The browser calculates {B}^{a} % 23 = {key_1}.
+key_2 = A ** b % p  # The server calculates {A}^{b} % 23 = {key_2}.
+same = key_1 == key_2  # The same key on both sides: {same}. It was never sent.
+secret = "".join(chr(ord(c) ^ key_1) for c in "hi")
+clear = "".join(chr(ord(c) ^ key_2) for c in secret)  # Everything is encrypted with it from now on. The server reads "{clear}".
+= same and clear == "hi"
+- secret
+@478
+? How does the browser know that a site is really that site?
+* Its certificate is signed by someone, who is signed by someone else, up to a name your computer already trusts.
+certs = {"geekstube.tech": "Intermediate CA", "Intermediate CA": "Root CA", "bank-login.xyz": "Nobody Inc"}
+trusted = {"Root CA"}  # These roots come with your computer.
+def check(site):
+    at, chain = site, [site]
+    while at not in trusted:  # We don't know "{at}" directly, so see who signed it. || "{at}" is on our list of trusted roots.
+        if at not in certs:
+            return False  # Nobody signed "{at}". Show a warning.
+        at = certs[at]
+        chain.append(at)  # It was signed by "{at}".
+    return True  # The chain is complete: {chain}. Show the lock.
+good = check("geekstube.tech")
+bad = check("bank-login.xyz")
+= good and not bad
+@479
+? Web pages forget you after every click. How do you stay logged in?
+* The server gives you a random ticket. The browser shows it with every request.
+sessions, browser = {}, {}
+def login(name):
+    ticket = "t" + str(random.randint(1000, 9999))
+    sessions[ticket] = name  # The server notes: ticket {ticket} is {name}.
+    browser["cookie"] = ticket  # Set-Cookie: the browser keeps {ticket}.
+def visit(page):
+    ticket = browser.get("cookie")
+    if ticket in sessions:  # The browser sends {ticket}. The server knows it belongs to {sessions[ticket]}. || No valid ticket, so please log in.
+        return f"{page} of {sessions[ticket]}"
+    return "please log in"
+a = visit("cart")
+login("Ali")
+b = visit("cart")
+sessions.clear()  # Log out: the server forgets the ticket.
+c = visit("cart")
+= (a, b, c) == ("please log in", "cart of Ali", "please log in")
+@480
+? Can a server recognise you without storing anything?
+* It gives you a signed note. You can read it, but any change breaks the signature.
+import base64, hashlib, hmac
+SECRET = b"server secret"
+def sign(text):
+    return hmac.new(SECRET, text.encode(), hashlib.sha256).hexdigest()[:8]
+def make(user, role):
+    body = base64.b64encode(f"{user}:{role}".encode()).decode()
+    return body + "." + sign(body)  # The token is the note plus a signature: {result}.
+def check(token):
+    body, signature = token.split(".")
+    if sign(body) != signature:  # The signature does not fit, so somebody changed the note. || The signature fits.
+        return "refused"
+    return base64.b64decode(body).decode()  # The note says {result}. No database was needed.
+token = make("ali", "guest")
+ok = check(token)
+fake = base64.b64encode(b"ali:admin").decode() + "." + token.split(".")[1]  # Someone changes guest to admin and keeps the old signature.
+bad = check(fake)
+= ok == "ali:guest" and bad == "refused"
+@481
+? "Sign in with Google": why doesn't the site see your password?
+* You prove who you are to Google. The site only gets a code that it swaps for a limited key.
+codes, keys, log = {}, {}, []
+def google_login(user, allow):
+    if not allow:
+        return None
+    code = "code-81"
+    codes[code] = user  # You log in at Google and press Allow. Google sends you back with {code}.
+    return code
+def swap(code, app_secret):
+    if app_secret != "s3cret" or code not in codes:
+        return None
+    user = codes.pop(code)
+    keys["key-55"] = (user, "read name")  # The site's server swaps the code for a key that may only "read name".
+    return "key-55"
+def google_api(key, wish):
+    user, may = keys[key]
+    if wish == may:  # The key allows "{wish}". || The key does not allow "{wish}".
+        return user
+    return "forbidden"
+key = swap(google_login("Sara", True), "s3cret")
+name = google_api(key, "read name")
+mail = google_api(key, "read mail")
+= name == "Sara" and mail == "forbidden"
+@482
+? Why does the browser block a request to another website?
+* A page may only read answers from another site if that site says it is fine.
+allowed = {"api.shop.com": ["https://shop.com"], "bank.com": []}
+def fetch(page, site):
+    header = allowed[site]  # The page {page} asks {site}. The answer allows: {header}.
+    if page in header or "*" in header:  # {page} is on the list, so the page may read the answer. || {page} is not on the list. The browser hides the answer: a CORS error.
+        return "data"
+    return "blocked"
+a = fetch("https://shop.com", "api.shop.com")
+b = fetch("https://evil.com", "bank.com")
+allowed["api.shop.com"].append("*")  # A public API can allow everybody with *.
+c = fetch("https://blog.com", "api.shop.com")
+= (a, b, c) == ("data", "blocked", "data")
+@483
+? Show a user's name and the titles of their posts. REST or GraphQL?
+* REST has fixed addresses that return whole things. In GraphQL you list exactly what you want.
+db = {"user": {"name": "Ali", "email": "a@x.pk", "city": "Lahore"}, "posts": [{"title": "Hi", "text": "long text"}, {"title": "Bye", "text": "more text"}]}
+rest_1 = db["user"]  # REST: GET /user returns everything about the user, {len(rest_1)} fields.
+rest_2 = db["posts"]  # REST: GET /user/posts is a second request, and the long texts come along.
+def graphql(query):
+    out = {}
+    for thing, fields in query.items():
+        data = db[thing]
+        out[thing] = [{f: d[f] for f in fields} for d in data] if isinstance(data, list) else {f: data[f] for f in fields}  # GraphQL: take only {fields} from {thing}.
+    return out  # One request, and only what we asked for: {result}.
+answer = graphql({"user": ["name"], "posts": ["title"]})
+= answer == {"user": {"name": "Ali"}, "posts": [{"title": "Hi"}, {"title": "Bye"}]}
+- db rest_1 rest_2
+@484
+? A chat needs messages in both directions at any time. Normal requests can't do that.
+* Begin as a normal request, then upgrade the connection and keep it open.
+state, ali, sara = "http", [], []
+state = "upgrade asked"  # Browser: GET /chat with the header "Upgrade: websocket".
+state = "open"  # Server: 101 Switching Protocols. The line stays open now.
+def server_push(message):
+    ali.append(message)
+    sara.append(message)  # The server pushes "{message}" to everyone. Nobody had to ask.
+server_push("Sara: hi!")
+server_push("Ali: hello")
+server_push("Sara is typing")
+state = "closed"  # One side closes the line.
+= len(ali) == 3 and ali == sara
+@485
+? A live score only has to go from the server to the browser. What is the simplest way?
+* A normal request whose answer never ends. If it breaks, the browser reconnects and says what it saw last.
+events = [(1, "0:0"), (2, "1:0"), (3, "1:1"), (4, "2:1")]
+screen, last = [], 0
+def stream(after):
+    for number, score in events:
+        if number > after:
+            yield number, score
+for number, score in stream(last):
+    screen.append(score)
+    last = number  # Event {number}: the score is {score}.
+    if number == 2:  # The connection breaks after event 2. ||
+        break
+for number, score in stream(last):
+    screen.append(score)
+    last = number  # Reconnected with Last-Event-ID. Event {number}: the score is {score}. Nothing was missed.
+= screen == ["0:0", "1:0", "1:1", "2:1"]
+@486
+? How did pages get live updates before WebSockets?
+* Ask, and let the server hold the question until there is news. Then ask again at once.
+def run(news, hold):
+    time, requests, got = 0, 0, []
+    while len(got) < len(news) and requests < 20:
+        requests += 1
+        if hold:
+            time = max(time, news[len(got)])
+            got.append(time)  # Request {requests}: the server waits and answers at second {time}, when there is news.
+        else:
+            time += 1
+            while len(got) < len(news) and news[len(got)] <= time:
+                got.append(time)
+            count = len(got)  # Request {requests} at second {time}: {count} news so far.
+    return requests
+long_poll = run([4, 9], True)
+short_poll = run([4, 9], False)  # Asking every second needs {short_poll} requests instead of {long_poll}.
+= long_poll == 2 and short_poll == 9
+@487
+? One server is not enough. How do you share the visitors?
+* A load balancer stands in front and sends each visitor to the least busy healthy server.
+load, healthy = {"S1": 0, "S2": 0, "S3": 0}, {"S1", "S2", "S3"}
+def send(visitor):
+    s = min(sorted(healthy), key=load.get)
+    load[s] += 1  # {visitor} goes to {s}, which now has {load[s]}.
+    return s
+for v in ("v1", "v2", "v3", "v4"):
+    send(v)
+healthy.remove("S2")  # S2 does not answer the health check, so it gets nobody any more.
+a = send("v5")
+b = send("v6")
+= "S2" not in (a, b) and load["S2"] == 1
+@488
+? Why put a server in front of your server?
+* Visitors only see the front one. It handles security and caching, and passes the rest on.
+routes = {"/api": "app server :3000", "/img": "file server :9000", "/": "web server :8000"}
+cache, log = {}, []
+def proxy(path):
+    if path in cache:  # {path} is in the cache, so answer at once. || {path} is not in the cache.
+        log.append("cache")
+        return cache[path]
+    target = next(t for prefix, t in routes.items() if path.startswith(prefix))  # {path} belongs to the {target}. The visitor never learns that.
+    log.append(target)
+    answer = f"answer for {path}"
+    if path.startswith("/img"):
+        cache[path] = answer  # Pictures rarely change, so keep a copy.
+    return answer
+proxy("/api/users")
+proxy("/img/cat.png")
+proxy("/img/cat.png")
+= log == ["app server :3000", "file server :9000", "cache"]
+@489
+? Your server is in Germany and the visitor is in Lahore. How does the page still load fast?
+* Copies wait in many cities. Only the first visitor in a city has to wait for the far one.
+origin, edges, times = {"logo.png": "v1"}, {"Lahore": {}, "London": {}}, []
+def get(city, file):
+    if file in edges[city]:  # {city} already has {file}. That takes 10 ms. || {city} does not have {file}, so fetch it from Germany: 180 ms.
+        times.append(10)
+    else:
+        edges[city][file] = origin[file]
+        times.append(180)
+    return edges[city][file]
+get("Lahore", "logo.png")
+get("Lahore", "logo.png")
+get("London", "logo.png")
+origin["logo.png"] = "v2"  # You upload a new logo. The copies are still old.
+for city in edges:
+    edges[city].clear()  # Clear the copy in {city} ("purge").
+new = get("Lahore", "logo.png")
+= times == [180, 10, 180, 180] and new == "v2"
+@490
+? How does the browser know whether it may reuse a file?
+* max-age says how long it is fresh. After that, the ETag asks whether it changed.
+server = {"body": "blue button", "etag": "abc"}
+copy, log = {}, []
+def load(now):
+    if copy and now < copy["until"]:  # At second {now} the copy is still fresh, so don't ask at all. || At second {now} we have to ask the server.
+        log.append("cache")
+    elif copy and copy["etag"] == server["etag"]:
+        copy["until"] = now + 60
+        log.append("304")  # "Is it still {copy["etag"]}?" "Yes, 304." Nothing is downloaded.
+    else:
+        copy.update(server, until=now + 60)
+        log.append("200")  # Download the file and keep it until second {now + 60}.
+load(0)
+load(30)
+load(70)
+server = {"body": "red button", "etag": "def"}  # The file changes on the server.
+load(200)
+= log == ["200", "cache", "304", "200"]
+@491
+? Stop one user from sending too many requests.
+* Count requests per user and minute. Over the limit, answer 429.
+count, limit = {}, 3
+def request(user, second):
+    window = second // 60
+    key = (user, window)
+    count[key] = count.get(key, 0) + 1  # {user} in minute {window}: request number {count[key]}.
+    if count[key] > limit:  # That is more than {limit}, so answer 429 Too Many Requests. || That is fine, so answer 200.
+        return 429
+    return 200
+codes = [request("ali", s) for s in (1, 5, 9, 12)]
+later = request("ali", 61)
+other = request("sara", 13)
+= codes == [200, 200, 200, 429] and later == 200 and other == 200
+@492
+? Allow short bursts, but not a constant flood.
+* Tokens drip into a bucket. Every request takes one, and an empty bucket means wait.
+tokens, last, size, rate = 3, 0, 3, 1  # The bucket holds {size} tokens and gets {rate} per second.
+def request(now):
+    global tokens, last
+    tokens = min(size, tokens + (now - last) * rate)
+    last = now
+    if tokens >= 1:  # Second {now}: {tokens} token(s) in the bucket. Take one. || Second {now}: the bucket is empty, so refuse.
+        tokens -= 1
+        return "ok"
+    return "no"
+answers = [request(t) for t in (0, 0, 0, 0, 2, 2, 2)]
+= answers == ["ok", "ok", "ok", "no", "ok", "ok", "no"]
+@493
+? Requests arrive in bursts, but the machine behind wants a steady flow.
+* Pour them into a bucket with a small hole. They leave at a constant pace, and too many overflow.
+bucket, room, out, spilled = deque(), 3, [], []
+arrivals = {0: ["a", "b", "c", "d"], 1: [], 2: ["e"], 3: [], 4: []}
+for second, items in arrivals.items():
+    for x in items:
+        if len(bucket) < room:  # "{x}" goes into the bucket. || The bucket is full, so "{x}" spills over.
+            bucket.append(x)
+        else:
+            spilled.append(x)
+    if bucket:
+        out.append(bucket.popleft())  # Second {second}: exactly one leaks out, "{out[-1]}".
+= out == ["a", "b", "c", "e"] and spilled == ["d"]
+@494
+? A list has a million entries. How do you send it page by page?
+* Counting pages breaks when new entries arrive. Remember the last item you saw instead.
+posts = [9, 8, 7, 6, 5, 4]
+def by_page(page):
+    return posts[page * 2:page * 2 + 2]  # Page {page}: skip {page * 2} and take 2: {result}.
+def after(last):
+    return [p for p in posts if last is None or p < last][:2]  # The next 2 after {last}: {result}.
+a = by_page(0)
+c = after(None)
+posts.insert(0, 10)  # Someone writes a new post, number 10.
+b = by_page(1)
+d = after(c[-1])
+twice = set(a) & set(b)  # With pages, post {short(twice)} is shown twice. With a cursor, nothing is repeated.
+= twice == {8} and d == [7, 6]
+@495
+? The answer to "pay 50" got lost, so the app sends it again. Do you pay twice?
+* Give each action its own key. The server remembers keys and repeats the old answer.
+balance, seen = 100, {}
+def pay(amount, key):
+    global balance
+    if key in seen:  # The key {key} was already handled, so send the same answer and take nothing. || The key {key} is new, so do it.
+        return seen[key]
+    balance -= amount
+    seen[key] = f"paid {amount}"  # Take {amount}. {balance} is left. Remember the key.
+    return seen[key]
+first = pay(50, "order-17")
+again = pay(50, "order-17")  # The phone did not get the answer and tries again.
+other = pay(20, "order-18")
+= first == again and balance == 30
+@496
+? How does a shop learn that a payment is finished, without asking all the time?
+* The payment company calls the shop. The shop checks the signature, and answers quickly.
+import hashlib
+SECRET, orders, log = "k3y", {"A7": "waiting"}, []
+def sign(body):
+    return hashlib.sha256((SECRET + body).encode()).hexdigest()[:8]
+def shop(body, signature):
+    if sign(body) != signature:  # The signature is wrong, so someone is pretending. Answer 401. || The signature fits, so the message is genuine.
+        return 401
+    order, status = body.split("=")
+    orders[order] = status  # Order {order} is now "{status}". Answer 200.
+    return 200
+fake = shop("A7=paid", "00000000")
+for attempt in range(2):
+    up = attempt == 1
+    code = shop("A7=paid", sign("A7=paid")) if up else 503  # Attempt {attempt + 1}: the shop answers {code}. On an error, the company tries again later.
+= fake == 401 and orders["A7"] == "paid"
+@497
+? Servers come and go. How do they find each other?
+* Each one registers and sends a sign of life. Whoever falls silent is removed.
+registry = {}
+def register(service, address, now):
+    registry.setdefault(service, {})[address] = now  # {address} says "I offer {service}" at second {now}.
+def find(service, now):
+    alive = [a for a, seen in registry[service].items() if now - seen <= 10]
+    return alive  # Second {now}: servers for {service} heard in the last 10 seconds: {result}.
+register("mail", "10.0.0.4", 0)
+register("mail", "10.0.0.7", 0)
+register("mail", "10.0.0.4", 12)
+alive = find("mail", 15)
+= alive == ["10.0.0.4"]
+@498
+? Sending an email takes seconds. Must the visitor wait?
+* Put the job in a queue and answer at once. A worker does it later, and failed jobs come back.
+queue, done, tries = deque(), [], Counter()
+def sign_up(name):
+    queue.append(f"mail to {name}")  # Queue the job "{queue[-1]}" and tell {name} "welcome" at once.
+def worker():
+    job = queue.popleft()
+    tries[job] += 1
+    if job == "mail to Sara" and tries[job] == 1:  # "{job}" fails, so it goes back into the queue. || "{job}" is done.
+        queue.append(job)
+    else:
+        done.append(job)
+sign_up("Sara")
+sign_up("Omar")
+while queue:
+    worker()
+= done == ["mail to Omar", "mail to Sara"]
+@499
+? A new order should inform the kitchen, the bill and the statistics. Must the order know them all?
+* It just announces the event. Whoever is interested has subscribed.
+subscribers, log = {}, []
+def subscribe(topic, who):
+    subscribers.setdefault(topic, []).append(who)  # {who} wants to hear about "{topic}".
+def publish(topic, message):
+    for who in subscribers.get(topic, []):
+        log.append(f"{who}: {message}")  # {who} receives "{message}".
+subscribe("order", "kitchen")
+subscribe("order", "bill")
+publish("order", "2 pizzas")
+subscribe("order", "statistics")  # A new subscriber, and the order code does not change at all.
+publish("order", "1 salad")
+publish("weather", "rain")
+= len(log) == 5
+@500
+? How does Kafka keep messages in order while many workers read?
+* Messages with the same key always go to the same partition, and one worker reads each partition.
+parts, position = {0: [], 1: [], 2: []}, {0: 0, 1: 0, 2: 0}
+def send(key, message):
+    p = sum(map(ord, key)) % 3
+    parts[p].append(f"{key} {message}")  # Key "{key}" always goes to partition {p}.
+def read(p):
+    if position[p] < len(parts[p]):
+        m = parts[p][position[p]]
+        position[p] += 1  # The worker of partition {p} reads "{m}". Its bookmark is at {position[p]}.
+        return m
+for key, message in [("ali", "login"), ("sara", "login"), ("ali", "buy"), ("ali", "logout")]:
+    send(key, message)
+home = sum(map(ord, "ali")) % 3
+got = [m for m in (read(home), read(home), read(home), read(home)) if m and m.startswith("ali")]
+kept = len(parts[home])  # Nothing was deleted: {kept} messages are still there, so others can read them again.
+= got == ["ali login", "ali buy", "ali logout"]
+@501
+? A service you depend on is down. Should you keep calling it?
+* After a few failures, stop trying for a while. Then test with a single call.
+state, fails, opened = "closed", 0, 0
+def call(now, works):
+    global state, fails, opened
+    if state == "open" and now - opened < 10:  # Second {now}: the breaker is open, so fail at once without calling. || Second {now}: try the call.
+        return "not tried"
+    if works:
+        state, fails = "closed", 0  # It worked. The breaker is closed and everything is normal.
+        return "ok"
+    fails += 1
+    if fails >= 3 or state == "open":
+        state, opened = "open", now
+    note = state  # It failed ({fails} in a row). The breaker is {note}.
+    return "failed"
+results = [call(1, False), call(2, False), call(3, False), call(5, True), call(14, True), call(15, True)]
+= results == ["failed", "failed", "failed", "not tried", "ok", "ok"]
+@502
+? A request failed. When should you try again?
+* Wait longer after every failure, and add a bit of luck so that not everyone returns at once.
+def retry(works_at, limit):
+    time, wait = 0, 1
+    for attempt in range(1, limit + 1):
+        if attempt >= works_at:  # Attempt {attempt} at second {time} works. || Attempt {attempt} at second {time} fails.
+            return attempt, time
+        extra = random.choice([0, 0.5])
+        time += wait + extra  # Wait {wait} second(s), plus {extra} by chance.
+        wait *= 2
+    return None
+result_1 = retry(4, 6)
+gave_up = retry(9, 4)  # After 4 attempts, give up and show an error.
+= result_1[0] == 4 and gave_up is None
+@503
+? How does HTML become a picture on the screen?
+* Two trees are built and joined, then every box gets a place, and finally the pixels are painted.
+html = [("h1", "Hello"), ("p", "Text"), ("script", "code")]
+css = {"h1": {"height": 40, "color": "white"}, "p": {"height": 20, "color": "gray"}, "script": {"hidden": True}}
+dom = [tag for tag, _ in html]  # 1. Read the HTML and build the DOM: {dom}.
+rules = len(css)  # 2. Read the CSS: {rules} rules.
+render = [(tag, text) for tag, text in html if not css[tag].get("hidden")]  # 3. Join them and leave out what is hidden: {render}.
+layout, y = [], 0
+for tag, text in render:
+    layout.append((tag, y))  # 4. Layout: {tag} begins at height {y}.
+    y += css[tag]["height"]
+painted = [f"{text} in {css[tag]['color']}" for tag, text in render]  # 5. Paint: {painted}.
+css["h1"]["color"] = "blue"  # Changing a colour only needs painting. Changing a height needs a new layout as well.
+= layout == [("h1", 0), ("p", 40)] and len(painted) == 2
+- html css
+@504
+? How can JavaScript change a page?
+* The browser turns HTML into a tree of objects. Change an object and the page changes.
+class El:
+    def __init__(self, tag, text="", kids=()):
+        self.tag, self.text, self.kids = tag, text, list(kids)
+    def show(self):
+        inside = self.text + "".join(k.show() for k in self.kids)
+        return f"<{self.tag}>{inside}</{self.tag}>"
+button = El("button", "Like")
+items = El("ul", kids=[El("li", "one")])
+body = El("body", kids=[button, items])
+page = body.show()  # The page is {page}.
+button.text = "Liked"  # button.textContent = "Liked".
+page = body.show()  # The page is {page}.
+items.kids.append(El("li", "two"))  # ul.append(li) adds a new item.
+page = body.show()  # The page is {page}.
+body.kids.remove(button)  # button.remove() takes it away.
+page = body.show()  # The page is {page}.
+= page == "<body><ul><li>one</li><li>two</li></ul></body>"
+- button items body
+@505
+? You click a button inside a card inside a page. Who hears the click?
+* First the button, then everything around it, like a bubble rising. Anyone can stop it.
+parent = {"button": "card", "card": "page", "page": None}
+def click(target, stop_at=None):
+    heard, at = [], target
+    while at:
+        heard.append(at)  # The click reaches the {at}.
+        if at == stop_at:  # The {at} calls stopPropagation(), so the click goes no further. ||
+            break
+        at = parent[at]
+    return heard
+all_of_them = click("button")
+stopped = click("button", stop_at="card")
+= all_of_them == ["button", "card", "page"] and stopped == ["button", "card"]
+@506
+? You set width: 200px, but the box is wider. Why?
+* Normally padding and border come on top of the width. With border-box they are included.
+css = {"width": 200, "padding": 20, "border": 5, "margin": 10}
+content = css["width"]  # content-box: the content itself is {content} wide.
+with_padding = content + 2 * css["padding"]  # Add padding on both sides: {with_padding}.
+visible = with_padding + 2 * css["border"]  # Add the border on both sides: {visible}. That is what you see.
+space = visible + 2 * css["margin"]  # The margin keeps others away. It takes {space} of space in total.
+total = css["width"]  # border-box: now {total} is the whole visible box.
+inside = total - 2 * css["padding"] - 2 * css["border"]  # So the content gets the rest: {inside}.
+= visible == 250 and inside == 150
+@507
+? Three boxes share a row. How does flexbox divide the free space?
+* Give each its basic size. Then share what is left according to the flex-grow numbers.
+row, gap = 600, 20
+boxes = {"logo": (100, 0), "search": (100, 3), "menu": (100, 1)}
+used = sum(size for size, _ in boxes.values()) + gap * (len(boxes) - 1)  # The basic sizes and gaps need {used}.
+free = row - used  # {row} − {used} = {free} is free.
+shares = sum(grow for _, grow in boxes.values())  # It is divided into {shares} shares.
+widths = {}
+for name, (size, grow) in boxes.items():
+    widths[name] = size + free * grow // shares  # {name}: {size} + {grow} share(s) = {widths[name]}.
+check = sum(widths.values()) + 2 * gap  # Together with the gaps: {check}. The row is full.
+= widths == {"logo": 100, "search": 295, "menu": 165}
+@508
+? What does grid-template-columns: 100px 1fr 2fr do?
+* Fixed columns first. What is left is split into fractions.
+def columns(width, template, gap):
+    left = width - gap * (len(template) - 1)
+    fixed = sum(int(t[:-2]) for t in template if t.endswith("px"))
+    left -= fixed  # Take away the gaps and the {fixed}px that are fixed. {left} is left.
+    parts = sum(int(t[:-2]) for t in template if t.endswith("fr"))
+    one = left / parts  # {parts} fractions share it, so 1fr = {one}.
+    return [int(t[:-2]) if t.endswith("px") else one * int(t[:-2]) for t in template]  # The columns are {result}.
+sizes = columns(840, ["100px", "1fr", "2fr"], 20)
+where = {}
+for i, item in enumerate(["logo", "nav", "main", "foot"]):
+    where[item] = (i // 3 + 1, i % 3 + 1)  # "{item}" lands in row {where[item][0]}, column {where[item][1]}.
+= sizes == [100, 700 / 3, 1400 / 3] and where["foot"] == (2, 1)
+@509
+? Changing the real page is slow. How does React keep it fast?
+* Compare the new plan with the old one, and change only what is different.
+old = {"title": "Cart", "count": "2 items", "button": "Pay"}
+new = {"title": "Cart", "count": "3 items", "button": "Pay", "badge": "Sale"}
+changes = []
+for key in new:
+    if key not in old:  # "{key}" is new, so add it. ||
+        changes.append(("add", key))
+    elif old[key] != new[key]:  # "{key}" changed from "{old[key]}" to "{new[key]}". || "{key}" is the same, so leave it alone.
+        changes.append(("update", key))
+for key in old:
+    if key not in new:
+        changes.append(("remove", key))
+touched = len(changes)  # Only {touched} real changes on the page: {changes}.
+= changes == [("update", "count"), ("add", "badge")]
+@510
+? The server sends finished HTML. Why don't the buttons work right away?
+* The page is only a picture at first. JavaScript walks over it and attaches the actions.
+html = {"title": "Shop", "button": "Buy"}
+actions, log = {}, []
+def click(name):
+    if name in actions:  # "{name}" has an action, so run it. || "{name}" has no action yet. Nothing happens.
+        log.append(actions[name])
+click("button")
+app = {"title": ("Shop", None), "button": ("Buy", "add to cart")}  # The JavaScript arrives and builds the same page in memory.
+for name, (text, action) in app.items():
+    if html[name] != text:  # The server and the browser disagree about "{name}": a hydration error. || "{name}" is the same on both sides, so keep the HTML.
+        log.append("mismatch")
+    if action:
+        actions[name] = action  # Attach "{action}" to the {name}.
+click("button")
+= log == ["add to cart"]
+@511
+? You write 100 files, but the browser gets one. Who does that?
+* A bundler starts at one file, follows every import, and joins them in the right order.
+files = {"main.js": ["cart.js", "menu.js"], "cart.js": ["money.js"], "menu.js": [], "money.js": [], "old.js": []}
+bundle, seen = [], set()
+def add(name):
+    if name in seen:
+        return
+    seen.add(name)  # Read {name}. It imports {files[name]}.
+    for other in files[name]:
+        add(other)
+    bundle.append(name)  # Everything {name} needs is in the bundle, so add {name}.
+add("main.js")
+unused = [f for f in files if f not in seen]  # Nobody imports {unused}, so it is left out.
+= bundle == ["money.js", "cart.js", "menu.js", "main.js"] and unused == ["old.js"]
+@512
+? You use one function of a big library. Must the visitor download all of it?
+* Follow what is really used, starting from your code. Everything else falls off, like dead leaves.
+library = {"add": [], "round2": [], "format": ["round2"], "chart": ["draw", "format"], "draw": []}
+size = {"add": 1, "round2": 1, "format": 3, "chart": 40, "draw": 60}
+imported = ["format"]
+keep, todo = [], list(imported)  # Your code imports only {imported}.
+while todo:
+    name = todo.pop()
+    if name not in keep:
+        keep.append(name)  # Keep "{name}". It needs {library[name]}.
+        todo += library[name]
+gone = [n for n in library if n not in keep]  # Never used: {gone}. Shake them off.
+before, after = sum(size.values()), sum(size[n] for n in keep)  # The size falls from {before} KB to {after} KB.
+= after == 4 and before == 105
+@513
+? How can a web app work without internet?
+* A small script stands between the page and the network. It can answer from its own cache.
+online, cache, log = True, {}, []
+def install(files):
+    for f in files:
+        cache[f] = f"saved {f}"  # On the first visit, store {f}.
+def fetch(f):
+    if online:  # We are online, so get {f} from the network and update the cache. || We are offline, so look for {f} in the cache.
+        cache[f] = f"fresh {f}"
+        log.append("network")
+        return cache[f]
+    log.append("cache" if f in cache else "offline page")
+    return cache.get(f, "You are offline")
+install(["/", "/app.css"])
+a = fetch("/")
+online = False  # The train enters a tunnel.
+b = fetch("/")
+c = fetch("/news")
+= (a, b, c) == ("fresh /", "fresh /", "You are offline")

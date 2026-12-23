@@ -1,0 +1,694 @@
+@107
+? Build a chain of nodes, then add, insert and delete.
+* Each node only knows the next one, so changing the list means changing arrows.
+! O(1) to change an arrow, O(n) to find the place | O(1)
+def play():
+    head = Node(3)
+    head.next = Node(7)  # Two nodes: 3 points to 7.
+    tail = head.next
+    tail.next = Node(9)  # Add 9 at the end. Only one arrow changes.
+    new = Node(5)  # Make a node 5. Nothing points to it yet.
+    new.next = head.next  # 5 points to 7.
+    head.next = new  # 3 points to 5. It is now part of the list.
+    new.next = tail.next  # Skip 7: 5 points straight to 9. 7 is deleted.
+    return head  # The list is {values(result)}.
+> play()
+= [3, 5, 9]
+@108
+? Turn a linked list around.
+* Walk along and flip each arrow to point backwards. Remember the next node before you flip.
+! O(n) | O(1)
+def reverse(head):
+    prev, cur = None, head
+    while cur:
+        nxt = cur.next  # Remember what comes after {cur.val}.
+        cur.next = prev  # Flip the arrow of {cur.val} so it points back.
+        prev, cur = cur, nxt  # Step forward.
+    return prev  # The new front is {prev.val}: {values(result)}.
+> reverse(linked([1, 2, 3, 4]))
+= [4, 3, 2, 1]
+@109
+? Does the list end, or does it go round in a circle?
+* Send one runner at double speed. On a circle, the fast one must catch the slow one.
+! O(n) | O(1)
+def has_cycle(head):
+    slow = fast = head  # Both runners start at {head.val}.
+    while fast and fast.next:
+        slow = slow.next
+        fast = fast.next.next  # Slow is at {slow.val}, fast is at {fast.val}.
+        if slow is fast:  # They met, so there is a circle. || Not at the same node.
+            return True
+    return False
+def ring():
+    h = linked([1, 2, 3, 4, 5])
+    h.next.next.next.next.next = h.next.next
+    return h
+> has_cycle(ring())
+= True
+@110
+? The list goes round in a circle. Where does the circle begin?
+* After the runners meet, start again from the front. Walking at the same speed, they meet at the entrance.
+! O(n) | O(1)
+def cycle_start(head):
+    slow = fast = head
+    while True:
+        slow, fast = slow.next, fast.next.next  # Slow is at {slow.val}, fast is at {fast.val}.
+        if slow is fast:  # They met. || Keep running.
+            break
+    slow = head  # Send slow back to the front.
+    while slow is not fast:
+        slow, fast = slow.next, fast.next  # One step each: {slow.val} and {fast.val}.
+    return slow.val  # The circle begins at {result}.
+def ring():
+    h = linked([1, 2, 3, 4, 5, 6])
+    h.next.next.next.next.next.next = h.next.next
+    return h
+> cycle_start(ring())
+= 3
+@111
+? Find the middle node in one walk.
+* When the fast pointer reaches the end, the slow one is halfway.
+! O(n) | O(1)
+def middle(head):
+    slow = fast = head  # Both start at the front.
+    while fast and fast.next:
+        slow = slow.next  # Slow moves one, to {slow.val}.
+        fast = fast.next.next  # Fast moves two.
+    return slow.val  # Fast is at the end, so slow is in the middle: {result}.
+> middle(linked([1, 2, 3, 4, 5]))
+= 3
+@112
+? Delete the n-th node counting from the end, in one walk.
+* Keep two pointers n apart. When the first falls off, the second is right before the node to delete.
+! O(n) | O(1)
+def remove_from_end(head, n):
+    dummy = Node(0, head)  # Put a helper node in front, so deleting the first node is not special.
+    first = second = dummy
+    for step in range(n + 1):
+        first = first.next  # Move the first pointer ahead, step {step + 1}.
+    while first:
+        first, second = first.next, second.next  # Move both. The second is at {second.val}.
+    gone = second.next.val
+    second.next = second.next.next  # Skip {gone}. It is deleted.
+    return dummy.next  # The list is {values(result)}.
+> remove_from_end(linked([1, 2, 3, 4, 5]), 2)
+= [1, 2, 3, 5]
+@113
+? Join two sorted lists into one sorted list.
+* Compare the two front nodes and hang the smaller one on the end.
+! O(n + m) | O(1)
+def merge(a, b):
+    dummy = tail = Node()
+    while a and b:
+        if a.val <= b.val:  # {a.val} is not bigger than {b.val}, so take {a.val}. || {b.val} is smaller than {a.val}, so take {b.val}.
+            tail.next, a = a, a.next
+        else:
+            tail.next, b = b, b.next
+        tail = tail.next
+    tail.next = a or b  # One list is empty, so hang the rest of the other on the end.
+    return dummy.next  # Joined: {values(result)}.
+> merge(linked([1, 2, 4]), linked([1, 3, 5]))
+= [1, 1, 2, 3, 4, 5]
+@114
+? Does a linked list read the same both ways?
+* Reverse the second half and compare it with the first half.
+! O(n) | O(1)
+def is_palindrome(head):
+    slow = fast = head
+    while fast and fast.next:
+        slow, fast = slow.next, fast.next.next
+    mid = slow.val  # The second half begins at {mid}.
+    back = None
+    while slow:
+        slow.next, back, slow = back, slow, slow.next  # Flip one arrow.
+    while back:
+        if head.val != back.val:  # {head.val} and {back.val} are different. || {head.val} and {back.val} match.
+            return False
+        head, back = head.next, back.next
+    return True  # Both halves match.
+> is_palindrome(linked([1, 2, 3, 2, 1]))
+= True
+@115
+? Two lists join at some node. Which one?
+* Walk both. When a pointer ends, send it to the other list's start. The lengths even out.
+! O(n + m) | O(1)
+def meeting_point(a, b):
+    p, q = a, b  # Start one pointer on each list.
+    while p is not q:
+        p = p.next if p else b
+        q = q.next if q else a  # Now at {p.val if p else "the end"} and {q.val if q else "the end"}.
+    return p.val  # They meet at node {result}.
+def joined():
+    both = linked([8, 9])
+    return Node(1, Node(2, both)), Node(5, both)
+> meeting_point(*joined())
+= 8
+@116
+? Two numbers are stored backwards as lists. Add them.
+* Backwards is perfect, because adding starts with the last digit anyway. Carry as you go.
+! O(n) | O(n)
+def add_lists(a, b):
+    dummy = tail = Node()
+    carry = 0
+    while a or b or carry:
+        total = (a.val if a else 0) + (b.val if b else 0) + carry  # This column adds up to {total}, including a carry of {carry}.
+        carry, digit = divmod(total, 10)
+        tail.next = Node(digit)  # Write {digit}, carry {carry}.
+        tail = tail.next
+        a, b = a and a.next, b and b.next
+    return dummy.next  # The sum, backwards, is {values(result)}.
+> add_lists(linked([2, 4, 3]), linked([5, 6, 4]))
+= [7, 0, 8]
+@117
+? Copy a list where each node also points to a random other node.
+* First copy the nodes and remember which copy belongs to which original. Then connect the copies.
+! O(n) | O(n)
+def copy_list(nodes):
+    copy_of = {}
+    for name in nodes:
+        copy_of[name] = name + "'"  # Make a copy of {name} called {copy_of[name]}.
+    copies = {}
+    for name, (nxt, rnd) in nodes.items():  # {name} points to {nxt} and, at random, to {rnd}.
+        copies[copy_of[name]] = (copy_of.get(nxt), copy_of.get(rnd))  # So {copy_of[name]} points to {copy_of.get(nxt)} and {copy_of.get(rnd)}.
+    return copies  # The copy only points to copies, never to the original.
+> copy_list({"A": ("B", None), "B": ("C", "A"), "C": (None, "B")})
+= {"A'": ("B'", None), "B'": ("C'", "A'"), "C'": (None, "B'")}
+@118
+? Change 1 2 3 4 5 into 1 5 2 4 3.
+* Cut in the middle, reverse the second half, then take one from each side in turn.
+! O(n) | O(1)
+def reorder(head):
+    slow = fast = head
+    while fast.next and fast.next.next:
+        slow, fast = slow.next, fast.next.next
+    second, slow.next = slow.next, None  # Cut after {slow.val}.
+    back = None
+    while second:
+        second.next, back, second = back, second, second.next  # Reverse the second half, one arrow at a time.
+    front = head
+    while back:
+        front.next, back.next, front, back = back, front.next, front.next, back.next  # Put one node from the back half in between.
+    return head  # The new order is {values(result)}.
+> reorder(linked([1, 2, 3, 4, 5]))
+= [1, 5, 2, 4, 3]
+@119
+? Move the last k nodes to the front.
+* Join the end to the front to make a circle, then cut it in the right place.
+! O(n) | O(1)
+def rotate(head, k):
+    tail, n = head, 1
+    while tail.next:
+        tail, n = tail.next, n + 1
+    tail.next = head  # Join the end to the front. The list of {n} is now a circle.
+    steps = n - k % n
+    for i in range(steps):
+        tail = tail.next  # Walk to {tail.val}.
+    head, tail.next = tail.next, None  # Cut after {tail.val}. The new front is {head.val}.
+    return head  # Rotated: {values(result)}.
+> rotate(linked([1, 2, 3, 4, 5]), 2)
+= [4, 5, 1, 2, 3]
+@120
+? Put all smaller values before the bigger ones, keeping their order.
+* Build two lists as you walk, then join them.
+! O(n) | O(1)
+def partition(head, x):
+    small = small_tail = Node("small")
+    big = big_tail = Node("big")
+    while head:
+        if head.val < x:  # {head.val} is smaller than {x}. || {head.val} is not smaller than {x}.
+            small_tail.next = head
+            small_tail = head
+        else:
+            big_tail.next = head
+            big_tail = head
+        head = head.next
+    big_tail.next = None
+    small_tail.next = big.next  # Join the small list to the big list.
+    return small.next  # The result is {values(result)}.
+> partition(linked([1, 4, 3, 2, 5, 2]), 3)
+= [1, 2, 2, 4, 3, 5]
+@121
+? Let every item know both neighbours, so removing it is instant.
+* With arrows both ways you never have to walk from the front to find the item before.
+! O(1) to insert or remove | O(n)
+nxt = {"HEAD": "TAIL"}
+prv = {"TAIL": "HEAD"}  # An empty list: just two guards.
+def add_after(a, x):
+    b = nxt[a]
+    nxt[a], prv[x], nxt[x], prv[b] = x, a, b, x  # Put {x} between {a} and {b}. Four arrows change.
+def remove(x):
+    a, b = prv.pop(x), nxt.pop(x)
+    nxt[a], prv[b] = b, a  # {x} is out. {a} and {b} now point at each other.
+add_after("HEAD", "A")
+add_after("A", "B")
+add_after("B", "C")
+remove("B")
+order, at = [], nxt["HEAD"]
+while at != "TAIL":
+    order.append(at)  # Read {at}.
+    at = nxt[at]
+= order == ["A", "C"]
+@122
+? Players sit in a circle and every k-th one leaves. Who is last?
+* In a circular list the last item points back to the first, so you can keep counting forever.
+! O(n × k) | O(n)
+def last_player(n, k):
+    after = {i: i % n + 1 for i in range(1, n + 1)}  # Everyone points to the next player, and {n} points back to 1.
+    at = n
+    while after[at] != at:
+        for _ in range(k - 1):
+            at = after[at]
+        out = after[at]
+        after[at] = after.pop(out)  # Player {out} leaves. {at} now points to {after[at]}.
+    return at  # Player {result} is the last one.
+> last_player(6, 3)
+= 1
+@123
+? Search a sorted linked list faster than one step at a time.
+* Add express lanes above it. Ride the fast lane until you would overshoot, then drop down.
+! O(log n) on average | O(n)
+def skip_search(lanes, target):
+    at, steps = 0, 0
+    for lane in lanes:  # Use the lane {lane}.
+        while True:
+            ahead = [x for x in lane if at < x <= target]
+            if not ahead:  # The next stop would overshoot {target}, so drop down a lane. || There is a stop before {target}.
+                break
+            at = ahead[0]
+            steps += 1  # Ride to {at}. {steps} step(s) so far.
+    return at == target, steps  # Found {target} in {steps} steps instead of 9.
+> skip_search([[1, 13], [1, 7, 13, 19], [1, 3, 5, 7, 9, 13, 15, 17, 18, 19]], 18)
+= (True, 5)
+@124
+? A pile of plates: you can only add to the top and take from the top.
+* Last in, first out. Both actions touch only the top, so both are instant.
+! O(1) per action | O(n)
+stack = []  # An empty stack.
+stack.append("plate 1")  # Push plate 1.
+stack.append("plate 2")  # Push plate 2 on top.
+stack.append("plate 3")  # Push plate 3 on top.
+top = stack[-1]  # Peek: the top is {top}. Nothing is removed.
+a = stack.pop()  # Pop {a}. The last one in is the first one out.
+b = stack.pop()  # Pop {b}.
+stack.append("plate 4")  # Push plate 4.
+size = len(stack)  # {size} plates are left.
+= a == "plate 3" and b == "plate 2" and size == 2
+@125
+? Are all brackets closed in the right order?
+* Stack the open ones. Each closing bracket must match the newest open one.
+! O(n) | O(n)
+def valid(s):
+    pairs = {")": "(", "]": "[", "}": "{"}
+    stack = []
+    for i in range(len(s)):
+        ch = s[i]
+        if ch not in pairs:  # An opening bracket. || A closing bracket. It must match the top of the stack.
+            stack.append(ch)  # Put it on the stack.
+        elif not stack or stack.pop() != pairs[ch]:  # It does not match. || It matches, so both are gone.
+            return False
+    return not stack  # Nothing is left open: {result}.
+> valid("{[()]}()")
+= True
+@126
+? A stack that can also tell you its smallest value instantly.
+* Next to each value, store the smallest value at that moment.
+! O(1) per action | O(n)
+stack = []
+def push(x):
+    low = min(x, stack[-1][1]) if stack else x
+    stack.append((x, low))  # Push {x}. The smallest so far is {low}.
+def pop():
+    x, _ = stack.pop()  # Pop {x}. The old smallest comes back by itself.
+for x in [5, 7, 3, 8]:
+    push(x)
+low1 = stack[-1][1]  # The smallest is {low1}.
+pop()
+pop()
+low2 = stack[-1][1]  # Now the smallest is {low2}.
+= low1 == 3 and low2 == 5
+@127
+? Work out "2 1 + 3 *", where the sign comes after the numbers.
+* Stack the numbers. A sign takes the top two and puts back one result. No brackets needed.
+! O(n) | O(n)
+def rpn(tokens):
+    stack = []
+    for t in tokens:
+        if t.isdigit():  # {t} is a number. || {t} is a sign, so take two numbers.
+            stack.append(int(t))  # Put {t} on the stack.
+        else:
+            b, a = stack.pop(), stack.pop()
+            stack.append({"+": a + b, "-": a - b, "*": a * b, "/": a // b}[t])  # {a} {t} {b} = {stack[-1]}. Put it back.
+    return stack[0]  # The answer is {result}.
+> rpn(["2", "1", "+", "3", "*", "4", "-"])
+= 5
+@128
+? For each day, how long until a warmer day?
+* Keep the days that are still waiting on a stack. A warm day answers all the colder ones on top.
+! O(n) | O(n)
+def daily(temps):
+    wait, stack = [0] * len(temps), []
+    for i in range(len(temps)):  # Day {i} is {temps[i]} degrees.
+        while stack and temps[stack[-1]] < temps[i]:
+            d = stack.pop()
+            wait[d] = i - d  # Day {d} was colder. It waited {wait[d]} day(s).
+        stack.append(i)  # Day {i} now waits for something warmer.
+    return wait  # The waiting times are {result}.
+> daily([73, 74, 75, 71, 69, 72, 76, 73])
+= [1, 1, 4, 2, 1, 1, 0, 0]
+@129
+? For each number, find the next bigger number to its right.
+* Go from right to left. Remove everything from the stack that is not bigger, and the top is the answer.
+! O(n) | O(n)
+def next_greater(a):
+    out, stack = [-1] * len(a), []
+    for i in range(len(a) - 1, -1, -1):  # Look at {a[i]}.
+        while stack and stack[-1] <= a[i]:
+            gone = stack.pop()  # {gone} is not bigger than {a[i]}, so it is hidden from now on.
+        if stack:  # The top of the stack, {stack[-1]}, is the next bigger number. || Nothing bigger is on the right.
+            out[i] = stack[-1]
+        stack.append(a[i])
+    return out  # The answers are {result}.
+> next_greater([4, 5, 2, 10, 8])
+= [5, 10, 10, -1, -1]
+@130
+? Find the largest rectangle that fits under a skyline.
+* A bar can stretch until a lower bar stops it. When that happens, work out its area.
+! O(n) | O(n)
+def largest_rectangle(h):
+    stack, best = [], 0
+    for i in range(len(h) + 1):
+        now = h[i] if i < len(h) else 0  # The bar at {i} is {now} high.
+        while stack and h[stack[-1]] > now:
+            height = h[stack.pop()]
+            width = i - (stack[-1] + 1 if stack else 0)
+            best = max(best, height * width)  # A bar of {height} stops here. {height} × {width} = {height * width}. Best {best}.
+        stack.append(i)
+    return best  # The largest rectangle is {result}.
+> largest_rectangle([2, 1, 5, 6, 2, 3])
+= 10
+@131
+? Unpack text like 3[a2[c]].
+* At "[" put your work aside on a stack. At "]" repeat it and join it to what was waiting.
+! O(length of the output) | O(n)
+def decode(s):
+    stack, text, num = [], "", 0
+    for ch in s:
+        if ch.isdigit():
+            num = num * 10 + int(ch)  # Read the number {num}.
+        elif ch == "[":
+            stack.append((text, num))  # Put "{text}" and × {num} aside. Start fresh.
+            text, num = "", 0
+        elif ch == "]":
+            before, times = stack.pop()
+            text = before + text * times  # Repeat {times} times and join: "{text}".
+        else:
+            text += ch  # Add "{ch}": "{text}".
+    return text  # Unpacked: "{result}".
+> decode("3[a2[c]]b")
+= "accaccaccb"
+@132
+? Work out a sum with plus, minus and brackets.
+* Keep a running total. At "(" save it with the sign in front, and at ")" bring it back.
+! O(n) | O(n)
+def calculate(s):
+    total, sign, num, stack = 0, 1, 0, []
+    for ch in s + "+":
+        if ch.isdigit():
+            num = num * 10 + int(ch)  # Read {num}.
+        elif ch in "+-)":
+            total, num = total + sign * num, 0  # The total is {total}.
+            if ch == ")":
+                sign, before = stack.pop(), stack.pop()
+                total = before + sign * total  # Close the bracket. The total is {total}.
+            sign = -1 if ch == "-" else 1
+        elif ch == "(":
+            stack += [total, sign]  # Save {total} and the sign {sign}, and start again at 0.
+            total, sign = 0, 1
+    return total  # The answer is {result}.
+> calculate("8-(2+3)+(4-1)")
+= 6
+@133
+? A line at a shop: join at the back, leave from the front.
+* First in, first out.
+! O(1) per action | O(n)
+queue = deque()  # Nobody is waiting.
+queue.append("Ali")  # Ali joins the back.
+queue.append("Sara")  # Sara joins behind Ali.
+queue.append("Omar")  # Omar joins behind Sara.
+front = queue[0]  # {front} is at the front.
+first = queue.popleft()  # {first} is served and leaves.
+queue.append("Zoe")  # Zoe joins the back.
+second = queue.popleft()  # {second} is next.
+= first == "Ali" and second == "Sara" and list(queue) == ["Omar", "Zoe"]
+@134
+? Build a queue when you only have stacks.
+* Pouring one stack into another turns the order around, so the oldest comes out on top.
+! O(1) on average | O(n)
+inbox, outbox = [], []  # Two empty stacks.
+def enqueue(x):
+    inbox.append(x)  # {x} goes on the inbox.
+def dequeue():
+    if not outbox:  # The outbox is empty, so pour the inbox into it. || The outbox still has items, so no pouring is needed.
+        while inbox:
+            outbox.append(inbox.pop())  # Move {outbox[-1]} over.
+    return outbox.pop()  # {result} comes out. It was the oldest.
+for x in (1, 2, 3):
+    enqueue(x)
+a = dequeue()
+enqueue(4)
+b = dequeue()
+= (a, b) == (1, 2)
+@135
+? Build a stack when you only have queues.
+* After adding an item, send everything in front of it to the back. The newest is now first.
+! O(n) to push, O(1) to pop | O(n)
+q = deque()
+def push(x):
+    q.append(x)  # {x} joins the back.
+    for _ in range(len(q) - 1):
+        q.append(q.popleft())  # {q[-1]} goes from the front to the back.
+def pop():
+    return q.popleft()  # {result} comes out. It was the newest.
+for x in (1, 2, 3):
+    push(x)
+a = pop()
+b = pop()
+= (a, b) == (3, 2)
+@136
+? A queue in a fixed amount of space that never needs to shift items.
+* The front moves forward, and positions wrap round to the start.
+! O(1) per action | O(size)
+slots, front, size = [None] * 4, 0, 0  # Four empty slots.
+def put(x):
+    global size
+    if size == len(slots):  # All slots are full, so {x} has to wait. || There is a free slot.
+        return False
+    back = (front + size) % len(slots)
+    slots[back] = x
+    size += 1  # {x} goes in slot {back}.
+    return True
+def take():
+    global front, size
+    x, slots[front] = slots[front], None
+    front, size = (front + 1) % len(slots), size - 1  # {x} leaves. The front is now slot {front}.
+    return x
+for x in "ABCDE":
+    put(x)
+gone = take()
+put("E")  # E wraps round into the slot that A left.
+= gone == "A" and slots == ["E", "B", "C", "D"]
+@137
+? A line you can join or leave at both ends.
+* It can act as a stack or as a queue, and both ends are instant.
+! O(1) at both ends | O(n)
+d = deque(["B", "C"])  # Start with B and C.
+d.appendleft("A")  # A joins at the front.
+d.append("D")  # D joins at the back.
+left = d.popleft()  # {left} leaves from the front.
+right = d.pop()  # {right} leaves from the back.
+d.extend(["E", "F"])  # E and F join at the back.
+d.rotate(1)  # Rotate by one: the last item, F, comes to the front.
+= list(d) == ["F", "B", "C", "E"] and left + right == "AD"
+@138
+? A queue that always knows its largest item.
+* When a new item arrives, smaller ones waiting behind can never be the largest again, so drop them.
+! O(1) on average | O(n)
+items, best = deque(), deque()
+def push(x):
+    items.append(x)
+    while best and best[-1] < x:
+        gone = best.pop()  # {gone} is smaller than {x} and leaves earlier. It can never be the largest.
+    best.append(x)  # {x} joins. The largest is {best[0]}.
+def pop():
+    x = items.popleft()
+    if x == best[0]:
+        best.popleft()
+    return x  # {x} leaves. The largest is now {best[0]}.
+for x in [4, 2, 6, 3, 5]:
+    push(x)
+for _ in range(3):
+    pop()
+top = best[0]  # Of {list(items)}, the largest is {top}.
+= top == 5
+@139
+? Find the smallest number in every window of size k.
+* Keep positions in a deque with their numbers going up. The front is always the smallest.
+! O(n) | O(k)
+def window_min(a, k):
+    dq, out = deque(), []
+    for i in range(len(a)):  # {a[i]} comes in.
+        while dq and a[dq[-1]] >= a[i]:
+            dq.pop()  # Drop a number that is not smaller than {a[i]}.
+        dq.append(i)
+        if dq[0] <= i - k:
+            dq.popleft()  # The front has left the window.
+        if i >= k - 1:
+            out.append(a[dq[0]])  # The smallest in {a[i - k + 1:i + 1]} is {out[-1]}.
+    return out  # All windows: {result}.
+> window_min([4, 2, 5, 1, 3, 6, 2], 3)
+= [2, 1, 1, 1, 2]
+@140
+? A small cache that forgets the item you have not used for the longest time.
+* Keep items in order of use. Each use moves the item to the newest end.
+! O(1) per action | O(capacity)
+cache, room = OrderedDict(), 2  # A cache with room for {room} items.
+def get(k):
+    if k not in cache:  # {k} is not here. || {k} is here.
+        return None
+    cache.move_to_end(k)  # {k} was just used, so it becomes the newest.
+    return cache[k]
+def put(k, v):
+    cache[k] = v
+    cache.move_to_end(k)  # Store {k}.
+    if len(cache) > room:  # Too many items. || It fits.
+        old, _ = cache.popitem(last=False)  # Forget {old}, which was used longest ago.
+put("A", 1)
+put("B", 2)
+get("A")
+put("C", 3)
+miss = get("B")
+= miss is None and list(cache) == ["A", "C"]
+@141
+? A small cache that forgets the item you use least often.
+* Count uses. On a tie, forget the one used longest ago.
+! O(1) with extra bookkeeping, O(n) here | O(capacity)
+data, uses, clock, room = {}, {}, 0, 2
+def touch(k):
+    global clock
+    clock += 1
+    uses[k] = (uses.get(k, (0, 0))[0] + 1, clock)  # {k} has been used {uses[k][0]} time(s).
+def put(k, v):
+    if k not in data and len(data) == room:  # The cache is full, so something must go. || There is room for {k}.
+        old = min(uses, key=uses.get)
+        del data[old], uses[old]  # Forget {old}, which was used the least.
+    data[k] = v
+    touch(k)
+put("A", 1)
+put("B", 2)
+touch("A")
+touch("A")
+put("C", 3)
+touch("C")
+put("D", 4)
+= sorted(data) == ["A", "D"]
+@142
+? Build the back and forward buttons of a browser.
+* One stack holds pages behind you and one holds pages in front. Visiting something new clears the front.
+! O(1) per click | O(n)
+back, now, forward = [], "home", []  # You are on {now}.
+def visit(page):
+    global now
+    back.append(now)
+    now = page
+    forward.clear()  # Open {page}. The forward pages are gone.
+def go_back():
+    global now
+    forward.append(now)
+    now = back.pop()  # Back to {now}.
+def go_forward():
+    global now
+    back.append(now)
+    now = forward.pop()  # Forward to {now}.
+visit("news")
+visit("sport")
+go_back()
+go_back()
+go_forward()
+visit("music")
+= now == "music" and back == ["home", "news"] and forward == []
+@143
+? Undo and redo, like in a text editor.
+* Every change goes on the undo stack. Undoing moves it to the redo stack.
+! O(1) per action | O(changes)
+text, undo, redo = "", [], []
+def type_in(s):
+    global text
+    undo.append(text)
+    text += s
+    redo.clear()  # Type "{s}". The text is "{text}".
+def do_undo():
+    global text
+    redo.append(text)
+    text = undo.pop()  # Undo. The text is "{text}".
+def do_redo():
+    global text
+    undo.append(text)
+    text = redo.pop()  # Redo. The text is "{text}".
+type_in("Hello")
+type_in(" world")
+type_in("!!")
+do_undo()
+do_undo()
+do_redo()
+= text == "Hello world"
+@144
+? The same task needs a break before it can run again. What is the shortest schedule?
+* Always run the most common task that is allowed. Tasks that need a break wait in a queue.
+! O(time) | O(tasks)
+def schedule(tasks, rest):
+    ready = [(-c, t) for t, c in Counter(tasks).items()]
+    heapq.heapify(ready)  # Ready tasks, most common first.
+    resting, time, plan = deque(), 0, []
+    while ready or resting:
+        time += 1
+        if ready:
+            c, t = heapq.heappop(ready)
+            plan.append(t)  # Time {time}: run {t}. {-c - 1} of it left.
+            if c + 1:
+                resting.append((time + rest, c + 1, t))
+        else:
+            plan.append("-")  # Time {time}: everything is resting, so wait.
+        if resting and resting[0][0] == time:
+            _, c, t = resting.popleft()
+            heapq.heappush(ready, (c, t))  # {t} has rested and is ready again.
+    return "".join(plan)  # The schedule is {result}, {time} steps long.
+> schedule("AAABBC", 2)
+= "ABCAB-A"
+@145
+? Allow at most 3 requests in any 10 seconds.
+* Keep the times of recent requests in a queue. Old ones fall off the front.
+! O(1) on average | O(limit)
+def limiter(times, limit, window):
+    recent, answers = deque(), []
+    for t in times:  # A request arrives at second {t}.
+        while recent and recent[0] <= t - window:
+            old = recent.popleft()  # The request from second {old} is too old to count.
+        if len(recent) < limit:  # Only {len(recent)} recent one(s), so allow it. || Already {limit} in the last {window} seconds, so refuse it.
+            recent.append(t)
+            answers.append("ok")
+        else:
+            answers.append("no")
+    return answers  # The answers are {result}.
+> limiter([1, 3, 4, 8, 12, 13], 3, 10)
+= ["ok", "ok", "ok", "no", "ok", "ok"]
+@146
+? Keep only the newest readings from a sensor in a fixed space.
+* Write in a circle. When the space is full, the newest reading replaces the oldest.
+! O(1) per write | O(size)
+ring, at = [None] * 4, 0  # Four slots. The next write goes in slot 0.
+for reading in [20, 21, 23, 22, 25, 24]:
+    old = ring[at]
+    ring[at] = reading  # Write {reading} in slot {at}. It replaces {old}.
+    at = (at + 1) % len(ring)  # The next slot is {at}.
+newest_last = ring[at:] + ring[:at]  # Read from the oldest: {newest_last}.
+= newest_last == [23, 22, 25, 24]

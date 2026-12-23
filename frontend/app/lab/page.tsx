@@ -1,19 +1,15 @@
 import type { Metadata } from "next";
-import LabHome from "@/components/lab/LabHome";
-import ComingSoon from "@/components/lab/ComingSoon";
+import LabHub from "@/components/lab/LabHub";
+import { LAB_SLUGS } from "@/lib/labdata";
 import "../lab.css";
 import "../labsoon.css";
 
-// Flip to true to open the Visual Lab to everyone.
-const LIVE = false;
-
-const DESC = "Step through code one line at a time and watch the picture change: linked lists, sorting, gradient descent and unit tests, in Python, C++, Rust and JavaScript.";
-
-export const metadata: Metadata = LIVE
-  ? { title: "Visual Lab: watch code run", description: DESC, alternates: { canonical: "/lab" } }
-  : { title: "Visual Lab: coming soon", robots: { index: false, follow: false } };
+export const metadata: Metadata = {
+  title: "Visual Lab: watch code run, line by line",
+  description: `${LAB_SLUGS.length} free step-by-step lessons on algorithms, data structures, systems, networks, databases, machine learning and compilers. Watch each program run one line at a time.`,
+  alternates: { canonical: "/lab" },
+};
 
 export default function LabPage() {
-  if (LIVE) return <div className="lab"><LabHome /></div>;
-  return <ComingSoon />;
+  return <LabHub slugs={LAB_SLUGS} />;
 }

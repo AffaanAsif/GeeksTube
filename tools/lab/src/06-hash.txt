@@ -1,0 +1,627 @@
+@230
+? Find any item in one step, however many there are.
+* Turn the key into a number, and use that number as the place to look.
+! O(1) on average | O(n)
+boxes = [None] * 7  # Seven empty boxes.
+def spot(key):
+    total = sum(ord(ch) for ch in key)
+    return total % len(boxes)  # The letters of "{key}" add up to {total}. {total} % 7 = box {result}.
+def put(key, value):
+    i = spot(key)
+    boxes[i] = (key, value)  # Store it in box {i}.
+def get(key):
+    i = spot(key)
+    return boxes[i][1]  # Go straight to box {i} and read {result}.
+put("ali", 25)
+put("sara", 31)
+age = get("ali")
+= age == 25
+@231
+? Two keys land in the same box. What now?
+* Let every box hold a small list, and search only that list.
+! O(1) on average, O(n) at worst | O(n)
+boxes = [[] for _ in range(4)]  # Four boxes, each holding a list.
+def put(key, value):
+    i = sum(map(ord, key)) % 4
+    if boxes[i]:  # Box {i} already has {len(boxes[i])} item(s). That is a collision. || Box {i} is empty.
+        pass
+    boxes[i].append((key, value))  # Add "{key}" to the list in box {i}.
+def get(key):
+    i = sum(map(ord, key)) % 4
+    for k, v in boxes[i]:
+        if k == key:  # "{k}" is the one. || "{k}" is not it, so look at the next in the list.
+            return v
+for k, v in [("ab", 1), ("ba", 2), ("c", 3), ("cat", 4)]:
+    put(k, v)
+found = get("ba")
+= found == 2
+@232
+? Handle collisions without extra lists.
+* If the box is taken, try other boxes in a fixed order until one is free.
+! O(1) while there is plenty of room | O(n)
+table = [None] * 8
+def put(key):
+    i = key % 8
+    tries = 0
+    while table[i] is not None:  # Box {i} is taken by {table[i]}. || Box {i} is free.
+        tries += 1
+        i = (key + tries * tries) % 8  # Try {tries} × {tries} = {tries * tries} further: box {i}.
+    table[i] = key  # Store {key} in box {i}.
+for key in [3, 11, 19, 6]:
+    put(key)
+= table[3] == 3 and table[4] == 11 and table[7] == 19
+@233
+? If your box is taken, just use the next one.
+* Search the same way: keep walking until you find the key or an empty box.
+! O(1) while there is plenty of room | O(n)
+table = [None] * 7
+def put(key):
+    i = key % 7  # {key} % 7 = box {i}.
+    while table[i] is not None:
+        i = (i + 1) % 7  # Taken, so move to box {i}.
+    table[i] = key  # Store {key} in box {i}.
+def has(key):
+    i = key % 7
+    while table[i] is not None:
+        if table[i] == key:  # Box {i} holds {key}. Found it. || Box {i} holds {table[i]}. Keep walking.
+            return True
+        i = (i + 1) % 7
+    return False  # Box {i} is empty, so {key} is not here.
+for key in [10, 3, 17, 5]:
+    put(key)
+yes, no = has(17), has(24)
+= yes and not no
+@234
+? Stop taken boxes from forming long traffic jams.
+* Use a second number to decide how far each key jumps, so different keys take different paths.
+! O(1) while there is plenty of room | O(n)
+table = [None] * 7
+def put(key):
+    i, jump = key % 7, 5 - key % 5  # {key} starts at box {i} and jumps {jump} at a time.
+    while table[i] is not None:
+        i = (i + jump) % 7  # Taken, so jump to box {i}.
+    table[i] = key  # Store {key} in box {i}.
+for key in [10, 17, 24, 3]:
+    put(key)
+= sorted(k for k in table if k) == [3, 10, 17, 24]
+@235
+? What happens when a hash table gets crowded?
+* Make it twice as big and put every item back, because every item's box changes.
+! O(n) once in a while, O(1) on average | O(n)
+table, count = [[] for _ in range(2)], 0
+def put(key):
+    global table, count
+    if count / len(table) >= 1:  # {count} items in {len(table)} boxes is crowded. || There is still enough room.
+        old = [k for box in table for k in box]
+        table = [[] for _ in range(len(table) * 2)]  # Make {len(table)} boxes.
+        for k in old:
+            table[k % len(table)].append(k)  # {k} moves to box {k % len(table)}.
+    table[key % len(table)].append(key)
+    count += 1  # Store {key} in box {key % len(table)}.
+for key in [4, 7, 10, 3, 9]:
+    put(key)
+= len(table) == 8 and table[1] == [9]
+@236
+? What makes a good hash function?
+* Similar keys should land far apart. Just adding letters fails, because "abc" and "cab" add up the same.
+def adding(s):
+    return sum(map(ord, s)) % 100
+def mixing(s):
+    h = 7
+    for ch in s:
+        h = (h * 31 + ord(ch)) % 97
+    return h
+words = ["abc", "cab", "bca", "acb"]  # Four words with the same letters.
+bad = [adding(w) for w in words]  # Adding letters: {bad}. They all collide.
+good = [mixing(w) for w in words]  # Mixing in the position: {good}. All different.
+crash_bad = len(bad) - len(set(bad))  # Collisions with adding: {crash_bad}.
+crash_good = len(good) - len(set(good))  # Collisions with mixing: {crash_good}.
+= crash_bad == 3 and crash_good == 0
+@237
+? Spread data over servers so that losing one server moves only a little data.
+* Put servers and keys on a circle. Each key belongs to the next server clockwise.
+! O(log servers) per key | O(servers)
+ring = [(10, "A"), (45, "B"), (80, "C")]  # Three servers on a circle from 0 to 99.
+def owner(pos):
+    for at, name in ring:
+        if pos <= at:
+            return name  # Position {pos} goes to the next server, {result} at {at}.
+    return ring[0][1]  # Position {pos} is past the last server, so it wraps round to {result}.
+keys = {"ali": 5, "sara": 30, "omar": 60, "zoe": 95}
+before = {k: owner(p) for k, p in keys.items()}
+ring.remove((45, "B"))  # Server B breaks.
+after = {k: owner(p) for k, p in keys.items()}
+moved = [k for k in keys if before[k] != after[k]]  # Only {moved} had to move.
+= moved == ["sara"]
+@238
+? Check "have I seen this before?" using very little memory.
+* Each word switches on a few lights. If any of its lights is off, it was never added.
+! O(number of hashes) | A fixed number of bits
+bits = [0] * 12
+def lights(word):
+    return [sum(ord(c) * k for c in word) % 12 for k in (1, 3, 7)]
+def add(word):
+    for i in lights(word):
+        bits[i] = 1  # "{word}" switches on light {i}.
+def maybe(word):
+    for i in lights(word):
+        if bits[i] == 0:  # Light {i} is off, so "{word}" was definitely never added. || Light {i} is on.
+            return False
+    return True  # All lights are on, so "{word}" is probably in there.
+add("cat")
+add("dog")
+a, b = maybe("cat"), maybe("hen")
+= a and not b
+@239
+? Count how often things appear in an endless stream, with little memory.
+* Count each item in several small rows. The smallest of its counts is the best guess.
+! O(rows) per item | A fixed table
+table = [[0] * 5 for _ in range(3)]
+def cell(row, word):
+    return sum((i + 1) * ord(c) for i, c in enumerate(word)) * (row * 2 + 3) // (row + 1) % 5
+def add(word):
+    for r in range(3):
+        c = cell(r, word)
+        table[r][c] += 1  # "{word}" adds 1 to row {r}, column {c}.
+def guess(word):
+    counts = [table[r][cell(r, word)] for r in range(3)]
+    return min(counts)  # The counters for "{word}" say {counts}. The smallest, {result}, is the best guess.
+for w in ["cat", "dog", "cat", "owl", "cat"]:
+    add(w)
+n = guess("cat")
+= n >= 3
+@240
+? Count how many different visitors you had, with almost no memory.
+* Hash each visitor. Seeing many zeros at the start is rare, so a long run of zeros means many visitors.
+! O(1) per visitor | A few bytes
+import hashlib
+longest = [0] * 4
+for i in range(40):
+    h = int(hashlib.md5(f"user{i}".encode()).hexdigest(), 16)
+    group, rest = h % 4, (h // 4) % 2 ** 16
+    zeros = 16 - rest.bit_length() + 1
+    if zeros > longest[group]:
+        longest[group] = zeros  # user{i} is in group {group} and shows {zeros - 1} zero(s) in front, a new record.
+guess = 0.53 * 4 * 4 / sum(2 ** -z for z in longest)  # From the records {longest}, we guess about {round(guess)} visitors. The truth is 40.
+= 5 < guess < 400
+- h rest
+@241
+? Keep a collection where nothing appears twice and checking is instant.
+* It is a hash table that only stores keys.
+! O(1) per action | O(n)
+seen = set()  # An empty set.
+seen.add("ali")  # Add ali.
+seen.add("sara")  # Add sara.
+seen.add("ali")  # Add ali again. Nothing changes, because he is already there.
+here = "sara" in seen  # Is sara in the set? {here}, found in one step.
+other = {"sara", "omar"}
+both = seen & other  # In both sets: {short(both)}.
+either = seen | other  # In at least one: {short(either)}.
+only = seen - other  # Only in the first: {short(only)}.
+= len(seen) == 2 and both == {"sara"} and only == {"ali"}
+@242
+? Build a small dictionary yourself.
+* A list of boxes, a hash to pick the box, and a short search inside the box.
+! O(1) on average | O(n)
+class Map:
+    def __init__(self):
+        self.boxes = [[] for _ in range(4)]
+    def box(self, key):
+        return self.boxes[hash(key) % 4]
+    def put(self, key, value):
+        box = self.box(key)
+        for pair in box:
+            if pair[0] == key:
+                pair[1] = value  # {key} exists already, so change its value to {value}.
+                return
+        box.append([key, value])  # {key} is new, so add it to its box: {box}.
+    def get(self, key):
+        for k, v in self.box(key):
+            if k == key:
+                return v  # Found {key}: {result}.
+        return None  # {key} is not here.
+m = Map()
+m.put(1, "one")
+m.put(5, "five")
+m.put(1, "ONE")
+a, b = m.get(5), m.get(9)
+= a == "five" and b is None and m.get(1) == "ONE"
+@243
+? Find two numbers that add up to the target, in one pass.
+* Store what each number is waiting for. When that number arrives, you have the pair.
+! O(n) | O(n)
+def two_sum(nums, target):
+    waiting = {}
+    for i in range(len(nums)):  # {nums[i]} arrives.
+        if nums[i] in waiting:  # Position {waiting[nums[i]]} was waiting for {nums[i]}. || Nobody is waiting for {nums[i]}.
+            return [waiting[nums[i]], i]  # The pair is at {result}.
+        waiting[target - nums[i]] = i  # Position {i} now waits for {target - nums[i]}.
+> two_sum([4, 8, 1, 6, 12], 10)
+= [0, 3]
+@244
+? Does any number appear twice?
+* Put each number in a set. If it is already there, you found a repeat.
+! O(n) | O(n)
+def has_repeat(nums):
+    seen = set()
+    for x in nums:
+        if x in seen:  # {x} is in the set already. || {x} is new.
+            return True  # Yes, {x} appears twice.
+        seen.add(x)  # Remember {x}.
+    return False
+> has_repeat([3, 1, 4, 5, 1, 9])
+= True
+@245
+? Find the longest run of consecutive numbers by removing them from a set.
+* Take a number out and grow in both directions. Every number is removed exactly once.
+! O(n) | O(n)
+def longest(nums):
+    left, best = set(nums), 0
+    for x in nums:
+        if x not in left:  # {x} was used in an earlier run. || Start from {x}.
+            continue
+        lo = hi = x
+        left.discard(x)
+        while lo - 1 in left:
+            lo -= 1
+            left.discard(lo)  # {lo} is there, so grow downwards.
+        while hi + 1 in left:
+            hi += 1
+            left.discard(hi)  # {hi} is there, so grow upwards.
+        best = max(best, hi - lo + 1)  # The run {lo} to {hi} has {hi - lo + 1} numbers. Best {best}.
+    return best
+> longest([8, 4, 7, 9, 3, 20])
+= 3
+@246
+? Find the longest stretch with as many 0s as 1s.
+* Count a 0 as −1. When the running total returns to an earlier value, everything between adds up to zero.
+! O(n) | O(n)
+def balanced(bits):
+    first, total, best = {0: -1}, 0, 0
+    for i in range(len(bits)):
+        total += 1 if bits[i] else -1  # Read {bits[i]}. The total is {total}.
+        if total in first:  # We had the total {total} at position {first[total]}, so this stretch is balanced. || The total {total} is new.
+            best = max(best, i - first[total])  # It is {i - first[total]} long. Best {best}.
+        else:
+            first[total] = i
+    return best  # The longest balanced stretch is {result}.
+> balanced([0, 1, 1, 0, 1, 1, 1, 0])
+= 4
+@247
+? Build a map with put, get and remove.
+* Removing leaves a marker, so that later searches do not stop too early.
+! O(1) on average | O(n)
+table = [None] * 5
+GONE = "gone"
+def slot(key):
+    i = key % 5
+    while table[i] is not None and (table[i] == GONE or table[i][0] != key):
+        i = (i + 1) % 5  # Not here, so look in slot {i}.
+    return i
+def put(key, value):
+    i = slot(key)
+    table[i] = (key, value)  # Store {key} in slot {i}.
+def remove(key):
+    i = slot(key)
+    table[i] = GONE  # Slot {i} is marked as gone, not empty.
+def get(key):
+    i = slot(key)
+    return table[i][1] if table[i] else None  # {key} gives {result}.
+put(2, "two")
+put(7, "seven")
+remove(2)
+x = get(7)
+y = get(2)
+= x == "seven" and y is None
+@248
+? Always have the smallest number ready.
+* Add at the end and let it rise. To remove the top, move the last one up and let it sink.
+! O(log n) per action | O(n)
+def push(h, x):
+    h.append(x)
+    i = len(h) - 1  # Add {x} at the end.
+    while i > 0 and h[i] < h[(i - 1) // 2]:
+        up = (i - 1) // 2
+        h[i], h[up] = h[up], h[i]  # {h[up]} is smaller than its parent {h[i]}, so it rises.
+        i = up
+def pop(h):
+    top, last = h[0], h.pop()
+    h[0], i = last, 0  # Take {top}. The last number, {last}, moves to the top.
+    while 2 * i + 1 < len(h):
+        kid = min((k for k in (2 * i + 1, 2 * i + 2) if k < len(h)), key=lambda k: h[k])
+        if h[i] <= h[kid]:
+            break
+        h[i], h[kid] = h[kid], h[i]  # {h[kid]} is bigger than {h[i]}, so it sinks.
+        i = kid
+    return top
+h = []
+for x in [5, 3, 8, 1, 4]:
+    push(h, x)
+first = pop(h)
+second = pop(h)
+= (first, second) == (1, 3)
+@249
+? Turn any list into a heap quickly.
+* Start with the last parent and work backwards, letting each one sink. The leaves are fine already.
+! O(n) | O(1)
+def heapify(a):
+    n = len(a)
+    for start in range(n // 2 - 1, -1, -1):  # Fix the part below position {start}, which holds {a[start]}.
+        i = start
+        while 2 * i + 1 < n:
+            kid = 2 * i + 1
+            if kid + 1 < n and a[kid + 1] < a[kid]:
+                kid += 1
+            if a[i] <= a[kid]:  # {a[i]} is not bigger than its smallest child {a[kid]}. Done here. || {a[i]} is bigger than its child {a[kid]}, so they swap.
+                break
+            a[i], a[kid] = a[kid], a[i]
+            i = kid
+    return a  # Every parent is smaller than its children now.
+> heapify([9, 4, 7, 1, 2, 6])
+= [1, 2, 6, 4, 9, 7]
+@250
+? Get the largest number from a heap that only knows the smallest.
+* Store every number with a minus sign. The smallest negative is the largest number.
+! O(log n) per action | O(n)
+low, high = [], []
+for x in [5, 1, 8, 3]:
+    heapq.heappush(low, x)
+    heapq.heappush(high, -x)  # Add {x} to the min heap and {-x} to the max heap.
+smallest = low[0]  # The min heap gives {smallest}.
+largest = -high[0]  # The top of the other is {high[0]}. Without the minus it is {largest}.
+gone = -heapq.heappop(high)  # Take {gone} out.
+next_one = -high[0]  # The next largest is {next_one}.
+= (smallest, largest, next_one) == (1, 8, 5)
+@251
+? Serve the most urgent patient first, not the first in line.
+* Use a heap ordered by urgency. A counter keeps equal cases in order of arrival.
+! O(log n) per action | O(n)
+room, ticket = [], 0
+def arrive(name, urgency):
+    global ticket
+    ticket += 1
+    heapq.heappush(room, (urgency, ticket, name))  # {name} arrives with urgency {urgency} and ticket {ticket}.
+def next_patient():
+    urgency, _, name = heapq.heappop(room)
+    return name  # {name} is seen next, with urgency {urgency}.
+arrive("Ali, cough", 5)
+arrive("Sara, broken arm", 2)
+arrive("Omar, chest pain", 1)
+arrive("Zoe, deep cut", 2)
+order = []
+while room:
+    order.append(next_patient())
+= [o.split(",")[0] for o in order] == ["Omar", "Sara", "Zoe", "Ali"]
+@252
+? Numbers keep arriving. After each one, report the k-th largest.
+* Keep only the k largest in a min heap. The answer is always on top.
+! O(log k) per number | O(k)
+def stream(k, nums):
+    heap, answers = [], []
+    for x in nums:  # {x} arrives.
+        if len(heap) < k:
+            heapq.heappush(heap, x)  # The heap is not full yet, so {x} goes in.
+        elif x > heap[0]:  # {x} beats the smallest member, {heap[0]}, and takes its place. || {x} is not in the top {k}.
+            heapq.heapreplace(heap, x)
+        answers.append(heap[0] if len(heap) == k else None)  # The {k}rd largest is now {answers[-1]}.
+    return answers
+> stream(3, [4, 5, 8, 2, 3, 10, 9])
+= [None, None, 4, 4, 4, 5, 8]
+@253
+? Join several sorted linked lists.
+* Keep only the front of each list in a heap. The smallest front is always next.
+! O(n log k) | O(k)
+def merge_lists(lists):
+    heap = [(n.val, i, n) for i, n in enumerate(lists)]
+    heapq.heapify(heap)
+    dummy = tail = Node()
+    while heap:
+        val, i, node = heapq.heappop(heap)
+        tail.next = node
+        tail = node  # The smallest front is {val}, from list {i}. Hang it on the end.
+        if node.next:  # List {i} continues with {node.next.val}. || List {i} is finished.
+            heapq.heappush(heap, (node.next.val, i, node.next))
+    return dummy.next  # Joined: {values(result)}.
+> merge_lists([linked([1, 4, 5]), linked([1, 3, 4]), linked([2, 6])])
+= [1, 1, 2, 3, 4, 4, 5, 6]
+- heap
+@254
+? Numbers keep arriving. What is the middle value so far?
+* Keep the smaller half in one heap and the bigger half in another. The middle sits between their tops.
+! O(log n) per number | O(n)
+def medians(nums):
+    small, big, out = [], [], []
+    for x in nums:
+        heapq.heappush(small, -x)
+        heapq.heappush(big, -heapq.heappop(small))
+        if len(big) > len(small):
+            heapq.heappush(small, -heapq.heappop(big))
+        halves = sorted(-v for v in small), sorted(big)  # {x} arrives. The halves are {halves[0]} and {halves[1]}.
+        if len(small) > len(big):  # An odd count, so the middle is {-small[0]}. || An even count, so take the average of {-small[0]} and {big[0]}.
+            out.append(-small[0])
+        else:
+            out.append((-small[0] + big[0]) / 2)
+    return out  # The medians were {result}.
+> medians([5, 15, 1, 3, 8])
+= [5, 10.0, 5, 4.0, 5]
+- small big
+@255
+? Find the words that appear most often. On a tie, go by the alphabet.
+* Count, then let a heap order pairs of (−count, word).
+! O(n + k log n) | O(n)
+def top_words(words, k):
+    count = Counter(words)  # Count the words: {dict(count)}.
+    heap = [(-c, w) for w, c in count.items()]
+    heapq.heapify(heap)
+    out = []
+    for _ in range(k):
+        c, w = heapq.heappop(heap)
+        out.append(w)  # Next is "{w}", which appears {-c} time(s).
+    return out  # The top {k} are {result}.
+> top_words(["the", "sun", "is", "the", "sun", "sky", "is", "the"], 3)
+= ["the", "is", "sun"]
+@256
+? Rearrange letters so that no two equal letters touch.
+* Always use the most common letter that is not the one you just used.
+! O(n log letters) | O(letters)
+def spread(s):
+    heap = [(-c, ch) for ch, c in Counter(s).items()]
+    heapq.heapify(heap)
+    if -heap[0][0] > (len(s) + 1) // 2:
+        return ""
+    out, held = "", None
+    while heap:
+        c, ch = heapq.heappop(heap)
+        out += ch  # Use "{ch}": "{out}".
+        if held:
+            heapq.heappush(heap, held)  # "{held[1]}" may be used again.
+        held = (c + 1, ch) if c + 1 else None
+    return out  # No two neighbours are equal: "{result}".
+> spread("aaabbc")
+= "ababac"
+@257
+? How long does it take to run all tasks when equal ones need a gap?
+* The most common task sets the rhythm. Everything else fills its gaps.
+! O(n) | O(1)
+def least_time(tasks, gap):
+    counts = sorted(Counter(tasks).values(), reverse=True)  # How often each task runs: {counts}.
+    most = counts[0]
+    ties = counts.count(most)  # {ties} task(s) run {most} times.
+    frame = (most - 1) * (gap + 1) + ties  # {most - 1} rounds of {gap + 1}, plus {ties} at the end, is {frame}.
+    return max(frame, len(tasks))  # There are {len(tasks)} tasks, so the time is {result}.
+> least_time("AAABBBCD", 2)
+= 8
+@258
+? See how a heap builds the best letter codes.
+* The two rarest parts are always on top of the heap. Join them and put the result back.
+! O(n log n) | O(n)
+def build(counts):
+    heap = [(c, i, TreeNode(f"{ch}{c}")) for i, (ch, c) in enumerate(counts.items())]
+    heapq.heapify(heap)
+    while len(heap) > 1:
+        c1, _, a = heapq.heappop(heap)
+        c2, i, b = heapq.heappop(heap)
+        joined = TreeNode(c1 + c2, a, b)  # Join the two rarest, {a.val} and {b.val}. Together they count {c1 + c2}.
+        heapq.heappush(heap, (c1 + c2, i, joined))
+    return heap[0][0]  # One tree is left, covering {result} letters.
+> build({"a": 5, "b": 2, "c": 1, "d": 3})
+= 11
+- heap
+@259
+? Find cheapest routes fast in a big network.
+* Let a heap hand you the nearest place, instead of searching for it every time.
+! O(roads × log places) | O(roads)
+def dijkstra(graph, start):
+    dist, heap = {start: 0}, [(0, start)]
+    while heap:
+        d, node = heapq.heappop(heap)
+        if d > dist[node]:  # An old, worse entry for {node}. Skip it. || {node} is the nearest, at {d}.
+            continue
+        for n, cost in graph[node].items():
+            new = d + cost
+            if new < dist.get(n, math.inf):  # {n} through {node} costs {new}, which is better. || {n} through {node} costs {new}, no better.
+                dist[n] = new
+                heapq.heappush(heap, (new, n))
+    return dist  # The cheapest routes: {result}.
+> dijkstra({"A": {"B": 7, "C": 2}, "B": {"D": 1}, "C": {"B": 3, "D": 8}, "D": {}}, "A")
+= {"A": 0, "B": 5, "C": 2, "D": 6}
+@260
+? A heap that is lazy: adding costs almost nothing.
+* New items just lie around as single trees. Tidying only happens when you remove the smallest.
+! O(1) to add, O(log n) on average to remove | O(n)
+trees = []
+def push(x):
+    trees.append([x, []])  # Just drop {x} in as its own tree.
+def join(a, b):
+    if b[0] < a[0]:
+        a, b = b, a
+    a[1].append(b)  # Hang {b[0]} under {a[0]}.
+    return a
+def pop():
+    global trees
+    small = min(trees)
+    trees.remove(small)
+    trees += small[1]  # Take {small[0]} out. Its children become trees of their own.
+    by_size = {}
+    for t in trees:
+        while len(t[1]) in by_size:
+            t = join(t, by_size.pop(len(t[1])))
+        by_size[len(t[1])] = t
+    trees = list(by_size.values())  # Tidied up: {len(trees)} tree(s) are left.
+    return small[0]
+for x in [7, 3, 9, 4, 6]:
+    push(x)
+a = pop()
+b = pop()
+= (a, b) == (3, 4)
+- t small by_size
+@261
+? A heap that joins with another heap quickly.
+* Trees come in sizes 1, 2, 4, 8. Two of the same size join into one, like carrying in binary.
+! O(log n) per action | O(n)
+heap = {}
+def link(a, b):
+    return [a[0], a[1] + [b]] if a[0] <= b[0] else [b[0], b[1] + [a]]
+def push(x):
+    tree, size = [x, []], 1  # {x} is a tree of size 1.
+    while size in heap:
+        tree = link(tree, heap.pop(size))
+        size *= 2  # There was already a tree that big, so they join into size {size}, with {tree[0]} on top.
+    heap[size] = tree
+sizes = []
+for x in [5, 2, 8, 1, 9]:
+    push(x)
+    sizes = sorted(heap)  # The tree sizes are {sizes}. Together: {sum(sizes)}.
+top = min(t[0] for t in heap.values())  # The smallest top is {top}.
+= sizes == [1, 4] and top == 1
+- tree heap
+@262
+? A heap where joining two heaps is the only real action.
+* Always join on the right side, and keep the right side short by swapping.
+! O(log n) per action | O(log n)
+def dist(n):
+    return 1 + dist(n.right) if n else 0
+def merge(a, b):
+    if not a or not b:
+        return a or b
+    if b.val < a.val:
+        a, b = b, a
+    a.right = merge(a.right, b)  # {a.val} is smaller, so {b.val} goes into its right side.
+    if dist(a.left) < dist(a.right):  # The right side of {a.val} is longer, so swap the sides. || The sides of {a.val} are fine.
+        a.left, a.right = a.right, a.left
+    return a
+root = None
+for x in [6, 3, 8, 1, 5]:
+    root = merge(root, TreeNode(x))
+top = root.val  # The smallest is on top: {top}.
+root = merge(root.left, root.right)  # To remove it, join its two sides.
+after = root.val  # The next smallest is {after}.
+= (top, after) == (1, 3)
+@263
+? Keep a search tree balanced by luck.
+* Give every node a random priority. The tree is ordered by key across and by priority downwards.
+! O(log n) on average | O(n)
+class T:
+    def __init__(self, key, pri):
+        self.val, self.key, self.pri, self.left, self.right = f"{key}:{pri}", key, pri, None, None
+def insert(n, key, pri):
+    if n is None:
+        return T(key, pri)  # Key {key} gets priority {pri}.
+    if key < n.key:
+        n.left = insert(n.left, key, pri)
+        if n.left.pri < n.pri:
+            up = n.left
+            n.left, up.right = up.right, n  # Priority {up.pri} is lower than {n.pri}, so {up.key} moves above {n.key}.
+            return up
+    else:
+        n.right = insert(n.right, key, pri)
+        if n.right.pri < n.pri:
+            up = n.right
+            n.right, up.left = up.left, n  # Priority {up.pri} is lower than {n.pri}, so {up.key} moves above {n.key}.
+            return up
+    return n
+root = None
+for key, pri in [(1, 50), (2, 20), (3, 70), (4, 10), (5, 40)]:
+    root = insert(root, key, pri)
+top = root.key  # The lowest priority is on top: key {top}.
+= top == 4

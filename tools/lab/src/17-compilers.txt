@@ -1,0 +1,558 @@
+@676
+? The compiler gets a long text. What is its first step?
+* Cut it into words, called tokens, and note what kind each one is.
+! O(n) | O(n)
+def lexer(text):
+    tokens, i = [], 0
+    while i < len(text):
+        ch = text[i]
+        if ch == " ":
+            i += 1  # A space. Skip it.
+        elif ch.isdigit():
+            j = i
+            while j < len(text) and text[j].isdigit():
+                j += 1
+            tokens.append(("number", text[i:j]))  # Digits: "{text[i:j]}" is a number.
+            i = j
+        elif ch.isalpha():
+            j = i
+            while j < len(text) and text[j].isalnum():
+                j += 1
+            kind = "keyword" if text[i:j] in ("if", "while", "let") else "name"
+            tokens.append((kind, text[i:j]))  # Letters: "{text[i:j]}" is a {kind}.
+            i = j
+        else:
+            tokens.append(("sign", ch))  # "{ch}" is a sign.
+            i += 1
+    return tokens
+> lexer("let x1 = 42 + y")
+= [("keyword", "let"), ("name", "x1"), ("sign", "="), ("number", "42"), ("sign", "+"), ("name", "y")]
+@677
+? How do tokens become a structure?
+* Read them from left to right and build a tree. What belongs together ends up under the same node.
+! O(n) | O(n)
+def parse(tokens):
+    node = TreeNode(tokens[0])  # Start with "{tokens[0]}".
+    i = 1
+    while i < len(tokens):
+        sign, right = tokens[i], tokens[i + 1]
+        node = TreeNode(sign, node, TreeNode(right))  # "{sign}" takes everything so far on its left, and "{right}" on its right.
+        i += 2
+    return node  # The tree for {" ".join(tokens)} is ready.
+> parse(["9", "-", "4", "-", "2"])
+= ["-", "-", "2", "9", "4"]
+@678
+? What does a program look like to a compiler?
+* A tree. Commas, brackets and spaces are gone, and only the meaning is left.
+root = TreeNode("=")
+root.left = TreeNode("area")  # area = w * (h + 2). At the top is the "=", with the name on its left.
+root.right = TreeNode("*")  # On its right is the value, a multiplication.
+root.right.left = TreeNode("w")
+root.right.right = TreeNode("+")  # Its right side is the addition. The brackets are not needed any more, because the shape says it.
+root.right.right.left = TreeNode("h")
+root.right.right.right = TreeNode("2")
+values_of = {"w": 3, "h": 4}
+def value(node):
+    if node.val == "*":
+        return value(node.left) * value(node.right)  # Work out "*": {result}.
+    if node.val == "+":
+        return value(node.left) + value(node.right)  # Work out "+": {result}.
+    return values_of.get(node.val) or int(node.val)
+area = value(root.right)
+= area == 18
+@679
+? Write a parser by hand.
+* One function per rule. Each reads its part and calls the others for the smaller parts.
+! O(n) | O(depth)
+tokens = deque("( 1 + 2 ) * 3".split())
+def factor():
+    t = tokens.popleft()
+    if t == "(":  # An opening bracket, so read a whole sum inside. || The number {t}.
+        v = total()
+        tokens.popleft()
+        return v
+    return int(t)
+def term():
+    v = factor()
+    while tokens and tokens[0] == "*":
+        tokens.popleft()
+        v *= factor()  # term: times gives {v}.
+    return v
+def total():
+    v = term()
+    while tokens and tokens[0] == "+":
+        tokens.popleft()
+        v += term()  # total: plus gives {v}.
+    return v
+answer = total()  # The answer is {answer}.
+= answer == 9
+@680
+? Why is 2 + 3 × 4 not 20?
+* × binds more strongly. Keep a sign waiting on a stack until a weaker or equal one arrives.
+! O(n) | O(n)
+def to_postfix(tokens):
+    strong = {"+": 1, "-": 1, "*": 2, "/": 2}
+    out, waiting = [], []
+    for t in tokens:
+        if t in strong:
+            while waiting and strong[waiting[-1]] >= strong[t]:
+                out.append(waiting.pop())  # "{out[-1]}" is at least as strong as "{t}", so it goes first.
+            waiting.append(t)  # "{t}" waits for its right side.
+        else:
+            out.append(t)  # {t} goes straight out.
+    while waiting:
+        out.append(waiting.pop())  # The end. Take "{out[-1]}" from the stack.
+    return out  # In this order you can work from left to right: {result}.
+> to_postfix("2 + 3 * 4 - 5".split())
+= ["2", "3", "4", "*", "+", "5", "-"]
+@681
+? One small function that understands every operator.
+* Each operator has a strength. Keep going while the next one is stronger than the one that called you.
+! O(n) | O(depth)
+power = {"+": 1, "*": 2, "^": 3}
+def parse(tokens, least):
+    left = tokens.popleft()  # Take {left}. We only continue with operators stronger than {least}.
+    while tokens and power[tokens[0]] > least:
+        op = tokens.popleft()
+        right = parse(tokens, power[op] - (op == "^"))
+        left = f"({left} {op} {right})"  # Join them: {left}.
+    return left
+tree_text = parse(deque("1 + 2 * 3 ^ 2 ^ 2 + 4".split()), 0)  # The result with brackets: {tree_text}.
+= tree_text == "((1 + (2 * (3 ^ (2 ^ 2)))) + 4)"
+@682
+? How does a pattern like ca*t find "caaat"?
+* Try to match, and if it fails, go back to the last choice and take the other way.
+! O(2^n) at worst for this version | O(n)
+def match(p, s):
+    if not p:
+        return not s  # The pattern is used up. Is the text used up as well? {result}.
+    if len(p) > 1 and p[1] == "*":
+        if s and s[0] == p[0] and match(p, s[1:]):  # "{p[0]}*" takes the "{s[0]}" from "{s}", and it worked out. || "{p[0]}*" takes nothing more here.
+            return True
+        return match(p[2:], s)
+    ok = bool(s) and s[0] == p[0]  # Must "{p[0]}" match the start of "{s}"? {ok}.
+    return ok and match(p[1:], s[1:])
+> match("ca*t", "caaat")
+= True
+@683
+? A machine with a few states can recognise patterns.
+* Each letter moves it from one state to another. If it ends in a good state, the text fits.
+! O(n) | O(1)
+graph = {"start": ["sign", "digits"], "sign": ["digits"], "digits": ["digits", "dot"], "dot": ["decimals"], "decimals": ["decimals"]}
+def next_state(state, ch):
+    kind = "digit" if ch.isdigit() else ch
+    table = {("start", "-"): "sign", ("start", "digit"): "digits", ("sign", "digit"): "digits", ("digits", "digit"): "digits", ("digits", "."): "dot", ("dot", "digit"): "decimals", ("decimals", "digit"): "decimals"}
+    return table.get((state, kind), "error")
+def is_number(text):
+    node = "start"
+    for ch in text:
+        node = next_state(node, ch)  # Read "{ch}". Go to the state "{node}".
+    return node in ("digits", "decimals")  # It ended in "{node}". Is "{text}" a number? {result}.
+a, b = is_number("-3.14"), is_number("7.")
+= a and not b
+@684
+? How do you describe all the correct sentences of a language?
+* With replacement rules. Start with one symbol, and replace until only real words are left.
+rules = {"SENTENCE": [["WHO", "DOES", "WHAT"]], "WHO": [["the cat"], ["Ali"]], "DOES": [["sees"], ["likes"]], "WHAT": [["WHO"], ["tea"]]}
+choice = {"SENTENCE": 0, "WHO": 1, "DOES": 1, "WHAT": 1}
+text = ["SENTENCE"]  # Start with SENTENCE.
+while any(t in rules for t in text):
+    i = next(i for i, t in enumerate(text) if t in rules)
+    symbol = text[i]
+    text[i:i + 1] = rules[symbol][choice[symbol]]  # Replace {symbol} by its rule: {text}.
+sentence = " ".join(text)
+count = 2 * 2 * 3  # With these few rules you can already build {count} sentences.
+= sentence == "Ali likes tea"
+- rules choice
+@685
+? How does a compiler find 5 + "a" before the program runs?
+* It works out a type for every part, from the bottom up, and compares them.
+types = {"age": "number", "name": "text"}
+def check(e):
+    if isinstance(e, int):
+        return "number"  # {e} is a number.
+    if isinstance(e, str):
+        return types.get(e, "text")  # "{e}" is a {result}.
+    op, a, b = e
+    ta, tb = check(a), check(b)
+    if ta != tb:  # "{op}" gets a {ta} and a {tb}. That does not fit: a type error. || "{op}" gets two of type {ta}. Fine.
+        return "error"
+    return "yes/no" if op == "==" else ta
+good = check(("+", "age", 5))
+test = check(("==", ("+", "age", 1), 18))
+bad = check(("+", "age", "name"))
+= (good, test, bad) == ("number", "yes/no", "error")
+@686
+? You never wrote any types, but the compiler knows them. How?
+* It gives everything an unknown type, collects clues, and solves them like a puzzle.
+known = {"x": "?1", "y": "?2", "f(x)": "?3"}  # let f = (x, y) => x + y.length. At first everything is unknown.
+clues = [("?2", "text", "y.length only works on a text"), ("?1", "number", "x is added to a length, which is a number"), ("?3", "number", "number + number is a number")]
+for unknown, real, why in clues:
+    for name in known:
+        if known[name] == unknown:
+            known[name] = real  # {why}. So {name} is a {real}.
+open_ones = [n for n, t in known.items() if t.startswith("?")]  # Still unknown: {open_ones}. The puzzle is solved.
+call = ("number", "text") == (known["x"], known["y"])  # Is f(3, "abc") allowed? {call}.
+= call and open_ones == []
+@687
+? The compiler sees the name x. Which x is meant?
+* It keeps a table per block, and looks from the inside to the outside.
+tables = [{"x": "number, line 1"}]
+def enter():
+    tables.append({})  # A new block begins. Table number {len(tables)}.
+def leave():
+    gone = tables.pop()  # The block ends. Its names {list(gone)} are forgotten.
+def declare(name, what):
+    tables[-1][name] = what  # Write down {name} in the innermost table: {what}.
+def lookup(name):
+    for t in reversed(tables):
+        if name in t:
+            return t[name]  # {name} was found: {result}.
+    return "not declared"  # {name} is in none of the tables. That is an error.
+enter()
+declare("x", "text, line 3")
+declare("y", "number, line 4")
+a = lookup("x")
+leave()
+b = lookup("x")
+c = lookup("y")
+= a.startswith("text") and b.startswith("number") and c == "not declared"
+@688
+? How can a function use variables from around it?
+* The compiler finds the names that are not its own, and packs them together with the function.
+def free_names(params, body):
+    return [n for n in body if n.isalpha() and n not in params]  # Of {body}, not own names: {result}.
+def make_adder(n):
+    needs = free_names(["x"], ["x", "+", "n"])
+    box = {name: {"n": n}[name] for name in needs}  # Pack a box with them: {box}.
+    def code(box, x):
+        return x + box["n"]  # The code looks for n in the box: {x} + {box["n"]} = {result}.
+    return code, box
+add5 = make_adder(5)
+add9 = make_adder(9)
+a = add5[0](add5[1], 10)
+b = add9[0](add9[1], 10)
+= (a, b) == (15, 19)
+- add5 add9
+@689
+? Build a tiny computer that runs simple instructions.
+* It has a stack. Numbers go on it, and operations take from it.
+! O(instructions) | O(stack)
+def run(program):
+    stack = []
+    for op, *arg in program:
+        if op == "PUSH":
+            stack.append(arg[0])  # PUSH {arg[0]}.
+        elif op == "ADD":
+            stack.append(stack.pop() + stack.pop())  # ADD: take two numbers and put back their sum, {stack[-1]}.
+        elif op == "MUL":
+            stack.append(stack.pop() * stack.pop())  # MUL: take two numbers and put back their product, {stack[-1]}.
+        elif op == "PRINT":
+            return stack.pop()  # PRINT: the answer is {result}.
+> run([("PUSH", 2), ("PUSH", 3), ("ADD",), ("PUSH", 4), ("MUL",), ("PRINT",)])
+= 20
+@690
+? What does Python do with your code before running it?
+* It translates it into bytecode, a list of small steps for a stack machine.
+def compile_expr(e, out):
+    if isinstance(e, tuple):
+        op, a, b = e
+        compile_expr(a, out)
+        compile_expr(b, out)
+        out.append({"+": "BINARY_ADD", "*": "BINARY_MULTIPLY"}[op])  # Both sides are done, so now add the step {out[-1]}.
+    elif isinstance(e, str):
+        out.append(f"LOAD_NAME {e}")  # {out[-1]}
+    else:
+        out.append(f"LOAD_CONST {e}")  # {out[-1]}
+    return out
+code = compile_expr(("+", "price", ("*", 2, "tax")), [])
+size = len(code)  # price + 2 * tax became {size} small steps: {code}.
+= code == ["LOAD_NAME price", "LOAD_CONST 2", "LOAD_NAME tax", "BINARY_MULTIPLY", "BINARY_ADD"]
+@691
+? Why does the same Java program run on every computer?
+* It is compiled for an imagined machine. Each real computer has a program that plays that machine.
+program = [("SET", "n", 3), ("SET", "sum", 0), ("ADD", "sum", "n"), ("SUB", "n", 1), ("JUMP_IF", "n", 2), ("HALT",)]
+def machine(program):
+    memory, at, steps = {}, 0, 0
+    while True:
+        op, *a = program[at]
+        at, steps = at + 1, steps + 1
+        if op == "SET":
+            memory[a[0]] = a[1]  # SET {a[0]} = {a[1]}.
+        elif op == "ADD":
+            memory[a[0]] += memory[a[1]]  # ADD: {a[0]} = {memory[a[0]]}.
+        elif op == "SUB":
+            memory[a[0]] -= a[1]  # SUB: {a[0]} = {memory[a[0]]}.
+        elif op == "JUMP_IF" and memory[a[0]]:
+            at = a[1]  # {a[0]} is not 0 yet, so jump back to instruction {at}.
+        elif op == "HALT":
+            return memory["sum"]  # HALT after {steps} steps. sum = {result}.
+answer = machine(program)
+= answer == 6
+- program op a
+@692
+? Why does JavaScript get faster while it runs?
+* The engine counts. What runs often is translated into machine code, as long as its guesses hold.
+calls, compiled, time = Counter(), {}, 0
+def call(name, kind):
+    global time
+    calls[name] += 1
+    if compiled.get(name) == kind:  # {name} is compiled for {kind}. That takes 1 tick. || {name} is interpreted slowly. That takes 10 ticks.
+        time += 1
+        return "fast"
+    time += 10
+    if name in compiled:
+        del compiled[name]  # It was compiled for another type. The guess was wrong, so throw the fast version away.
+    elif calls[name] >= 3:
+        compiled[name] = kind  # Called {calls[name]} times with {kind}: this is hot, so compile it.
+    return "slow"
+speeds = [call("add", "number") for _ in range(5)]
+wrong = call("add", "text")
+= speeds == ["slow", "slow", "slow", "fast", "fast"] and wrong == "slow" and time == 42
+@693
+? Cleaning up memory pauses the program. How do you make the pauses short?
+* Most objects die young. So clean the small young area often, and the big old one rarely.
+young, old, pauses = [], [], []
+def new(name, lives):
+    young.append([name, lives])  # A new object "{name}" goes into the young area.
+def small_clean():
+    survivors = [o for o in young if o[1] > 0]
+    pauses.append(len(young))
+    young.clear()
+    old.extend(survivors)  # Look only at the young ones. {len(survivors)} survived and moved to the old area.
+for request in range(2):
+    new(f"temp {request}a", 0)
+    new(f"temp {request}b", 0)
+    new(f"user {request}", 1)
+    small_clean()
+kept = [o[0] for o in old]  # In the old area: {kept}. The four temporary ones cost almost nothing.
+longest = max(pauses)  # Each pause looked at only {longest} objects.
+= kept == ["user 0", "user 1"] and longest == 3
+@694
+? You write 60 * 60 * 24. Is that calculated every time?
+* No. The compiler already works out everything that can't change.
+def fold(e):
+    if not isinstance(e, tuple):
+        return e
+    op, a, b = e
+    a, b = fold(a), fold(b)
+    if isinstance(a, int) and isinstance(b, int):  # {a} {op} {b} are both fixed numbers, so work it out now. || {a} {op} {b} contains a variable.
+        return a * b if op == "*" else a + b
+    if op == "*" and 0 in (a, b):
+        return 0
+    if op == "*" and b == 1:
+        return a  # Times 1 changes nothing, so leave it out.
+    return (op, a, b)
+before = ("*", ("*", "days", ("*", 60, ("*", 60, 24))), 1)
+after = fold(before)  # What is left to do when the program runs: {after}.
+= after == ("*", "days", 86400)
+@695
+? Some lines have no effect at all. How does the compiler find them?
+* Go backwards and note which variables are still needed. Assigning to anything else is useless.
+code = [("a", ["x"]), ("b", ["a"]), ("c", ["x"]), ("d", ["b"]), ("e", ["c"])]
+needed, keep = {"d"}, []  # At the end only d is used.
+for target, uses in reversed(code):
+    if target in needed:  # {target} is needed. Keep the line, so {uses} are needed too. || Nobody needs {target}, so delete the line.
+        keep.insert(0, target)
+        needed.discard(target)
+        needed |= set(uses)
+gone = [t for t, _ in code if t not in keep]  # The lines for {gone} are removed.
+= keep == ["a", "b", "d"] and gone == ["c", "e"]
+@696
+? Calling a tiny function costs more than the function itself.
+* Copy its body to the place of the call. Often that makes further shortcuts possible.
+functions = {"square": ("x", "x * x"), "half": ("n", "n / 2")}
+def inline(line):
+    for name, (param, body) in functions.items():
+        m = re.search(name + r"\((\w+)\)", line)
+        if m:  # Found a call of {name} with {m.group(1)}. || There is no call of {name} in the line.
+            body = re.sub(rf"\b{param}\b", m.group(1), body)
+            line = line.replace(m.group(0), f"({body})")  # Replace it by the body: {line}.
+    return line
+code = inline("y = square(5) + half(w)")
+code = code.replace("(5 * 5)", "25")  # Now 5 * 5 can be worked out as well: {code}.
+calls = code.count("square") + code.count("half")  # {calls} calls are left.
+= code == "y = 25 + (w / 2)"
+- m functions
+@697
+? There are many variables but only a few registers in the processor. Who gets one?
+* Two variables that are needed at the same time can't share. Give out registers like colours on a map.
+live = {"a": (1, 4), "b": (2, 3), "c": (3, 6), "d": (5, 7)}  # From when to when each variable is needed.
+graph = {v: [] for v in live}
+for x, y in itertools.combinations(live, 2):
+    if live[x][0] < live[y][1] and live[y][0] < live[x][1]:  # {x} and {y} are needed at the same time, so they are neighbours. || {x} and {y} never overlap, so they may share.
+        graph[x].append(y)
+        graph[y].append(x)
+color = {}
+for node in graph:
+    used = {color.get(n) for n in graph[node]}
+    color[node] = next(r for r in ("R1", "R2", "memory") if r not in used)  # {node} gets {color[node]}.
+= color == {"a": "R1", "b": "R2", "c": "R2", "d": "R1"}
+@698
+? Your program calls a function from another file. How does it find it?
+* Each file is compiled alone and leaves gaps. The linker puts the files in a row and fills the gaps.
+files = {"main.o": {"size": 40, "has": {"main": 0}, "gaps": {12: "add", 30: "print"}}, "math.o": {"size": 20, "has": {"add": 8}, "gaps": {}}, "lib.o": {"size": 60, "has": {"print": 16}, "gaps": {}}}
+at, address = 1000, {}
+start = {}
+for name, f in files.items():
+    start[name] = at
+    for symbol, offset in f["has"].items():
+        address[symbol] = at + offset  # {name} is placed at {at}, so {symbol} is at {address[symbol]}.
+    at += f["size"]
+filled = {}
+for name, f in files.items():
+    for gap, symbol in f["gaps"].items():
+        filled[start[name] + gap] = address[symbol]  # The gap at {start[name] + gap} wants {symbol}. Fill in {address[symbol]}.
+missing = [s for f in files.values() for s in f["gaps"].values() if s not in address]  # Unresolved symbols: {missing}. The program can start.
+= filled == {1012: 1048, 1030: 1076} and not missing
+- files f
+@699
+? A function whose last act is to call another. Does it need a new stack frame?
+* No. Nothing is left to do, so the new call can take over the old frame.
+def run(n, optimise):
+    stack, deepest, total = ["sum"], 1, 0
+    while n > 0:
+        total, n = total + n, n - 1
+        if optimise:  # Reuse the frame: n = {n}, total = {total}. The stack still has {len(stack)} frame. || Add a new frame: n = {n}, total = {total}. The stack grows.
+            stack[-1] = "sum"
+        else:
+            stack.append("sum")
+        deepest = max(deepest, len(stack))
+    return total, deepest
+normal = run(4, False)
+better = run(4, True)  # The same answer, {better[0]}, but with {better[1]} frame instead of {normal[1]}.
+= normal == (10, 5) and better == (10, 1)
+@700
+? A program that writes program code.
+* A macro runs before compiling and replaces short code by longer code.
+macros = {"unless": "if (!({0})) {1}", "repeat": "for (int i = 0; i < {0}; i++) {1}"}
+def expand(line):
+    word = line.split(" ")[0]
+    if word in macros:  # "{word}" is a macro, so replace it. || "{word}" is normal code, so leave it.
+        a, b = re.match(r"\w+ \((.*?)\) (.*)", line).groups()
+        line = macros[word].replace("{0}", a).replace("{1}", b)
+    return line  # The compiler sees: {result}
+code = ["unless (ready) wait();", "repeat (3) beep();", "stop();"]
+out = [expand(line) for line in code]
+bad = "SQUARE(x) x*x".replace("SQUARE(x) ", "").replace("x", "1+2")  # A trap: with SQUARE(x) = x*x, SQUARE(1+2) becomes {bad}. That is 5, not 9. Use brackets!
+= out[0] == "if (!(ready)) wait();" and "i < 3" in out[1] and eval(bad) == 5
+- macros
+@701
+? The last step of a compiler: from the tree to machine instructions.
+* Work out the left side, keep it in a register, work out the right side, and join both.
+code, count = [], 0
+def register():
+    global count
+    count += 1
+    return f"r{count}"
+def generate(node):
+    if node.left is None:
+        r = register()
+        code.append(f"LOAD {r}, {node.val}")  # A leaf: {code[-1]}.
+        return r
+    a, b = generate(node.left), generate(node.right)
+    op = {"+": "ADD", "*": "MUL"}[node.val]
+    code.append(f"{op} {a}, {a}, {b}")  # Both sides are in {a} and {b}: {code[-1]}.
+    return a
+tree_root = TreeNode("+", TreeNode("x"), TreeNode("*", TreeNode("y"), TreeNode("z")))
+r = generate(tree_root)
+code.append(f"STORE result, {r}")  # Finally: {code[-1]}.
+= code == ["LOAD r1, x", "LOAD r2, y", "LOAD r3, z", "MUL r2, r2, r3", "ADD r1, r1, r2", "STORE result, r1"]
+@702
+? How does an editor know which colour each word gets?
+* A list of patterns is tried at each place, in order. The first one that fits wins.
+! O(n × patterns) | O(n)
+patterns = [("comment", r"#.*"), ("string", r'"[^"]*"'), ("number", r"\d+"), ("keyword", r"\b(def|return|if)\b"), ("name", r"\w+"), ("other", r"\s+|.")]
+def highlight(line):
+    out, i = [], 0
+    while i < len(line):
+        for style, pattern in patterns:
+            m = re.compile(pattern).match(line, i)
+            if m:
+                break
+        if style != "other":
+            out.append((m.group(), style))  # "{m.group()}" is a {style}.
+        i = m.end()
+    return out
+parts = highlight('return total + 5 # if done')
+last = parts[-1]  # The "if" inside the comment is not a keyword, because the comment pattern came first: {last}.
+= last == ("# if done", "comment") and parts[0][1] == "keyword"
+- patterns m
+@703
+? Turn JSON text into real lists and dicts.
+* Look at one character: it tells you what comes. Then call the right part, which may call you again.
+! O(n) | O(depth)
+def parse(s, i=0):
+    ch = s[i]
+    if ch == "[":
+        out, i = [], i + 1  # "[" begins a list.
+        while s[i] != "]":
+            v, i = parse(s, i)
+            out.append(v)  # The list is now {out}.
+            i += s[i] == ","
+        return out, i + 1
+    if ch == "{":
+        out, i = {}, i + 1
+        while s[i] != "}":
+            k, i = parse(s, i)
+            v, i = parse(s, i + 1)
+            out[k] = v  # The object is now {short(out)}.
+            i += s[i] == ","
+        return out, i + 1
+    if ch == '"':
+        j = s.index('"', i + 1)
+        return s[i + 1:j], j + 1  # A text: "{result[0]}".
+    j = i
+    while j < len(s) and s[j].isdigit():
+        j += 1
+    return int(s[i:j]), j  # A number: {result[0]}.
+> parse('{"a":[1,22],"b":"hi"}')[0]
+= {"a": [1, 22], "b": "hi"}
+@704
+? Turn simple text with # and * into a web page.
+* Go line by line for the blocks, and use patterns for the parts inside a line.
+! O(n) | O(n)
+def markdown(text):
+    html, in_list = [], False
+    for line in text.split("\n"):
+        line = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", line)
+        line = re.sub(r"`(.+?)`", r"<code>\1</code>", line)
+        if in_list and not line.startswith("- "):
+            html.append("</ul>")  # The list has ended.
+            in_list = False
+        if line.startswith("# "):
+            html.append(f"<h1>{line[2:]}</h1>")  # A heading: {html[-1]}.
+        elif line.startswith("- "):
+            if not in_list:
+                html.append("<ul>")
+                in_list = True
+            html.append(f"<li>{line[2:]}</li>")  # A list item: {html[-1]}.
+        elif line:
+            html.append(f"<p>{line}</p>")  # A paragraph: {html[-1]}.
+    return html + ["</ul>"] * in_list
+> markdown("# Hello\nThis is **bold**\n- one\n- `two`")
+= ["<h1>Hello</h1>", "<p>This is <b>bold</b></p>", "<ul>", "<li>one</li>", "<li><code>two</code></li>", "</ul>"]
+@705
+? Build a calculator that understands "2 * (3 + 4) - 5".
+* Three steps in one: read tokens, respect which sign is stronger, and calculate on the way.
+! O(n) | O(depth)
+def calculate(text):
+    tokens = deque(re.findall(r"\d+|[-+*/()]", text))  # Cut the text into tokens: {list(tokens)}.
+    def atom():
+        t = tokens.popleft()
+        if t == "(":
+            v = expression(0)
+            tokens.popleft()  # The bracket is worth {v}.
+            return v
+        return -atom() if t == "-" else int(t)
+    def expression(least):
+        left = atom()
+        while tokens and tokens[0] in "+-*/" and (tokens[0] in "*/") + 1 > least:
+            op = tokens.popleft()
+            right = expression((op in "*/") + 1)
+            old = left
+            left = {"+": left + right, "-": left - right, "*": left * right, "/": left / (right or 1)}[op]  # {old} {op} {right} = {left}.
+        return left
+    return expression(0)
+> calculate("2 * (3 + 4) - 5")
+= 9

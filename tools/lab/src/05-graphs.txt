@@ -1,0 +1,792 @@
+@188
+? Store who is connected to whom.
+* For each point, keep a list of its neighbours. It only takes as much space as there are connections.
+! O(1) to add, O(neighbours) to check | O(points + connections)
+graph = {}
+def connect(a, b):
+    graph.setdefault(a, []).append(b)
+    graph.setdefault(b, []).append(a)  # Connect {a} and {b}. Each one lists the other.
+connect("Ali", "Sara")
+connect("Ali", "Omar")
+connect("Sara", "Zoe")
+connect("Omar", "Zoe")
+friends = graph["Ali"]  # Ali's neighbours are {friends}.
+linked_up = "Zoe" in graph["Ali"]  # Are Ali and Zoe connected directly? {linked_up}.
+= friends == ["Sara", "Omar"] and not linked_up
+@189
+? Store connections in a table.
+* Row a, column b says whether a and b are connected. Checking is instant, but the table is big.
+! O(1) to check | O(points²)
+def matrix(n, edges):
+    table = [[0] * n for _ in range(n)]  # {n} points need a table of {n} by {n}.
+    for a, b in edges:
+        table[a][b] = 1  # Mark row {a}, column {b}.
+        table[b][a] = 1  # And the other way: row {b}, column {a}.
+    return table
+def check(table, a, b):
+    return table[a][b] == 1  # Are {a} and {b} connected? One look: {result}.
+t = matrix(4, [(0, 1), (0, 2), (2, 3)])
+x, y = check(t, 2, 3), check(t, 1, 3)
+= x and not y
+@190
+? Visit everything, nearest first.
+* Use a waiting line. Whoever was found first gets visited first.
+! O(points + connections) | O(points)
+def bfs(graph, start):
+    seen, line, order = {start}, deque([start]), []  # {start} waits in the line.
+    while line:
+        node = line.popleft()  # Take {node} from the front.
+        order.append(node)
+        for n in graph[node]:
+            if n not in seen:  # {n} is new, so it joins the line. || We already know {n}.
+                seen.add(n)
+                line.append(n)
+    return order  # Visited in the order {result}.
+> bfs({"A": ["B", "C"], "B": ["A", "D", "E"], "C": ["A", "F"], "D": ["B"], "E": ["B", "F"], "F": ["C", "E"]}, "A")
+= ["A", "B", "C", "D", "E", "F"]
+@191
+? Visit everything by going as deep as possible first.
+* Follow one path to its end, then step back and try the next one.
+! O(points + connections) | O(points)
+def dfs(graph, node, seen, order):
+    seen.add(node)
+    order.append(node)  # Visit {node}.
+    for n in graph[node]:
+        if n not in seen:  # {n} is new, so go deeper. || {n} was visited already.
+            dfs(graph, n, seen, order)
+    return order  # {node} has nothing left, so step back.
+> dfs({"A": ["B", "C"], "B": ["A", "D", "E"], "C": ["A", "F"], "D": ["B"], "E": ["B", "F"], "F": ["C", "E"]}, "A", set(), [])
+= ["A", "B", "D", "E", "F", "C"]
+@192
+? Count the islands on a map of land (1) and water (0).
+* When you find land, sink the whole island so you never count it twice.
+! O(rows × cols) | O(rows × cols)
+def islands(grid):
+    count = 0
+    for r in range(len(grid)):
+        for c in range(len(grid[0])):
+            if grid[r][c] == 1:
+                count += 1  # New land at row {r}, column {c}. That is island {count}.
+                stack = [(r, c)]
+                while stack:
+                    y, x = stack.pop()
+                    if 0 <= y < len(grid) and 0 <= x < len(grid[0]) and grid[y][x] == 1:
+                        grid[y][x] = 0  # Sink row {y}, column {x}.
+                        stack += [(y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)]
+    return count  # There are {result} islands.
+> islands([[1, 1, 0, 0, 1], [1, 0, 0, 0, 1], [0, 0, 1, 0, 0]])
+= 3
+- stack
+@193
+? Make a full copy of a graph.
+* Keep a table from old to new. If a point was already copied, reuse that copy.
+! O(points + connections) | O(points)
+def clone(graph, start):
+    copy, todo = {start: []}, [start]  # Make an empty copy of {start}.
+    while todo:
+        node = todo.pop()
+        for n in graph[node]:
+            if n not in copy:  # {n} has no copy yet, so make one. || {n} was copied already.
+                copy[n] = []
+                todo.append(n)
+            copy[node].append(n)  # Connect the copy of {node} to the copy of {n}.
+    return copy
+def check(graph):
+    new = clone(graph, 1)
+    return new == graph and new is not graph and new[1] is not graph[1]  # Same connections, but separate: {result}.
+> check({1: [2, 4], 2: [1, 3], 3: [2, 4], 4: [1, 3]})
+= True
+@194
+? The paint bucket: recolour everything connected to where you click.
+* Spread to neighbours that have the old colour, and stop at any other colour.
+! O(cells) | O(cells)
+def fill(grid, r, c, new):
+    old = grid[r][c]  # The old colour is {old}.
+    todo = deque([(r, c)])
+    grid[r][c] = new
+    while todo:
+        y, x = todo.popleft()
+        for ny, nx in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+            if 0 <= ny < len(grid) and 0 <= nx < len(grid[0]) and grid[ny][nx] == old:
+                grid[ny][nx] = new  # Row {ny}, column {nx} had the old colour. Paint it {new}.
+                todo.append((ny, nx))
+    return grid  # Nothing with the old colour touches the paint any more.
+> fill([[1, 1, 1], [1, 1, 0], [1, 0, 1]], 1, 1, 2)
+= [[2, 2, 2], [2, 2, 0], [2, 0, 1]]
+@195
+? A rotten orange (2) spoils its fresh neighbours (1) each minute. How long until all are rotten?
+* Start from all rotten oranges at once and spread in rounds.
+! O(cells) | O(cells)
+def rot(grid):
+    h, w = len(grid), len(grid[0])
+    bad = [(r, c) for r in range(h) for c in range(w) if grid[r][c] == 2]
+    minute = 0
+    while True:
+        new = []
+        for r, c in bad:
+            for y, x in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+                if 0 <= y < h and 0 <= x < w and grid[y][x] == 1:
+                    grid[y][x] = 2  # The orange at row {y}, column {x} goes bad.
+                    new.append((y, x))
+        if not new:
+            break
+        bad, minute = new, minute + 1  # Minute {minute}: {len(new)} new rotten orange(s).
+    fresh = sum(row.count(1) for row in grid)  # {fresh} fresh oranges are left.
+    return -1 if fresh else minute  # The answer is {result}.
+> rot([[2, 1, 1], [1, 1, 0], [0, 1, 1]])
+= 4
+@196
+? Change one letter at a time, always making a real word. What is the shortest way?
+* Words are points, and one-letter changes are roads. The nearest-first search finds the shortest route.
+! O(words × length × 26) | O(words)
+def ladder(start, goal, words):
+    line, seen = deque([(start, 1)]), {start}
+    while line:
+        word, steps = line.popleft()  # Take "{word}", {steps} word(s) into the chain.
+        if word == goal:
+            return steps  # We reached "{goal}" with a chain of {result} words.
+        for w in words:
+            if w not in seen and sum(a != b for a, b in zip(w, word)) == 1:
+                seen.add(w)
+                line.append((w, steps + 1))  # "{w}" is one letter away from "{word}".
+    return 0
+> ladder("hit", "cog", ["hot", "dot", "dog", "lot", "log", "cog"])
+= 5
+@197
+? Find the shortest way through a grid with walls.
+* Spread out one step at a time. The first time you reach a cell is the shortest way to it.
+! O(cells) | O(cells)
+def shortest(grid):
+    h, w = len(grid), len(grid[0])
+    dist = [["#" if v else "." for v in row] for row in grid]
+    dist[0][0], line = 0, deque([(0, 0)])  # Start in the top left corner at distance 0.
+    while line:
+        r, c = line.popleft()
+        for y, x in ((r + 1, c), (r, c + 1), (r - 1, c), (r, c - 1)):
+            if 0 <= y < h and 0 <= x < w and dist[y][x] == ".":
+                dist[y][x] = dist[r][c] + 1  # Row {y}, column {x} is {dist[y][x]} steps away.
+                line.append((y, x))
+    return dist[h - 1][w - 1]  # The way out takes {result} steps.
+> shortest([[0, 0, 0, 0], [1, 1, 0, 1], [0, 0, 0, 0], [0, 1, 1, 0]])
+= 6
+- grid
+@198
+? Some courses need others first. Can you finish them all?
+* Keep taking courses that need nothing more. If some are never free, they are waiting for each other.
+! O(courses + rules) | O(courses + rules)
+def can_finish(n, rules):
+    need, opens = [0] * n, [[] for _ in range(n)]
+    for course, first in rules:
+        need[course] += 1
+        opens[first].append(course)  # Course {course} needs course {first} first.
+    ready, done = deque(i for i in range(n) if need[i] == 0), 0  # Ready to take now: {list(ready)}.
+    while ready:
+        c = ready.popleft()
+        done += 1  # Take course {c}. {done} done.
+        for x in opens[c]:
+            need[x] -= 1  # Course {x} now waits for {need[x]} more.
+            if need[x] == 0:
+                ready.append(x)
+    return done == n  # {done} of {n} courses are possible: {result}.
+> can_finish(4, [(1, 0), (2, 0), (3, 1), (3, 2)])
+= True
+@199
+? Put jobs in an order where everything comes after what it depends on.
+* Repeatedly take a job with nothing left to wait for.
+! O(jobs + rules) | O(jobs)
+def topo(graph):
+    waits = {n: 0 for n in graph}
+    for n in graph:
+        for m in graph[n]:
+            waits[m] += 1
+    ready = [n for n in graph if waits[n] == 0]  # These jobs wait for nothing: {ready}.
+    order = []
+    while ready:
+        node = ready.pop(0)
+        order.append(node)  # Do "{node}".
+        for m in graph[node]:
+            waits[m] -= 1
+            if waits[m] == 0:  # "{m}" has nothing left to wait for. || "{m}" still waits for {waits[m]}.
+                ready.append(m)
+    return order  # A valid order is {result}.
+> topo({"shirt": ["tie", "belt"], "tie": ["jacket"], "trousers": ["belt", "shoes"], "belt": ["jacket"], "shoes": [], "jacket": []})
+= ["shirt", "trousers", "tie", "belt", "shoes", "jacket"]
+@200
+? Does a chain of arrows ever lead back to itself?
+* Mark points as "in progress". Meeting one of those again means you went in a circle.
+! O(points + arrows) | O(points)
+def has_cycle(graph):
+    color = {}
+    def visit(node):
+        color[node] = "in progress"  # Start {node}.
+        for n in graph[node]:
+            if color.get(n) == "in progress":  # {n} is still in progress, so {node} → {n} closes a circle. || {node} → {n} is no problem.
+                return True
+            if n not in color and visit(n):
+                return True
+        color[node] = "done"  # {node} is done. No circle through it.
+        return False
+    return any(visit(n) for n in graph if n not in color)
+def run():
+    return has_cycle({"A": ["B"], "B": ["C", "D"], "C": [], "D": ["A"]})  # Is there a circle? {result}.
+> run()
+= True
+@201
+? In a network without arrows, is there a loop?
+* If you reach a point you already know, and it is not where you came from, there is a loop.
+! O(points + connections) | O(points)
+def has_loop(graph, start):
+    seen, stack = set(), [(start, None)]
+    while stack:
+        node, came_from = stack.pop()
+        if node in seen:  # {node} was reached a second time, so there is a loop. || {node} is new.
+            return True
+        seen.add(node)  # Mark {node}.
+        for n in graph[node]:
+            if n != came_from:
+                stack.append((n, node))  # Go on to {n}, coming from {node}.
+    return False
+> has_loop({1: [2, 3], 2: [1, 4], 3: [1, 4], 4: [2, 3]}, 1)
+= True
+@202
+? How many separate groups are in a network?
+* Start anywhere and mark all you can reach. Everything unmarked belongs to another group.
+! O(points + connections) | O(points)
+def groups(graph):
+    seen, found = set(), []
+    for start in graph:
+        if start in seen:  # {start} already belongs to a group. || {start} is new, so a new group begins.
+            continue
+        group, todo = [], [start]
+        while todo:
+            node = todo.pop()
+            if node not in seen:
+                seen.add(node)
+                group.append(node)  # {node} belongs to this group: {group}.
+                todo += graph[node]
+        found.append(sorted(group))
+    return found  # There are {len(result)} groups: {result}.
+> groups({1: [2], 2: [1, 3], 3: [2], 4: [5], 5: [4], 6: []})
+= [[1, 2, 3], [4, 5], [6]]
+@203
+? Keep joining groups, and quickly answer "are these two in the same group?"
+* Every group has one leader. Joining groups means giving one leader a boss.
+! O(n) at worst per question | O(n)
+parent = [0, 1, 2, 3, 4, 5]  # Everyone is their own leader.
+def find(x):
+    while parent[x] != x:  # {x} points to {parent[x]}, so follow it. || {x} points to itself, so {x} is the leader.
+        x = parent[x]
+    return x
+def union(a, b):
+    ra, rb = find(a), find(b)
+    parent[rb] = ra  # Join {a} and {b}: leader {rb} now points to {ra}.
+union(0, 1)
+union(2, 3)
+union(1, 3)
+same = find(0) == find(3)  # 0 and 3 are in the same group: {same}.
+apart = find(0) == find(5)  # 0 and 5 are in the same group: {apart}.
+= same and not apart
+@204
+? Make "who is the leader?" almost instant.
+* While looking for the leader, point everyone you pass straight at it. Hang small groups under big ones.
+! Almost O(1) per question | O(n)
+parent, size = list(range(6)), [1] * 6
+def find(x):
+    if parent[x] != x:
+        parent[x] = find(parent[x])  # Point {x} straight at the leader {parent[x]}.
+    return parent[x]
+def union(a, b):
+    a, b = find(a), find(b)
+    if a == b:
+        return
+    if size[a] < size[b]:
+        a, b = b, a
+    parent[b] = a
+    size[a] += size[b]  # Hang {b} under {a}. The group has {size[a]} members.
+for a, b in [(0, 1), (2, 3), (0, 2), (4, 5), (0, 4)]:
+    union(a, b)
+boss = find(5)  # The leader of 5 is {boss}. Now 5 points straight at it.
+= boss == 0 and parent[5] == 0
+@205
+? One extra road makes a loop. Which road is it?
+* Add roads one at a time. If both ends are already joined, this road is the extra one.
+! About O(n) | O(n)
+def redundant(edges):
+    parent = list(range(len(edges) + 1))
+    def find(x):
+        while parent[x] != x:
+            x = parent[x]
+        return x
+    for a, b in edges:
+        x, y = find(a), find(b)  # Road {a}–{b}: the groups are {x} and {y}.
+        if x == y:  # Same group already, so this road closes a loop. || Different groups, so join them.
+            return [a, b]  # The extra road is {result}.
+        parent[x] = y
+> redundant([[1, 2], [2, 3], [3, 4], [1, 4], [1, 5]])
+= [1, 4]
+@206
+? Connect every town with the least total cable.
+* Take the cheapest cables first, and skip any that would only make a loop.
+! O(cables × log cables) | O(towns)
+def kruskal(towns, cables):
+    group, total, used = {t: t for t in towns}, 0, []
+    def find(t):
+        return t if group[t] == t else find(group[t])
+    for cost, a, b in sorted(cables):  # The next cheapest cable is {a}–{b}, costing {cost}.
+        x, y = find(a), find(b)
+        if x != y:  # {a} and {b} are not connected yet, so use it. || {a} and {b} are connected already, so skip it.
+            group[x] = y
+            total += cost
+            used.append(a + b)  # Total cost so far: {total}.
+    return total, used  # Everything is connected for {total}, using {used}.
+> kruskal("ABCDE", [(4, "A", "B"), (1, "A", "C"), (2, "B", "C"), (5, "B", "D"), (8, "C", "D"), (3, "D", "E"), (9, "C", "E")])
+= (11, ["AC", "BC", "DE", "BD"])
+@207
+? Connect every town cheaply by growing one network.
+* Start in one town and always add the cheapest cable that reaches somewhere new.
+! O(cables × log towns) | O(cables)
+def prim(graph, start):
+    done, total = {start}, 0
+    heap = [(c, n) for n, c in graph[start].items()]
+    heapq.heapify(heap)  # From {start} we can lay these cables: {sorted(heap)}.
+    while heap:
+        cost, node = heapq.heappop(heap)
+        if node in done:  # The cable to {node} costs {cost}, but {node} is connected already. || The cheapest new cable goes to {node} and costs {cost}.
+            continue
+        done.add(node)
+        total += cost  # {node} is connected. Total cost: {total}.
+        for n, c in graph[node].items():
+            if n not in done:
+                heapq.heappush(heap, (c, n))
+    return total  # All towns are connected for {result}.
+> prim({"A": {"B": 4, "C": 1}, "B": {"A": 4, "C": 2, "D": 5}, "C": {"A": 1, "B": 2, "D": 8}, "D": {"B": 5, "C": 8}}, "A")
+= 8
+@208
+? Find the cheapest route from one place to every other place.
+* Always continue from the nearest place not finished yet. Its distance can't get any better.
+! O(points²) in this version | O(points)
+def dijkstra(graph, start):
+    dist = {n: math.inf for n in graph}
+    dist[start], left = 0, set(graph)  # {start} is at distance 0. Everything else is unknown.
+    while left:
+        node = min(sorted(left), key=dist.get)
+        left.remove(node)  # The nearest unfinished place is {node}, at {dist[node]}.
+        for n, cost in graph[node].items():
+            if dist[node] + cost < dist[n]:  # Going to {n} through {node} costs {dist[node] + cost}, better than {dist[n]}. || Going to {n} through {node} costs {dist[node] + cost}, no better than {dist[n]}.
+                dist[n] = dist[node] + cost
+    return dist  # The cheapest routes: {result}.
+> dijkstra({"A": {"B": 4, "C": 1}, "B": {"D": 1}, "C": {"B": 2, "D": 5}, "D": {}}, "A")
+= {"A": 0, "B": 3, "C": 1, "D": 4}
+@209
+? Find cheapest routes even when some roads have a negative cost.
+* Go over all roads again and again. After n − 1 rounds, nothing can improve any more.
+! O(points × roads) | O(points)
+def bellman_ford(n, roads, start):
+    dist = [math.inf] * n
+    dist[start] = 0  # Place {start} costs 0.
+    for round in range(1, n):
+        changed = False
+        for a, b, cost in roads:
+            if dist[a] + cost < dist[b]:  # Round {round}: {a} → {b} lowers the cost to {dist[a] + cost}. ||
+                dist[b], changed = dist[a] + cost, True
+        if not changed:  # Nothing improved in round {round}, so we can stop. || Something improved, so do another round.
+            break
+    return dist  # The cheapest costs are {result}.
+> bellman_ford(4, [(2, 3, 2), (1, 2, -3), (0, 1, 4), (0, 2, 5)], 0)
+= [0, 4, 1, 3]
+@210
+? Find the cheapest route between every pair of places.
+* Allow one more place as a stop-over each time, and see if any route gets cheaper.
+! O(n³) | O(n²)
+def floyd(d):
+    n = len(d)
+    for k in range(n):  # Now routes may stop over at place {k}.
+        for i in range(n):
+            for j in range(n):
+                if d[i][k] + d[k][j] < d[i][j]:
+                    d[i][j] = d[i][k] + d[k][j]  # From {i} to {j} through {k} costs only {d[i][j]}.
+    return d  # The table holds every cheapest route.
+> floyd([[0, 3, 99, 7], [8, 0, 2, 99], [5, 99, 0, 1], [2, 99, 99, 0]])
+= [[0, 3, 5, 6], [5, 0, 2, 3], [3, 6, 0, 1], [2, 5, 7, 0]]
+@211
+? Find the shortest way through a maze without looking everywhere.
+* Prefer cells where steps so far plus the straight-line guess to the goal is smallest.
+! Depends on how good the guess is | O(cells)
+def a_star(maze, goal):
+    guess = lambda r, c: abs(r - goal[0]) + abs(c - goal[1])
+    heap, best = [(guess(0, 0), 0, 0, 0)], {(0, 0): 0}
+    looked = 0
+    while heap:
+        total, steps, r, c = heapq.heappop(heap)
+        looked += 1
+        maze[r][c] = "*"  # Go to row {r}, column {c}: {steps} steps done + {total - steps} guessed = {total}.
+        if (r, c) == goal:
+            return steps  # We reached the goal in {result} steps after looking at {looked} cells.
+        for y, x in ((r, c + 1), (r + 1, c), (r, c - 1), (r - 1, c)):
+            if 0 <= y < len(maze) and 0 <= x < len(maze[0]) and maze[y][x] != "#" and steps + 1 < best.get((y, x), 99):
+                best[y, x] = steps + 1
+                heapq.heappush(heap, (steps + 1 + guess(y, x), steps + 1, y, x))
+> a_star([list(".#..."), list("..#.."), list("#...."), list("....#")], (3, 3))
+= 6
+- best heap
+@212
+? Find the shortest route by searching from both ends at once.
+* Two small circles meeting in the middle cover less ground than one big circle.
+! About O(b^(d/2)) instead of O(b^d) | O(b^(d/2))
+def both_ways(graph, start, goal):
+    front, back = {start}, {goal}
+    seen_a, seen_b, steps = {start}, {goal}, 0
+    while front and back:
+        if len(front) > len(back):
+            front, back, seen_a, seen_b = back, front, seen_b, seen_a
+        steps += 1
+        front = {n for p in front for n in graph[p]} - seen_a  # Step {steps}: one side spreads to {short(front)}.
+        seen_a |= front
+        if front & seen_b:  # The two sides meet at {short(front & seen_b)}. || The sides have not met yet.
+            return steps  # The shortest route has {result} steps.
+> both_ways({1: [2, 3], 2: [1, 4], 3: [1, 5], 4: [2, 6], 5: [3, 6], 6: [4, 5, 7], 7: [6]}, 1, 7)
+= 4
+@213
+? A signal starts at one computer. When has every computer received it?
+* Find the fastest time to each one. The answer is the slowest of those.
+! O(cables × log n) | O(n)
+def delay(graph, start):
+    time, heap = {}, [(0, start)]
+    while heap:
+        t, node = heapq.heappop(heap)
+        if node in time:
+            continue
+        time[node] = t  # The signal reaches {node} at time {t}.
+        for n, d in graph[node].items():
+            heapq.heappush(heap, (t + d, n))  # It is sent on to {n} and arrives at {t + d}.
+    return max(time.values()) if len(time) == len(graph) else -1  # Everyone has it at time {result}.
+> delay({1: {2: 9, 4: 2}, 2: {}, 4: {5: 3}, 5: {2: 1, 6: 7}, 6: {}}, 1)
+= 12
+@214
+? Find the cheapest flight with at most k stops.
+* Do one round for each flight you may take, always starting from last round's prices.
+! O(k × flights) | O(cities)
+def cheapest(n, flights, src, dst, k):
+    price = [math.inf] * n
+    price[src] = 0
+    for trip in range(k + 1):
+        new = price[:]  # Flight number {trip + 1}. Start from the last prices.
+        for a, b, cost in flights:
+            if price[a] + cost < new[b]:
+                new[b] = price[a] + cost  # City {b} through {a} costs {new[b]}.
+        price = new
+    return price[dst]  # With at most {k} stop(s) it costs {result}.
+> cheapest(4, [(0, 1, 100), (1, 2, 100), (2, 3, 100), (0, 2, 500), (1, 3, 600)], 0, 3, 1)
+= 600
+@215
+? Can you split people into two teams so that no two rivals are together?
+* Give every neighbour the opposite team. If two neighbours end up equal, it is impossible.
+! O(people + rivalries) | O(people)
+def two_teams(graph):
+    color = {}
+    for start in graph:
+        if start in color:
+            continue
+        color[start], todo = "red", [start]  # Put {start} in the red team.
+        while todo:
+            node = todo.pop()
+            for n in graph[node]:
+                if n not in color:
+                    color[n] = "blue" if color[node] == "red" else "red"  # {n} is a rival of {node}, so it goes to {color[n]}.
+                    todo.append(n)
+                elif color[n] == color[node]:  # {n} and {node} are both {color[n]}. Impossible. || {n} and {node} are in different teams. Good.
+                    return False
+    return True  # Two teams work.
+> two_teams({1: [2, 4], 2: [1, 3], 3: [2, 4], 4: [1, 3]})
+= True
+@216
+? Find groups of points where everyone can reach everyone.
+* Number points as you find them, and note the lowest number each can get back to. A point that only reaches itself starts a group.
+! O(points + arrows) | O(points)
+def tarjan(graph):
+    num, low, stack, found = {}, {}, [], []
+    def visit(node):
+        num[node] = low[node] = len(num)  # {node} gets number {num[node]}.
+        stack.append(node)
+        for n in graph[node]:
+            if n not in num:
+                visit(n)
+                low[node] = min(low[node], low[n])
+            elif n in stack:
+                low[node] = min(low[node], num[n])  # {node} can get back to {n}, so its low number is {low[node]}.
+        if low[node] == num[node]:  # {node} can't get back any further, so it closes a group. || {node} can get back to number {low[node]}, so the group is not finished.
+            i = stack.index(node)
+            found.append(sorted(stack[i:]))
+            del stack[i:]  # The group is {found[-1]}.
+    for n in graph:
+        if n not in num:
+            visit(n)
+    return found
+> tarjan({"A": ["B"], "B": ["C"], "C": ["A", "D"], "D": ["E"], "E": ["D"]})
+= [["D", "E"], ["A", "B", "C"]]
+@217
+? Find groups where everyone can reach everyone, with two simple walks.
+* Note the order in which points finish. Then turn all arrows around and walk from the last finished one.
+! O(points + arrows) | O(points)
+def kosaraju(graph):
+    seen, finished = set(), []
+    def walk(g, n, out):
+        seen.add(n)
+        for m in g[n]:
+            if m not in seen:
+                walk(g, m, out)
+        out.append(n)
+    for n in graph:
+        if n not in seen:
+            walk(graph, n, finished)
+    order = finished[::-1]  # Last finished first: {order}.
+    turned = {n: [m for m in graph if n in graph[m]] for n in graph}  # Turn every arrow around: {turned}.
+    seen.clear()
+    groups = []
+    for n in order:
+        if n not in seen:  # {n} is not in a group yet, so walk from it. || {n} is already in a group.
+            group = []
+            walk(turned, n, group)
+            groups.append(sorted(group))  # It reaches {groups[-1]}. That is one group.
+    return groups
+> kosaraju({"A": ["B"], "B": ["C"], "C": ["A", "D"], "D": ["E"], "E": ["D"]})
+= [["A", "B", "C"], ["D", "E"]]
+@218
+? Which computers would split the network if they broke?
+* If a branch can't get back above a point by another way, that point holds it all together.
+! O(points + connections) | O(points)
+def weak_points(graph, root):
+    num, low, weak = {}, {}, set()
+    def visit(node, parent):
+        num[node] = low[node] = len(num) + 1  # {node} gets number {num[node]}.
+        kids = 0
+        for n in graph[node]:
+            if n == parent:
+                continue
+            if n in num:
+                low[node] = min(low[node], num[n])  # {node} also connects back to {n}.
+            else:
+                kids += 1
+                visit(n, node)
+                low[node] = min(low[node], low[n])
+                if parent and low[n] >= num[node]:  # Without {node}, the branch at {n} is cut off. || The branch at {n} has another way back.
+                    weak.add(node)
+        if not parent and kids > 1:
+            weak.add(node)
+    visit(root, None)
+    return sorted(weak)  # The weak points are {result}.
+> weak_points({1: [2, 3], 2: [1, 3], 3: [1, 2, 4], 4: [3, 5], 5: [4]}, 1)
+= [3, 4]
+@219
+? Which single connections would split the network if they were cut?
+* A connection is a bridge if the far side has no other way back.
+! O(points + connections) | O(points)
+def bridges(graph, root):
+    num, low, found = {}, {}, []
+    def visit(node, parent):
+        num[node] = low[node] = len(num) + 1  # {node} gets number {num[node]}.
+        for n in graph[node]:
+            if n == parent:
+                continue
+            if n in num:
+                low[node] = min(low[node], num[n])  # {node} has another way back, to {n}.
+            else:
+                visit(n, node)
+                low[node] = min(low[node], low[n])
+                if low[n] > num[node]:  # {n} can't get back past {node}, so {node}–{n} is a bridge. || {n} has another way back, so {node}–{n} is not a bridge.
+                    found.append((node, n))
+    visit(root, None)
+    return found  # The bridges are {result}.
+> bridges({1: [2, 3], 2: [1, 3], 3: [1, 2, 4], 4: [3]}, 1)
+= [(3, 4)]
+@220
+? Draw a figure without lifting the pen, using each line once.
+* Walk until you get stuck, then step back and insert the detours you skipped.
+! O(lines) | O(lines)
+def euler(graph, start):
+    stack, path = [start], []
+    while stack:
+        node = stack[-1]
+        if graph[node]:  # {node} still has unused lines: {graph[node]}. || {node} has no unused lines.
+            n = graph[node].pop(0)
+            graph[n].remove(node)
+            stack.append(n)  # Draw the line {node}–{n}.
+        else:
+            path.append(stack.pop())  # Write down {node}: {path}.
+    return path[::-1]  # The drawing goes {result}.
+> euler({"A": ["B", "C"], "B": ["A", "C", "D"], "C": ["A", "B", "D"], "D": ["B", "C"]}, "B")
+= ["B", "A", "C", "B", "D", "C"]
+@221
+? Visit every place exactly once.
+* Try a neighbour. If you get stuck before the end, step back and try another.
+! O(n!) at worst | O(n)
+def hamilton(graph, path):
+    if len(path) == len(graph):
+        return path  # Every place was visited: {result}.
+    node = path[-1]
+    for n in graph[node]:
+        if n not in path:  # From {node}, try {n}. || {n} was visited already.
+            found = hamilton(graph, path + [n])
+            if found:
+                return found
+    return None  # Stuck at {node}, so step back.
+> hamilton({"A": ["B", "C"], "B": ["A", "C", "E"], "C": ["A", "B", "D"], "D": ["C"], "E": ["B"]}, ["D"])
+= ["D", "C", "A", "B", "E"]
+@222
+? How much water can flow from a source to a drain through pipes?
+* Find any path with room left, push as much as its narrowest pipe allows, and repeat.
+! O(max flow × pipes) | O(pipes)
+def max_flow(room, s, t):
+    total = 0
+    def find_path():
+        came, line = {s: None}, deque([s])
+        while line:
+            u = line.popleft()
+            for v in room[u]:
+                if v not in came and room[u][v] > 0:
+                    came[v] = u
+                    line.append(v)
+        path, at = [t], t
+        while at in came and came[at] is not None:
+            at = came[at]
+            path.insert(0, at)
+        return path if path[0] == s else None
+    while path := find_path():
+        push = min(room[a][b] for a, b in zip(path, path[1:]))  # Path {path}. The narrowest pipe lets {push} through.
+        for a, b in zip(path, path[1:]):
+            room[a][b] -= push
+            room[b][a] = room[b].get(a, 0) + push
+        total += push  # The total flow is {total}.
+    return total  # No path has room left. The most that can flow is {result}.
+> max_flow({"S": {"A": 10, "B": 5}, "A": {"B": 4, "T": 6}, "B": {"T": 9}, "T": {}}, "S", "T")
+= 15
+- find_path
+@223
+? Match as many people as possible to jobs they can do.
+* If a job is taken, ask that person to switch to another job.
+! O(people × skills) | O(jobs)
+def matching(can):
+    taken = {}
+    def give(person, asked):
+        for job in can[person]:
+            if job in asked:
+                continue
+            asked.add(job)
+            if job not in taken or give(taken[job], asked):
+                taken[job] = person  # {person} gets the job "{job}".
+                return True
+        return False
+    count = 0
+    for person in can:  # Find a job for {person}, who can do {can[person]}.
+        ok = give(person, set())
+        count += ok  # {count} people have a job.
+    return count
+> matching({"Ali": ["cook", "drive"], "Sara": ["cook"], "Omar": ["drive", "paint"]})
+= 3
+- ok
+@224
+? Visit every city once and come home by the shortest route.
+* Trying every order works for a few cities, but the number of orders explodes.
+! O(n!) for this version | O(n)
+def tsp(d):
+    best, route = math.inf, None
+    for order in itertools.permutations(range(1, len(d))):
+        trip = (0,) + order + (0,)
+        length = sum(d[a][b] for a, b in zip(trip, trip[1:]))  # The trip {trip} is {length} long.
+        if length < best:  # That is the shortest so far. || Not shorter than {best}.
+            best, route = length, trip
+    return best, route  # The best trip is {route}, {best} long.
+> tsp([[0, 10, 15, 20], [10, 0, 35, 25], [15, 35, 0, 30], [20, 25, 30, 0]])
+= (80, (0, 1, 3, 2, 0))
+@225
+? Colour a map so that neighbours never share a colour.
+* Go country by country and use the first colour that no neighbour has.
+! O(countries + borders) | O(countries)
+def paint(graph):
+    color = {}
+    for node in graph:
+        used = {color[n] for n in graph[node] if n in color}  # Neighbours of {node} already use {short(used)}.
+        for c in ("red", "blue", "green", "yellow"):
+            if c not in used:
+                color[node] = c  # Paint {node} {c}.
+                break
+    return color  # The map uses {len(set(result.values()))} colours.
+> paint({"A": ["B", "C"], "B": ["A", "C", "D"], "C": ["A", "B", "D"], "D": ["B", "C"]})
+= {"A": "red", "B": "blue", "C": "green", "D": "red"}
+@226
+? How does a ghost in a maze game decide where to go?
+* Measure the distance from the player to every cell once. The ghost just steps to a smaller number.
+! O(cells) | O(cells)
+def chase(maze, player, ghost):
+    dist = [["#" if ch == "#" else "." for ch in row] for row in maze]
+    line = deque([player])
+    dist[player[0]][player[1]] = 0
+    near = lambda r, c: [(y, x) for y, x in ((r, c + 1), (r + 1, c), (r, c - 1), (r - 1, c)) if 0 <= y < len(maze) and 0 <= x < len(maze[0]) and maze[y][x] != "#"]
+    while line:
+        r, c = line.popleft()
+        for y, x in near(r, c):
+            if dist[y][x] == ".":
+                dist[y][x] = dist[r][c] + 1
+                line.append((y, x))
+    r, c = ghost  # Every cell now knows how far the player is. The ghost is at distance {dist[ghost[0]][ghost[1]]}.
+    path = [ghost]
+    while (r, c) != player:
+        r, c = min(near(r, c), key=lambda p: dist[p[0]][p[1]])
+        path.append((r, c))
+        now = dist[r][c]  # The ghost steps to row {r}, column {c}. Distance {now}.
+    return len(path) - 1  # The ghost arrives after {result} steps.
+> chase(["....", ".##.", "...."], (0, 0), (2, 3))
+= 5
+- maze
+@227
+? Find a way out of a maze.
+* Leave a mark where you walk. At a dead end, go back to the last choice.
+! O(cells) | O(cells)
+def solve(maze, r, c, path):
+    if not (0 <= r < len(maze) and 0 <= c < len(maze[0])) or maze[r][c] in "#*":
+        return False
+    path.append((r, c))
+    if maze[r][c] == "E":  # This is the exit. || Row {r}, column {c} is open, so step here.
+        return True
+    maze[r][c] = "*"  # Leave a mark.
+    for y, x in ((r, c + 1), (r + 1, c), (r, c - 1), (r - 1, c)):
+        if solve(maze, y, x, path):
+            return True
+    path.pop()  # Dead end at row {r}, column {c}. Go back.
+    return False
+def way_out(maze):
+    path = []
+    solve(maze, 0, 0, path)
+    return path  # The way out has {len(result) - 1} steps.
+> way_out([list("...#"), list(".#.."), list(".##E")])
+= [(0, 0), (0, 1), (0, 2), (1, 2), (1, 3), (2, 3)]
+@228
+? How many handshakes separate two people?
+* Look at friends, then friends of friends. Each ring is one more handshake.
+! O(people + friendships) | O(people)
+def handshakes(graph, start, goal):
+    ring, seen, steps = [start], {start}, 0
+    while ring:
+        if goal in ring:  # {goal} is in this ring. || {goal} is not in ring {steps}: {ring}.
+            return steps  # {start} and {goal} are {result} handshakes apart.
+        ring = sorted({n for p in ring for n in graph[p]} - seen)
+        seen |= set(ring)
+        steps += 1  # Ring {steps} is {ring}.
+> handshakes({"Ali": ["Sara", "Omar"], "Sara": ["Ali", "Zoe"], "Omar": ["Ali"], "Zoe": ["Sara", "Kim"], "Kim": ["Zoe"]}, "Ali", "Kim")
+= 3
+@229
+? Which web page is the most important?
+* A page passes its score on through its links. Repeat until the scores settle.
+! O(rounds × links) | O(pages)
+def pagerank(graph, rounds):
+    n = len(graph)
+    rank = {p: 1 / n for p in graph}  # Every page starts with the same score, {short(1 / n)}.
+    for turn in range(rounds):
+        new = {p: 0.15 / n for p in graph}  # Round {turn + 1}. Everyone gets a small basic score.
+        for node in graph:
+            for m in graph[node]:
+                new[m] += 0.85 * rank[node] / len(graph[node])  # {node} gives {short(0.85 * rank[node] / len(graph[node]))} to {m}.
+        rank = new
+    return max(rank, key=rank.get)  # The most important page is {result}.
+> pagerank({"home": ["news", "shop"], "news": ["home"], "shop": ["home"], "blog": ["home", "news"]}, 5)
+= "home"

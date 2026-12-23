@@ -1,0 +1,512 @@
+@342
+? What is the biggest number that divides both?
+* Start from the smaller number and go down until one divides both. Simple, but slow for big numbers.
+! O(smaller number) | O(1)
+def gcd_slow(a, b):
+    for d in range(min(a, b), 0, -1):
+        if a % d == 0 and b % d == 0:  # {d} divides both {a} and {b}. || {d} does not divide both.
+            return d  # So the greatest common divisor is {result}.
+> gcd_slow(18, 12)
+= 6
+@343
+? When do two buses, every a and every b minutes, leave together again?
+* Multiply the numbers and divide by what they have in common.
+! O(log n) | O(1)
+def lcm(a, b):
+    product = a * b  # {a} × {b} = {product}. The buses do meet then, but maybe earlier too.
+    x, y = a, b
+    while y:
+        x, y = y, x % y  # Find what they share: {x} and {y}.
+    common = x  # Both can be divided by {common}.
+    return product // common  # {product} / {common} = {result}. That is the first time.
+> lcm(12, 18)
+= 36
+@344
+? Find all prime numbers up to n.
+* Cross out the multiples of each prime. Whatever is never crossed out is prime.
+! O(n log log n) | O(n)
+def sieve(n):
+    prime = [False, False] + [True] * (n - 1)  # Assume every number from 2 to {n} is prime.
+    p = 2
+    while p * p <= n:
+        if prime[p]:  # {p} was never crossed out, so it is prime. || {p} is crossed out already.
+            for m in range(p * p, n + 1, p):
+                prime[m] = False  # {m} is a multiple of {p}. Cross it out.
+        p += 1
+    return [i for i in range(n + 1) if prime[i]]  # The primes are {result}.
+> sieve(24)
+= [2, 3, 5, 7, 11, 13, 17, 19, 23]
+@345
+? Write a number as a product of primes.
+* Divide by the smallest number that works, as often as possible, then move on.
+! O(√n) | O(log n)
+def factors(n):
+    out, d = [], 2
+    while d * d <= n:
+        if n % d == 0:  # {d} divides {n}. || {d} does not divide {n}.
+            out.append(d)
+            n //= d  # Write down {d}. {n} is left.
+        else:
+            d += 1
+    if n > 1:
+        out.append(n)  # {n} has no smaller divisor, so it is prime too.
+    return out  # The prime factors are {result}.
+> factors(180)
+= [2, 2, 3, 3, 5]
+@346
+? Raise a number to a big power quickly, without recursion.
+* Read the power in binary. Square at every bit and multiply when the bit is 1.
+! O(log n) | O(1)
+def fast_pow(x, n):
+    result = 1
+    while n:
+        if n & 1:  # The last bit of {bin(n)[2:]} is 1, so multiply {result} by {x}. || The last bit of {bin(n)[2:]} is 0, so do not multiply.
+            result *= x
+        x *= x  # Square the base: {x}. The result so far is {result}.
+        n >>= 1
+    return result  # The answer is {result}.
+> fast_pow(3, 13)
+= 1594323
+@347
+? What time is it 50 hours after 9 o'clock?
+* Keep only the remainder. You can do it at every step and never handle big numbers.
+now = 9  # It is 9 o'clock.
+later = (now + 50) % 24  # 9 + 50 = 59. 59 % 24 = {later}, so it is {later} o'clock.
+a, b, m = 17, 24, 7
+direct = (a * b) % m  # 17 × 24 = 408, and 408 % 7 = {direct}.
+small = (a % m) * (b % m) % m  # Shrink first: 3 × 3 = 9, and 9 % 7 = {small}. The same answer.
+power = 1
+for i in range(5):
+    power = power * 10 % m  # 10^{i + 1} % 7 = {power}, and the numbers stay tiny.
+= later == 11 and direct == small == 2 and power == 5
+@348
+? In clock arithmetic, what undoes multiplying by a?
+* Look for x so that a × x leaves remainder 1. Euclid's steps find it fast.
+! O(log m) | O(1)
+def inverse(a, m):
+    r0, r1, x0, x1 = m, a, 0, 1
+    while r1 > 0:
+        q = r0 // r1  # {r0} / {r1} goes {q} time(s).
+        r0, r1 = r1, r0 - q * r1
+        x0, x1 = x1, x0 - q * x1  # The remainders are {r0} and {r1}, with helpers {x0} and {x1}.
+    answer = x0 % m  # The inverse is {answer}.
+    check = a * answer % m  # Check: {a} × {answer} leaves remainder {check}.
+    return answer
+> inverse(7, 26)
+= 15
+@349
+? Find a far away Fibonacci number in very few steps.
+* From F(k) and F(k + 1) you can jump straight to F(2k) and F(2k + 1).
+! O(log n) | O(log n)
+def fib_pair(n):
+    if n == 0:
+        return 0, 1  # Start: F(0) = 0 and F(1) = 1.
+    a, b = fib_pair(n // 2)
+    c = a * (2 * b - a)
+    d = a * a + b * b  # Double from {n // 2}: F({2 * (n // 2)}) = {c} and F({2 * (n // 2) + 1}) = {d}.
+    if n % 2:  # {n} is odd, so move one further. || {n} is even, so this is it.
+        return d, c + d
+    return c, d
+def fib(n):
+    return fib_pair(n)[0]  # F({n}) = {result}.
+> fib(30)
+= 832040
+@350
+? In how many ways can you choose k things from n?
+* Read it from Pascal's triangle: row n, place k.
+! O(n × k) | O(k)
+def choose(n, k):
+    row = [1] + [0] * k  # Row 0 is {row}.
+    for i in range(1, n + 1):
+        for j in range(k, 0, -1):
+            row[j] += row[j - 1]
+        shown = row[:]  # Row {i} is {shown}.
+    return row[k]  # You can choose {k} from {n} in {result} ways.
+> choose(6, 3)
+= 20
+@351
+? How many different search trees can you build from n keys?
+* Choose a root. The left and the right side are smaller versions of the same question.
+! O(n²) | O(n)
+def catalan(n):
+    c = [1] + [0] * n  # With no keys there is one tree: the empty one.
+    for size in range(1, n + 1):
+        for left in range(size):
+            c[size] += c[left] * c[size - 1 - left]  # {size} key(s), {left} on the left: {c[left]} × {c[size - 1 - left]} more. Now {c[size]}.
+    return c[n]  # {n} keys give {result} trees.
+> catalan(5)
+= 42
+@352
+? How many primes are below n?
+* Test each number only with primes up to its square root.
+! O(n√n / log n) | O(primes)
+def count_primes(n):
+    primes = []
+    for x in range(2, n):
+        if all(x % p for p in primes if p * p <= x):  # Nothing divides {x}, so it is prime. || {x} can be divided, so it is not prime.
+            primes.append(x)
+    return len(primes)  # There are {result} primes below {n}.
+> count_primes(20)
+= 8
+@353
+? Replace a number by the sum of its squared digits, again and again. Does it reach 1?
+* It either reaches 1 or repeats. Remember what you have seen to notice the repeat.
+! O(log n) per step | O(steps)
+def happy(n):
+    seen = set()
+    while n != 1 and n not in seen:
+        seen.add(n)
+        old, n = n, sum(int(d) ** 2 for d in str(n))  # Square the digits of {old} and add them: {n}.
+    return n == 1  # We stopped at {n}. Happy? {result}.
+> happy(19)
+= True
+@354
+? List the numbers whose only prime factors are 2, 3 and 5.
+* Every such number is an earlier one times 2, 3 or 5. Keep one pointer for each.
+! O(n) | O(n)
+def ugly(n):
+    out, i, j, k = [1], 0, 0, 0
+    while len(out) < n:
+        a, b, c = out[i] * 2, out[j] * 3, out[k] * 5  # The next candidates are {a}, {b} and {c}.
+        x = min(a, b, c)
+        out.append(x)  # The smallest is {x}.
+        i, j, k = i + (x == a), j + (x == b), k + (x == c)
+    return out[-1]  # Number {n} in the list is {result}.
+> ugly(10)
+= 12
+@355
+? Is a number a perfect square?
+* Add odd numbers: 1, 1 + 3, 1 + 3 + 5. These sums are exactly the squares.
+! O(√n) | O(1)
+def is_square(n):
+    total, odd = 0, 1
+    while total < n:
+        total += odd  # Add {odd}. The sum is {total}, which is {(odd + 1) // 2} squared.
+        odd += 2
+    return total == n  # Did we land exactly on {n}? {result}.
+> is_square(36)
+= True
+@356
+? Turn the digits of a number around.
+* Take the last digit with % 10 and push it onto the new number.
+! O(digits) | O(1)
+def reverse_int(n):
+    sign, n, out = (-1 if n < 0 else 1), abs(n), 0
+    while n:
+        digit, n = n % 10, n // 10  # Take the digit {digit}. {n} is left.
+        out = out * 10 + digit  # The new number is {out}.
+    out *= sign
+    return out if -2**31 <= out < 2**31 else 0  # With its sign: {result}.
+> reverse_int(-1234)
+= -4321
+@357
+? Does a number read the same both ways? Don't turn it into text.
+* Turn around only the second half and compare it with the first half.
+! O(digits) | O(1)
+def is_palindrome(n):
+    if n < 0 or (n % 10 == 0 and n):
+        return False
+    half = 0
+    while n > half:
+        half = half * 10 + n % 10
+        n //= 10  # First half: {n}. Second half, reversed: {half}.
+    return n == half or n == half // 10  # Are they the same (a middle digit does not count)? {result}.
+> is_palindrome(12321)
+= True
+@358
+? In a spreadsheet, which number is column AB?
+* It is counting with 26 digits, where A is 1 and Z is 26.
+! O(letters) | O(1)
+def column(name):
+    n = 0
+    for ch in name:
+        v = ord(ch) - 64  # {ch} is letter number {v}.
+        n = n * 26 + v  # Shift by 26 and add it: {n}.
+    return n  # Column {name} is number {result}.
+> column("ABC")
+= 731
+@359
+? How many zeros are at the end of n!?
+* Each zero needs a 2 and a 5. The 5s are rare, so count those.
+! O(log n) | O(1)
+def zeros(n):
+    count, five = 0, 5
+    while five <= n:
+        count += n // five  # {n // five} number(s) up to {n} can be divided by {five}. Count {count}.
+        five *= 5
+    return count  # {n}! ends with {result} zeros.
+> zeros(130)
+= 32
+@360
+? You have a fair 7-sided die. Make a fair 10-sided one.
+* Throw twice to get 1 to 49, and throw away anything above 40.
+! About 2.5 throws on average | O(1)
+def rand10(throws):
+    for a, b in throws:
+        n = (a - 1) * 7 + b  # Throw {a} and {b}. That is number {n} of 49.
+        if n <= 40:  # {n} is at most 40, so use it. || {n} is above 40. Using it would be unfair, so throw again.
+            return (n - 1) % 10 + 1  # The result is {result}.
+> rand10([(7, 3), (6, 7), (4, 2)])
+= 3
+@361
+? Pick one random line from a file without knowing how long it is.
+* Keep the i-th item with a chance of 1 in i. At the end, every item had the same chance.
+! O(n) | O(1)
+def pick(stream):
+    kept = None
+    for i, x in enumerate(stream, 1):
+        roll = random.randint(1, i)
+        if roll == 1:  # Item {i} is "{x}". The chance is 1 in {i}, and it wins. || Item {i} is "{x}". The chance is 1 in {i}, and it loses.
+            kept = x
+    return kept  # We kept "{result}".
+def fair():
+    first = pick(["a", "b", "c", "d", "e", "f"])
+    return first in "abcdef"
+> fair()
+= True
+@362
+? Mix a list so that every order is equally likely.
+* Go from the back. Swap each item with a random one at or before it.
+! O(n) | O(1)
+def shuffle(a):
+    for i in range(len(a) - 1, 0, -1):
+        j = random.randint(0, i)  # For place {i}, choose a random place from 0 to {i}: {j}.
+        a[i], a[j] = a[j], a[i]  # Swap. Place {i} is now final.
+    return a
+def test():
+    return sorted(shuffle([1, 2, 3, 4, 5, 6])) == [1, 2, 3, 4, 5, 6]  # Nothing got lost: {result}.
+> test()
+= True
+@363
+? Work with the single bits of a number.
+* AND keeps bits that are in both, OR keeps bits that are in either, XOR keeps bits that differ.
+bits = lambda n: format(n, "04b")
+a, b = 12, 10
+row_a, row_b = bits(a), bits(b)  # 12 is {row_a} and 10 is {row_b}.
+both = bits(a & b)  # AND: 1 only where both have a 1. {both}.
+either = bits(a | b)  # OR: 1 where at least one has a 1. {either}.
+differ = bits(a ^ b)  # XOR: 1 where they are different. {differ}.
+left = bits(3 << 2)  # Shift 0011 two places left: {left}. That multiplies by 4.
+right = bits(12 >> 1)  # Shift 1100 one place right: {right}. That divides by 2.
+= (both, either, differ) == ("1000", "1110", "0110")
+@364
+? How many 1s are in the binary form of a number?
+* n & (n − 1) removes the lowest 1. Count how often you can do that.
+! O(number of 1s) | O(1)
+def count_bits(n):
+    count = 0
+    while n:
+        before = format(n, "b")
+        n &= n - 1  # {before} loses its lowest 1 and becomes {format(n, "b")}.
+        count += 1  # Removed {count} so far.
+    return count  # There were {result} ones.
+> count_bits(181)
+= 5
+@365
+? Every number appears twice except one. Find it.
+* XOR cancels equal numbers. Only the single one survives.
+! O(n) | O(1)
+def single(nums):
+    x = 0
+    for n in nums:
+        old, x = x, x ^ n  # {format(old, "04b")} XOR {format(n, "04b")} = {format(x, "04b")}.
+    return x  # Everything else cancelled out. The single number is {result}.
+> single([4, 1, 9, 1, 4])
+= 9
+@366
+? Is a number 1, 2, 4, 8, 16 and so on?
+* Such a number has exactly one 1 in binary, so removing it leaves zero.
+! O(1) | O(1)
+def test(n):
+    a, b = format(n, "06b"), format(n - 1, "06b")  # {n} is {a} and {n - 1} is {b}.
+    same = n & (n - 1)  # The bits they share: {format(same, "06b")}.
+    return n > 0 and same == 0  # Nothing shared means a power of two: {result}.
+def run():
+    return [test(16), test(24)]
+> run()
+= [True, False]
+@367
+? Turn the bits of a number around.
+* Take the lowest bit off one number and push it onto the other.
+! O(bits) | O(1)
+def reverse_bits(n, size):
+    out = 0
+    for i in range(size):
+        bit = n & 1
+        out = out << 1 | bit
+        n >>= 1  # Move the bit {bit}. Left: {format(n, "08b")}. Built: {format(out, "b")}.
+    return out  # The reversed number is {result}.
+> reverse_bits(0b00101100, 8)
+= 0b00110100
+@368
+? The numbers 0 to n are there, except one. Which?
+* XOR all positions and all numbers. Everything pairs up except the missing one.
+! O(n) | O(1)
+def missing(nums):
+    x = len(nums)  # Start with n = {x}.
+    for i in range(len(nums)):
+        x ^= i ^ nums[i]  # Mix in the position {i} and the number {nums[i]}: {x}.
+    return x  # The missing number is {result}.
+> missing([3, 0, 1, 5, 4])
+= 2
+@369
+? List all groups of a set by counting.
+* Count from 0 to 2^n − 1. The bits of each number say who is in.
+! O(n × 2^n) | O(n)
+def subsets(items):
+    out = []
+    for mask in range(2 ** len(items)):
+        group = [x for i, x in enumerate(items) if mask >> i & 1]  # {format(mask, "03b")} means {group}.
+        out.append(group)
+    return out  # {len(result)} groups.
+> subsets(["a", "b", "c"])
+= [[], ["a"], ["b"], ["a", "b"], ["c"], ["a", "c"], ["b", "c"], ["a", "b", "c"]]
+@370
+? Swap two numbers without a third variable.
+* XOR stores both in one. XOR again takes one of them back out. In real code, just use a normal swap.
+a, b = 9, 5  # a is 1001 and b is 0101.
+a = a ^ b  # a now holds the difference: {format(a, "04b")}.
+b = a ^ b  # The difference XOR the old b gives the old a: b = {b}.
+a = a ^ b  # The difference XOR the old a gives the old b: a = {a}.
+= (a, b) == (5, 9)
+@371
+? Turn binary into a normal number and back.
+* Reading: double and add the next bit. Writing: divide by 2 and collect the remainders.
+! O(bits) | O(bits)
+def to_decimal(bits):
+    n = 0
+    for b in bits:
+        n = n * 2 + int(b)  # Double it and add {b}: {n}.
+    return n
+def to_binary(n):
+    out = ""
+    while n:
+        out = str(n % 2) + out
+        n //= 2  # The remainder goes in front: "{out}". {n} is left.
+    return out
+x = to_decimal("101101")
+y = to_binary(x)
+= x == 45 and y == "101101"
+@372
+? How does a computer store negative numbers?
+* Flip every bit and add 1. Then normal adding just works.
+size = 8
+five = format(5, "08b")  # 5 is {five}.
+flipped = "".join("1" if b == "0" else "0" for b in five)  # Flip every bit: {flipped}.
+minus_five = format(int(flipped, 2) + 1, "08b")  # Add 1: {minus_five}. This is −5.
+total = int(five, 2) + int(minus_five, 2)  # 5 + (−5) = {format(total, "b")}, which has 9 bits.
+kept = format(total % 256, "08b")  # Only 8 bits fit, so {kept} is left. That is zero, as it should be.
+value = int(minus_five, 2) - 256  # A leading 1 means negative: {int(minus_five, 2)} − 256 = {value}.
+= kept == "00000000" and value == -5
+@373
+? How does a computer store a number like 6.5?
+* Like scientific notation, in binary: a sign, an exponent and the digits.
+import struct
+raw = format(struct.unpack(">I", struct.pack(">f", 6.5))[0], "032b")  # The 32 bits of 6.5 are {raw}.
+sign = raw[0]  # The first bit is the sign: {sign} means positive.
+power = int(raw[1:9], 2) - 127  # The next 8 bits store the power: {int(raw[1:9], 2)} − 127 = {power}.
+digits = 1 + int(raw[9:], 2) / 2 ** 23  # The other 23 bits are the digits: {digits}.
+value = digits * 2 ** power  # {digits} × 2^{power} = {value}.
+= value == 6.5
+@374
+? Why does a computer say that 0.1 + 0.2 is not exactly 0.3?
+* 0.1 has no exact form in binary, just as 1/3 has none in decimal. Tiny errors add up.
+from decimal import Decimal
+a = str(Decimal(0.1))[:24]  # The computer really stores {a} for 0.1.
+b = str(Decimal(0.2))[:24]  # And {b} for 0.2.
+total = repr(0.1 + 0.2)  # Added together: {total}.
+equal = 0.1 + 0.2 == 0.3  # Is it equal to 0.3? {equal}.
+close = abs(0.1 + 0.2 - 0.3) < 1e-9  # So compare with a small tolerance instead: {close}.
+cents = 10 + 20 == 30  # Or count in whole cents: {cents}.
+= not equal and close and cents
+@375
+? Add numbers that are too big for the processor.
+* Store them in chunks and carry between the chunks, like adding on paper.
+! O(chunks) | O(chunks)
+def add_big(a, b):
+    out, carry = [], 0
+    for x, y in itertools.zip_longest(a, b, fillvalue=0):
+        total = x + y + carry
+        carry, chunk = divmod(total, 1000)
+        out.append(chunk)  # {x} + {y} = {total}. Keep {chunk}, carry {carry}.
+    if carry:
+        out.append(carry)  # One carry is left, so it becomes a new chunk.
+    return out  # The chunks, smallest first: {result}.
+> add_big([789, 456, 999], [321, 654])
+= [110, 111, 0, 1]
+@376
+? Solve several equations at once.
+* Use one row to clear a column in all the others, until each row holds just one unknown.
+! O(n³) | O(1) extra
+def solve(m):
+    n = len(m)
+    for col in range(n):
+        row = max(range(col, n), key=lambda r: abs(m[r][col]))
+        m[col], m[row] = m[row], m[col]
+        lead = m[col][col]
+        m[col] = [x / lead for x in m[col]]  # Divide row {col} by {lead}, so it starts with 1.
+        for r in range(n):
+            if r != col:
+                f = m[r][col]
+                m[r] = [x - f * y for x, y in zip(m[r], m[col])]  # Subtract {f} times row {col} from row {r}. Column {col} is 0 there.
+    return [round(row[-1], 6) for row in m]  # The unknowns are {result}.
+> solve([[2, 1, 5], [1, -1, 1]])
+= [2.0, 1.0]
+@377
+? Multiply two tables of numbers.
+* Each result is one row times one column: multiply in pairs and add.
+! O(n³) | O(n²)
+def matmul(a, b):
+    out = [[0] * len(b[0]) for _ in range(len(a))]
+    for r in range(len(a)):
+        for c in range(len(b[0])):
+            for k in range(len(b)):
+                out[r][c] += a[r][k] * b[k][c]  # Add {a[r][k]} × {b[k][c]}. Row {r}, column {c} is {out[r][c]}.
+    return out
+> matmul([[1, 2], [3, 4]], [[5, 6], [7, 8]])
+= [[19, 22], [43, 50]]
+@378
+? Find which waves are hidden in a signal.
+* Split into even and odd positions, solve both halves, and combine them with a twist.
+! O(n log n) | O(n)
+import cmath
+def fft(a):
+    n = len(a)
+    if n == 1:
+        return a
+    even, odd = fft(a[::2]), fft(a[1::2])
+    half = n // 2
+    out = [0] * n
+    for k in range(half):
+        twist = cmath.exp(-2j * cmath.pi * k / n) * odd[k]
+        out[k], out[k + half] = even[k] + twist, even[k] - twist
+    sizes = [round(abs(x), 2) for x in out]  # A piece of {n} values is combined. The strengths are {sizes}.
+    return out
+signal = [0, 1, 0, -1, 0, 1, 0, -1]  # This signal goes up and down twice.
+strength = [round(abs(x), 2) for x in fft(signal)]
+wave = strength.index(max(strength))  # The strongest place is {wave}: the wave repeats {wave} times.
+= wave == 2
+- out a even odd twist
+@379
+? Find the greatest common divisor in very few steps.
+* The common divisor of a and b also divides the remainder. So keep replacing.
+! O(log n) | O(1)
+def gcd(a, b):
+    while b:  # {b} is not zero yet. || The remainder is zero, so we are done.
+        a, b = b, a % b  # Replace the pair by the smaller number and the remainder: {a} and {b}.
+    return a  # The greatest common divisor is {result}.
+> gcd(252, 105)
+= 21
+@380
+? A number leaves remainder 2 by 3, 3 by 5 and 2 by 7. Which number?
+* Fix one rule, then take steps that never break it until the next rule fits as well.
+! O(sum of the divisors) | O(1)
+def chinese(rules):
+    x, step = 0, 1
+    for rest, m in rules:  # New rule: divided by {m}, the remainder is {rest}.
+        while x % m != rest:
+            x += step  # Try {x}. It still fits all the earlier rules.
+        step *= m  # {x} fits. From now on, take steps of {step}.
+    return x  # The smallest such number is {result}.
+> chinese([(2, 3), (3, 5), (2, 7)])
+= 23

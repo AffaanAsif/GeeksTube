@@ -1,0 +1,614 @@
+@514
+? Get only the rows and columns you need from a table.
+* First WHERE throws out rows, then SELECT keeps the columns you named.
+people = [{"name": "Ali", "city": "Lahore", "age": 25}, {"name": "Sara", "city": "Karachi", "age": 31}, {"name": "Omar", "city": "Lahore", "age": 40}]
+result_rows = []
+for row in people:  # SELECT name, age FROM people WHERE city = 'Lahore'. Next row: {row["name"]}.
+    if row["city"] == "Lahore":  # {row["name"]} lives in Lahore, so keep the row. || {row["name"]} lives in {row["city"]}, so skip it.
+        result_rows.append({"name": row["name"], "age": row["age"]})  # Keep only name and age: {result_rows[-1]}.
+result_rows.sort(key=lambda r: -r["age"])  # ORDER BY age DESC: {[r["name"] for r in result_rows]}.
+= [r["name"] for r in result_rows] == ["Omar", "Ali"]
+- row
+@515
+? Customers are in one table and orders in another. How do you see them together?
+* For each order, find the customer with the same id and put the two rows side by side.
+! O(n + m) with a hash table | O(n)
+customers = [(1, "Ali"), (2, "Sara"), (3, "Omar")]
+orders = [(101, 2, "book"), (102, 1, "lamp"), (103, 2, "pen")]
+by_id = {}
+for cid, name in customers:
+    by_id[cid] = name  # Remember customer {cid} = {name}.
+joined = []
+for oid, cid, item in orders:
+    joined.append((by_id[cid], item))  # Order {oid} belongs to customer {cid}: ({by_id[cid]}, {item}).
+= joined == [("Sara", "book"), ("Ali", "lamp"), ("Sara", "pen")]
+@516
+? Omar has no orders. Should he appear in the result?
+* An inner join keeps only matches. A left join keeps everyone, and fills gaps with NULL.
+customers = {1: "Ali", 2: "Sara", 3: "Omar"}
+orders = [(2, "book"), (1, "lamp")]
+inner, left = [], []
+for cid, name in customers.items():
+    items = [item for c, item in orders if c == cid]
+    if items:  # {name} has {items}, so {name} is in both results. || {name} has no orders. The inner join drops {name}, and the left join adds NULL.
+        inner += [(name, i) for i in items]
+        left += [(name, i) for i in items]
+    else:
+        left.append((name, "NULL"))
+missing = len(left) - len(inner)  # Inner: {len(inner)} rows. Left: {len(left)} rows.
+= missing == 1 and left[-1] == ("Omar", "NULL")
+@517
+? Which cities have more than one customer, and how much do they buy?
+* GROUP BY makes one pile per city, and HAVING throws out whole piles.
+sales = [("Lahore", 50), ("Karachi", 20), ("Lahore", 30), ("Multan", 90), ("Karachi", 25)]
+piles = {}
+for city, amount in sales:
+    piles.setdefault(city, []).append(amount)  # GROUP BY city: put {amount} on the pile for {city}.
+report = {}
+for city, amounts in piles.items():
+    if len(amounts) > 1:  # HAVING COUNT(*) > 1: {city} has {len(amounts)} rows, keep it. || HAVING COUNT(*) > 1: {city} has only one row, drop it.
+        report[city] = sum(amounts)  # SUM(amount) for {city} is {report[city]}.
+= report == {"Lahore": 80, "Karachi": 45}
+@518
+? Show every sale together with a running total, without losing rows.
+* A window function looks at neighbouring rows but keeps each row.
+sales = [("Mon", "Ali", 5), ("Mon", "Sara", 8), ("Tue", "Ali", 7), ("Tue", "Sara", 2), ("Wed", "Ali", 4)]
+running, out = {}, []
+for day, name, amount in sales:
+    running[name] = running.get(name, 0) + amount
+    out.append((day, name, amount, running[name]))  # SUM(amount) OVER (PARTITION BY name ORDER BY day): {name} has {running[name]} by {day}.
+ranks = sorted(sales, key=lambda s: -s[2])
+place = {s: i + 1 for i, s in enumerate(ranks)}
+best = [s for s in sales if place[s] == 1][0]  # RANK() OVER (ORDER BY amount DESC): first place is {best}.
+= len(out) == 5 and out[-1] == ("Wed", "Ali", 4, 16)
+- place
+@519
+? Who earns more than the average?
+* The inner query runs first and gives one number. The outer query uses it.
+staff = [("Ali", "IT", 50), ("Sara", "IT", 80), ("Omar", "Shop", 40), ("Zoe", "Shop", 30)]
+average = sum(pay for _, _, pay in staff) / len(staff)  # The inner query: SELECT AVG(pay) FROM staff gives {average}.
+above = []
+for name, team, pay in staff:
+    if pay > average:  # {name} earns {pay}, more than {average}. || {name} earns {pay}, not more than {average}.
+        above.append(name)
+best = []
+for name, team, pay in staff:
+    top = max(p for _, t, p in staff if t == team)  # A correlated subquery runs again for each row. The top pay in {team} is {top}.
+    if pay == top:
+        best.append(name)
+= above == ["Sara"] and best == ["Sara", "Omar"]
+@520
+? Finding one row in a million takes long. What helps?
+* An index is a sorted list of values with the place of each row, like the index of a book.
+! O(log n) instead of O(n) | O(n) extra
+rows = ["Zoe", "Ali", "Omar", "Sara", "Kim", "Ben", "Eva"]
+steps = 0
+for i, name in enumerate(rows):
+    steps += 1
+    if name == "Eva":  # Without an index: row {i} is Eva. That took {steps} looks. || Without an index: row {i} is {name}. Keep reading.
+        break
+index = sorted((name, i) for i, name in enumerate(rows))  # CREATE INDEX: the names in order, with their row numbers.
+lo, hi, looks = 0, len(index) - 1, 0
+while lo <= hi:
+    mid = (lo + hi) // 2
+    looks += 1
+    if index[mid][0] == "Eva":  # With the index: look {looks} finds Eva, in row {index[mid][1]}. || With the index: look {looks} finds {index[mid][0]}. Continue in one half.
+        break
+    if index[mid][0] < "Eva":
+        lo = mid + 1
+    else:
+        hi = mid - 1
+= steps == 7 and looks <= 3
+@521
+? How does a database find a row among millions with three reads?
+* Its index is a wide, flat tree. Each page sends you to one of many pages below.
+! O(log n) with a very large base | O(n)
+pages = {"root": [("a–h", "p1"), ("i–r", "p2"), ("s–z", "p3")], "p1": ["ali", "ben", "eva"], "p2": ["kim", "omar"], "p3": ["sara", "zoe"]}
+def find(name):
+    reads = 1
+    for span, page in pages["root"]:
+        first, last = span.split("–")
+        if first <= name[0] <= last:  # Read 1, the root: "{name}" belongs to {span}, so go to page {page}. || Read 1, the root: "{name}" is not in {span}.
+            reads += 1
+            return name in pages[page], reads  # Read {reads}: page {page} holds {pages[page]}. Found: {result[0]}.
+found = find("omar")
+size = 300 ** 3  # With 300 entries per page, three levels already cover {size} rows.
+= found == (True, 2)
+@522
+? When is a hash index better than a tree?
+* It finds an exact value in one step. But it knows nothing about order.
+! O(1) for "=" | O(n)
+rows = {"r1": 25, "r2": 31, "r3": 25, "r4": 40}
+buckets = {}
+for row, age in rows.items():
+    b = age % 4
+    buckets.setdefault(b, []).append((age, row))  # {row} has age {age}, so it goes into bucket {b}.
+b = 25 % 4
+hits = [r for a, r in buckets[b] if a == 25]  # age = 25: look only in bucket {b}: {hits}.
+looked = 0
+between = []
+for bucket in buckets.values():
+    looked += 1
+    between += [r for a, r in bucket if 30 <= a <= 45]  # age BETWEEN 30 AND 45: neighbours are scattered, so look in every bucket. Number {looked}.
+= hits == ["r1", "r3"] and sorted(between) == ["r2", "r4"]
+@523
+? An index on (city, name). Which questions does it help?
+* It is sorted by city first and name second, like a phone book. Without the city it is no use.
+index = sorted([("Lahore", "Sara"), ("Karachi", "Omar"), ("Lahore", "Ali"), ("Multan", "Ali"), ("Karachi", "Ben")])  # Sorted by city, then name.
+def rows_to_read(city=None, name=None):
+    if city:  # We know the city, so jump straight to {city}. || We don't know the city, so the order does not help. Read everything.
+        part = [r for r in index if r[0] == city and (not name or r[1] == name)]
+        return len(part)
+    return len(index)
+both = rows_to_read(city="Lahore", name="Ali")  # city = Lahore and name = Ali: read {both} row.
+city = rows_to_read(city="Lahore")  # city = Lahore: read {city} rows.
+name = rows_to_read(name="Ali")  # name = Ali only: read all {name} rows.
+= (both, city, name) == (1, 2, 5)
+@524
+? How does a database decide how to run your query?
+* It estimates the cost of several plans and picks the cheapest.
+def plan(rows, matches, has_index):
+    options = {"read the whole table": rows * 1}  # Plan 1, a full scan: about {rows} rows to read.
+    if has_index:
+        options["use the index"] = 3 + matches * 4  # Plan 2, the index: 3 steps down, then {matches} jumps that cost 4 each = {3 + matches * 4}.
+    best = min(options, key=options.get)
+    return best  # The cheapest is to {best}.
+rare = plan(10000, 5, True)
+common = plan(10000, 9000, True)  # If almost every row matches, jumping around costs more than reading everything.
+= rare == "use the index" and common == "read the whole table"
+@525
+? Move money between two accounts, even if something fails halfway.
+* Work on a trial copy. Commit makes it real, and rollback throws it away.
+accounts = {"ali": 100, "sara": 50}
+def transfer(src, dst, amount):
+    global accounts
+    draft = dict(accounts)  # BEGIN: work on a draft.
+    draft[src] -= amount
+    draft[dst] += amount  # In the draft: {src} has {draft[src]} and {dst} has {draft[dst]}.
+    if draft[src] < 0:  # {src} would go below zero, so ROLLBACK. Nothing happened. || Everything is fine, so COMMIT.
+        return False
+    accounts = draft
+    return True
+a = transfer("ali", "sara", 30)
+b = transfer("ali", "sara", 500)
+total = sum(accounts.values())  # The total is still {total}.
+= a and not b and accounts == {"ali": 70, "sara": 80}
+@526
+? What do the four letters of ACID promise?
+* All or nothing, rules are never broken, no one sees half-finished work, and finished work is never lost.
+db, disk = {"ali": 100, "sara": 50}, []
+draft = dict(db)
+draft["ali"] -= 40
+seen_by_others = db["ali"]  # Isolation: while we work, others still see {seen_by_others}.
+draft["sara"] += 40
+rule = sum(draft.values()) == 150 and min(draft.values()) >= 0  # Consistency: do all the rules hold? {rule}.
+disk.append(dict(draft))  # Durability: write it to the disk before saying "done".
+db = draft  # Atomicity: both changes become visible in the same moment.
+db = {}  # The power fails and the memory is empty.
+db = disk[-1]  # After the restart, the disk still has it: {db}.
+= db == {"ali": 60, "sara": 90} and rule
+@527
+? How much may two transactions notice of each other?
+* The stricter the level, the fewer surprises, but the more waiting.
+allows = {"read uncommitted": ["dirty read", "changed row", "new row"], "read committed": ["changed row", "new row"], "repeatable read": ["new row"], "serializable": []}
+def can_happen(problem, level):
+    return problem in allows[level]  # Level "{level}": can a {problem} happen? {result}.
+a = can_happen("dirty read", "read uncommitted")
+b = can_happen("dirty read", "read committed")
+c = can_happen("changed row", "read committed")
+d = can_happen("changed row", "repeatable read")
+e = can_happen("new row", "repeatable read")
+f = can_happen("new row", "serializable")
+= (a, b, c, d, e, f) == (True, False, True, False, True, False)
+- allows
+@528
+? Two strange things can happen when transactions overlap.
+* A dirty read sees something that never became true. A phantom is a row that appears out of nowhere.
+stock, committed = 10, 10
+stock = 0  # A sets the stock to 0, but has not committed.
+dirty = stock  # B reads {dirty} and tells a customer "sold out".
+stock = committed  # A cancels. The stock was {stock} all the time. B told a lie: a dirty read.
+bookings = ["10:00", "11:00"]
+first = len(bookings)  # B counts the bookings: {first}.
+bookings.append("12:00")  # A adds a booking and commits.
+second = len(bookings)  # B counts again in the same transaction: {second}. The new one is a phantom.
+= dirty == 0 and stock == 10 and second - first == 1
+@529
+? How can people read a table while someone else is changing it?
+* Never overwrite. Add a new version, and let each reader see the version from when they started.
+versions = {"price": [(1, 100)]}
+clock = 1
+def read(name, at):
+    return [v for t, v in versions[name] if t <= at][-1]  # A reader who started at time {at} sees {result}.
+def write(name, value):
+    global clock
+    clock += 1
+    versions[name].append((clock, value))  # At time {clock}, add a new version of {name}: {value}. The old one stays.
+start = clock  # A long report starts at time {start}.
+a = read("price", start)
+write("price", 120)
+b = read("price", start)
+c = read("price", clock)
+versions["price"] = versions["price"][-1:]  # When nobody needs the old version any more, clean it up.
+= (a, b, c) == (100, 100, 120)
+@530
+? Two people want to change the same row at the same time.
+* Whoever comes first locks the row. Readers can share, but a writer must be alone.
+locks = {}
+def lock(who, row, kind):
+    others = [k for w, k in locks.get(row, []) if w != who]
+    if others and (kind == "write" or "write" in others):  # {who} wants to {kind} {row}, but others hold {others}. Wait. || {who} gets the {kind} lock on {row}.
+        return False
+    locks.setdefault(row, []).append((who, kind))
+    return True
+a = lock("T1", "row 5", "read")
+b = lock("T2", "row 5", "read")
+c = lock("T3", "row 5", "write")
+d = lock("T3", "row 8", "write")
+locks["row 5"] = []  # T1 and T2 commit and let go.
+e = lock("T3", "row 5", "write")
+= (a, b, c, d, e) == (True, True, False, True, True)
+@531
+? How does a database survive a power cut?
+* Write every change into a log first. After a crash, play the log again.
+log, memory, disk = [], {}, {}
+def change(key, value):
+    log.append((key, value))  # First write to the log: {key} = {value}. That is one quick line at the end.
+    memory[key] = value  # Then change it in memory. The big table on the disk is updated later.
+change("x", 1)
+change("y", 2)
+disk = dict(memory)
+saved_until = len(log)  # Checkpoint: the disk is up to date with the first {saved_until} log lines.
+change("x", 9)
+memory = {}  # Crash! The memory is gone, and the disk still says x = {disk["x"]}.
+for key, value in log[saved_until:]:
+    disk[key] = value  # Replay the log after the checkpoint: {key} = {value}.
+= disk == {"x": 9, "y": 2}
+@532
+? The same city name is stored in a hundred rows. What is wrong with that?
+* Store each fact once. Otherwise one change must be made in many places, and one is forgotten.
+flat = [("Ali", "Lahore", "PK"), ("Omar", "Lahore", "PK"), ("Sara", "Karachi", "PK")]
+flat[0] = ("Ali", "Lahore", "Pakistan")  # Someone changes the country in one row only.
+answers = {c for _, city, c in flat if city == "Lahore"}  # Which country is Lahore in? {short(answers)}. The table contradicts itself.
+cities = {1: ("Lahore", "PK"), 2: ("Karachi", "PK")}
+people = [("Ali", 1), ("Omar", 1), ("Sara", 2)]  # Normalised: people only point to a city.
+cities[1] = ("Lahore", "Pakistan")  # Now one change is enough.
+fixed = {cities[c][1] for _, c in people if c == 1}  # Everyone in Lahore agrees: {short(fixed)}.
+= len(answers) == 2 and len(fixed) == 1
+@533
+? Joining five tables on every page view is slow. What can you do?
+* Store the finished answer as an extra copy. Reading gets fast, but every change costs more.
+likes = [("post 1", "ali"), ("post 1", "sara"), ("post 2", "ali")]
+work = 0
+def count_slow(post):
+    global work
+    work += len(likes)
+    return sum(p == post for p, _ in likes)  # Count again each time: read {len(likes)} rows for {post}.
+a = count_slow("post 1")
+like_count = {"post 1": 2, "post 2": 1}  # Denormalise: keep the number itself.
+b = like_count["post 1"]  # Read one number: {b}.
+likes.append(("post 1", "omar"))
+stale = like_count["post 1"]  # Someone likes post 1. If you forget the copy, it still says {stale}.
+like_count["post 1"] += 1  # So every like has to change two places. Now it says {like_count["post 1"]}.
+= a == b == 2 and like_count["post 1"] == 3
+@534
+? How do tables point at each other without mistakes?
+* A primary key names a row uniquely. A foreign key may only hold keys that exist.
+users, orders = {}, {}
+def add_user(uid, name):
+    if uid in users:  # Key {uid} exists already, so the database refuses. || Key {uid} is new.
+        return "duplicate key"
+    users[uid] = name
+    return "ok"
+def add_order(oid, uid):
+    if uid not in users:  # There is no user {uid}, so the database refuses the order. || User {uid} exists.
+        return "no such user"
+    orders[oid] = uid
+    return "ok"
+def delete_user(uid):
+    if uid in orders.values():  # User {uid} still has orders, so deleting is refused. ||
+        return "still in use"
+    del users[uid]
+    return "ok"
+results = [add_user(1, "Ali"), add_user(1, "Sara"), add_order(100, 1), add_order(101, 7), delete_user(1)]
+= results == ["ok", "duplicate key", "ok", "no such user", "still in use"]
+@535
+? The table is too big for one computer. How do you split it?
+* Use a rule on the key to decide where each row lives. Questions without the key must ask everyone.
+shards = [{}, {}, {}]
+def put(uid, name):
+    s = uid % 3
+    shards[s][uid] = name  # User {uid} goes to shard {uid} % 3 = {s}.
+def get(uid):
+    s = uid % 3
+    return shards[s][uid]  # User {uid} can only be in shard {s}. Ask one computer: {result}.
+for uid, name in [(1, "Ali"), (2, "Sara"), (3, "Omar"), (4, "Zoe"), (5, "Kim")]:
+    put(uid, name)
+who = get(4)
+asked = 0
+for s in shards:
+    asked += 1  # "Find everyone named Kim" has no user id, so ask shard {asked} of 3.
+= who == "Zoe" and asked == 3
+@536
+? What if the computer with your data burns down?
+* Keep copies on other computers, and send every change to them.
+copies = {"main": [], "copy 1": [], "copy 2": []}
+def write(change, wait):
+    copies["main"].append(change)  # The main computer stores "{change}".
+    copies["copy 1"].append(change)  # It is sent to copy 1.
+    if wait:  # Synchronous: wait until copy 2 has it as well. Slower, but nothing can be lost. || Asynchronous: say "done" now. Copy 2 gets it later.
+        copies["copy 2"].append(change)
+write("order 1", True)
+write("order 2", False)
+del copies["main"]  # The main computer burns down.
+best = max(copies, key=lambda c: len(copies[c]))  # {best} has the most changes, so it takes over.
+lost = 2 - len(copies[best])  # {lost} orders are lost.
+= best == "copy 1" and lost == 0
+@537
+? Several copies exist. Which one may be changed?
+* Only the leader takes writes. The followers copy its log in the same order.
+log = {"L": [], "F1": [], "F2": []}
+leader = "L"
+def write(x):
+    log[leader].append(x)  # The leader {leader} writes "{x}" at place {len(log[leader])}.
+def sync(f):
+    missing = log[leader][len(log[f]):]
+    log[f] += missing  # {f} has {len(log[f]) - len(missing)} entries and fetches {missing}.
+write("a=1")
+sync("F1")
+sync("F2")
+write("a=2")
+sync("F1")
+leader = "F1"  # The leader fails. F1 has the most entries, so it becomes the leader.
+sync("F2")
+write("a=3")
+sync("F2")
+= log["F1"] == log["F2"] == ["a=1", "a=2", "a=3"]
+@538
+? Most visitors only read. How do you take the load off the main database?
+* Send reads to copies. But someone who just wrote something should read from the main one.
+main, replicas, load = {"bio": "old"}, [{"bio": "old"}, {"bio": "old"}], Counter()
+def read(just_wrote, turn):
+    if just_wrote:  # This user just wrote something, so read from the main database. || A normal visitor, so read from replica {turn % 2}.
+        load["main"] += 1
+        return main["bio"]
+    load[f"replica {turn % 2}"] += 1
+    return replicas[turn % 2]["bio"]
+main["bio"] = "new"  # Ali changes his bio. The replicas are a second behind.
+wrong = replicas[0]["bio"]  # If Ali read from a replica, he would still see "{wrong}" and be confused.
+own = read(True, 0)
+for turn in range(4):
+    read(False, turn)
+= own == "new" and load["main"] == 1
+@539
+? The same slow question is asked a thousand times a minute.
+* Keep the answer in memory for a while. Look there first.
+redis, database_calls = {}, 0
+def get(key, now):
+    global database_calls
+    if key in redis and redis[key][1] > now:  # Second {now}: "{key}" is in Redis. That takes 1 ms. || Second {now}: "{key}" is not there or has expired, so ask the database: 50 ms.
+        return redis[key][0]
+    database_calls += 1
+    value = f"answer {database_calls}"
+    redis[key] = (value, now + 60)  # SET {key} EX 60: keep it until second {now + 60}.
+    return value
+for now in (0, 10, 30, 70, 80):
+    get("top videos", now)
+= database_calls == 2
+@540
+? The data changed, but the cache still has the old answer.
+* Change the database first, then delete the cache entry. The next reader fills it again.
+db, cache = {"price": 100}, {}
+def read():
+    if "price" not in cache:  # The cache is empty, so load {db["price"]} from the database. || The cache answers {cache["price"]}.
+        cache["price"] = db["price"]
+    return cache["price"]
+a = read()
+db["price"] = 80  # The price changes, but we forget the cache.
+wrong = read()
+del cache["price"]  # The fix: delete the entry after every change.
+right = read()
+= (a, wrong, right) == (100, 100, 80)
+@541
+? When you save something, does it go to the cache, to the database, or to both?
+* Write-through saves to both at once and is safe. Write-back saves to the cache and copies later, which is fast.
+def run(style):
+    cache, db, slow = {}, {}, 0
+    dirty = set()
+    for key, value in [("x", 1), ("x", 2), ("x", 3), ("y", 7)]:
+        cache[key] = value
+        if style == "through":  # Write-through: {key} = {value} goes to the database at once. || Write-back: {key} = {value} only goes to the cache for now.
+            db[key] = value
+            slow += 1
+        else:
+            dirty.add(key)
+    lost = len(dirty)  # If the power fails now, {lost} value(s) are lost.
+    for key in dirty:
+        db[key] = cache[key]
+        slow += 1
+    return slow, db
+through, a = run("through")
+back, b = run("back")  # Write-back needed {back} slow writes instead of {through}.
+= a == b and (through, back) == (4, 2)
+@542
+? How can a database take in an enormous number of writes?
+* Collect them in memory, save them sorted as new files, and merge the files later.
+memory, files = {}, []
+def put(key, value):
+    memory[key] = value  # Write {key} = {value} into memory. That is very fast.
+    if len(memory) == 2:  # The memory is full, so save it as a sorted file. || There is still room in memory.
+        files.insert(0, dict(sorted(memory.items())))
+        memory.clear()
+def get(key):
+    for place in [memory] + files:
+        if key in place:  # The newest place that has {key} says {place[key]}. || {key} is not here, so look in the next older place.
+            return place[key]
+for k, v in [("b", 1), ("a", 2), ("b", 9), ("c", 4), ("d", 5)]:
+    put(k, v)
+x = get("b")
+y = get("a")
+merged = {**files[1], **files[0]}  # Merge the files. Newer values win: {merged}.
+files = [merged]
+= x == 9 and y == 2 and merged["b"] == 9
+@543
+? Find a key in a big sorted file without reading all of it.
+* Keep a small table of where each block begins, and read only the one block that can contain the key.
+blocks = [[("ali", 1), ("ben", 2)], [("eva", 3), ("kim", 4)], [("omar", 5), ("zoe", 6)]]
+starts = [b[0][0] for b in blocks]  # The small index in memory: {starts}.
+might_have = {k for b in blocks for k, _ in b}
+def get(key):
+    if key not in might_have:  # The Bloom filter says "{key}" is definitely not in this file. Read nothing. || The filter says "{key}" may be here.
+        return None
+    i = bisect.bisect_right(starts, key) - 1  # "{key}" can only be in block {i}, which starts with "{starts[i]}".
+    return dict(blocks[i])[key]  # Read only that block: {result}.
+a = get("kim")
+b = get("adam")
+= a == 4 and b is None
+- might_have
+@544
+? Add up one column of a table with a hundred columns. What is the fastest layout?
+* Store each column together. Then you read only the one you need, and equal values compress well.
+rows = [("Ali", "PK", 25), ("Sara", "PK", 31), ("Omar", "PK", 40), ("Tom", "UK", 22)]
+read_rows = sum(len(r) for r in rows)  # Row by row: to add up the ages we read all {read_rows} values.
+columns = {"name": [r[0] for r in rows], "land": [r[1] for r in rows], "age": [r[2] for r in rows]}  # Column by column: the same data, turned round.
+total = sum(columns["age"])  # Now we read only the ages: {total}.
+read_columns = len(columns["age"])  # That is {read_columns} values instead of {read_rows}.
+packed = [(k, len(list(g))) for k, g in itertools.groupby(columns["land"])]  # Equal neighbours shrink: {packed}.
+= total == 118 and packed == [("PK", 3), ("UK", 1)]
+@545
+? Store a whole blog post with its comments in one piece.
+* A document keeps together what is read together, and each one may look different.
+posts = {}
+posts[1] = {"title": "Hello", "tags": ["news"], "comments": [{"by": "Sara", "text": "Nice"}]}  # Save the post with its comments inside.
+posts[2] = {"title": "Trip", "photos": 12}  # Another post has photos and no tags. Nobody complains.
+one_read = posts[1]  # One read brings everything: {len(one_read["comments"])} comment included.
+posts[1]["comments"].append({"by": "Omar", "text": "Thanks"})  # Add a comment right inside the document.
+tagged = [i for i, p in posts.items() if "news" in p.get("tags", [])]  # Find posts with the tag "news": {tagged}.
+renames = sum(c["by"] == "Sara" for p in posts.values() for c in p.get("comments", []))  # The price: if Sara changes her name, {renames} copy inside the comments must change too.
+= tagged == [1] and len(posts[1]["comments"]) == 2
+- one_read
+@546
+? Which films do friends of my friends like?
+* In a graph database, connections are stored directly, so you just follow them.
+graph = {"Ali": ["Sara", "Omar"], "Sara": ["Zoe"], "Omar": ["Kim"], "Zoe": [], "Kim": []}
+likes = {"Zoe": ["Up"], "Kim": ["Heat", "Up"], "Sara": ["Cars"]}
+votes = Counter()
+for friend in graph["Ali"]:  # Follow Ali → {friend}.
+    for node in graph[friend]:  # Follow {friend} → {node}.
+        for film in likes.get(node, []):
+            votes[film] += 1  # {node} likes "{film}". Votes: {votes[film]}.
+best = votes.most_common(1)[0][0]  # The best tip is "{best}".
+= best == "Up"
+@547
+? Search for "running shoes" and also find "Shoe for runners".
+* Bring every word to a basic form, and score rare words higher.
+docs = {1: "Shoe for runners", 2: "Red shoes", 3: "Running tips for the morning"}
+def words(text):
+    out = []
+    for w in text.lower().split():
+        if w not in ("for", "the", "a"):
+            out.append(re.sub(r"(ning|ners|es|s|e)$", "", w))
+    return out  # "{text}" becomes {result}.
+index = {i: words(t) for i, t in docs.items()}
+query = words("running shoes")
+score = {}
+for i, ws in index.items():
+    score[i] = sum(q in ws for q in query)  # Document {i} contains {score[i]} of the searched words.
+best = max(score, key=score.get)  # The best hit is document {best}: "{docs[best]}".
+= best == 1 and score[1] == 2
+@548
+? How does a search engine find all pages with a word at once?
+* Turn it round: for every word, store the list of pages that contain it.
+! O(length of the lists) per search | O(all words)
+pages = {1: "cats and dogs", 2: "dogs and birds", 3: "cats like birds"}
+index = {}
+for number, text in pages.items():
+    for word in text.split():
+        index.setdefault(word, []).append(number)  # Page {number} contains "{word}": {index[word]}.
+a, b = index["cats"], index["birds"]  # "cats" is on pages {a}, and "birds" on {b}.
+both = [p for p in a if p in b]  # "cats AND birds": on both lists is {both}.
+either = sorted(set(a) | set(b))  # "cats OR birds": {either}.
+= both == [3] and either == [1, 2, 3]
+@549
+? Find things that mean something similar, even with different words.
+* Turn each text into a point. Similar meanings lie in a similar direction.
+def similar(a, b):
+    dot = sum(x * y for x, y in zip(a, b))
+    return round(dot / (math.hypot(*a) * math.hypot(*b)), 2)
+points = {"kitten": (0.9, 0.8, 0.1), "puppy": (0.8, 0.9, 0.2), "car": (0.1, 0.2, 0.9), "truck": (0.2, 0.1, 0.8)}  # Each word is a point. In real systems a model makes them, with hundreds of numbers.
+query = (0.85, 0.75, 0.1)  # We search with the point for "small cat": {query}.
+scores = {}
+for word, p in points.items():
+    scores[word] = similar(query, p)  # How similar is "{word}"? {scores[word]}.
+best = max(scores, key=scores.get)  # The nearest is "{best}", although the words share no letters.
+= best == "kitten" and scores["car"] < 0.5
+@550
+? A page shows 3 posts with their authors, and makes 4 database queries. Why?
+* One query for the list and one more for each entry. Ask for all the authors at once instead.
+posts = [(1, "ali"), (2, "sara"), (3, "ali")]
+users = {"ali": "Ali Khan", "sara": "Sara Malik"}
+queries = 1  # Query 1: load the 3 posts.
+for post, author in posts:
+    name = users[author]
+    queries += 1  # Query {queries}: load the author of post {post}: {name}.
+slow = queries
+queries = 1  # Better. Query 1: load the posts.
+wanted = sorted({a for _, a in posts})
+queries += 1
+found = {a: users[a] for a in wanted}  # Query 2: SELECT … WHERE id IN {wanted} loads all the authors.
+fast = queries  # {fast} queries instead of {slow}, no matter how many posts there are.
+= (slow, fast) == (4, 2)
+@551
+? Opening a database connection takes longer than the question itself.
+* Keep a few open connections and lend them out.
+free, made, time = [], 0, 0
+def get():
+    global made, time
+    if free:  # A connection is free, so take it. That costs nothing. || No free connection, so open a new one: 50 ms.
+        return free.pop()
+    made += 1
+    time += 50
+    return f"c{made}"
+def give_back(c):
+    free.append(c)  # {c} stays open and waits for the next request.
+for request in range(4):
+    c = get()
+    time += 2  # Request {request + 1} asks its question over {c}: 2 ms. Total {time} ms.
+    give_back(c)
+without = 4 * 52  # Without a pool it would have been {without} ms.
+= time == 58 and made == 1
+@552
+? How do you change the tables of a running app without chaos?
+* Write each change as a small numbered step. Every database remembers which steps it has done.
+schema, done = {"users": ["id", "name"]}, []
+def m1():
+    schema["users"].append("email")
+def m2():
+    schema["posts"] = ["id", "title"]
+migrations = [("001 add email", m1), ("002 create posts", m2)]
+def migrate():
+    for name, step in migrations:
+        if name in done:  # "{name}" was done before, so skip it. || "{name}" is new, so run it.
+            continue
+        step()
+        done.append(name)  # Write down that "{name}" is done.
+migrate()
+migrate()
+= schema == {"users": ["id", "name", "email"], "posts": ["id", "title"]} and len(done) == 2
+@553
+? Why must you never glue user input into a query?
+* The input can contain commands. Send the query and the values separately, so input always stays plain text.
+users = [("ali", "secret1"), ("sara", "secret2")]
+def run_glued(name):
+    query = f"SELECT * FROM users WHERE name = '{name}'"  # The finished query is {query}.
+    if "OR '1'='1" in query:  # The condition is now always true, so every row comes back. || A normal query for one name.
+        return users
+    return [u for u in users if u[0] == name]
+def run_safe(name):
+    query = "SELECT * FROM users WHERE name = ?"  # The query is fixed. The value "{name}" travels separately.
+    return [u for u in users if u[0] == name]
+normal = run_glued("ali")
+leaked = run_glued("x' OR '1'='1")
+safe = run_safe("x' OR '1'='1")
+rows = (len(normal), len(leaked), len(safe))  # Rows returned: {rows[0]} normally, {rows[1]} after the trick, {rows[2]} with the safe version.
+= rows == (1, 2, 0)

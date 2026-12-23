@@ -1,0 +1,948 @@
+@598
+? The two containers you use most in Python.
+* A list keeps things in order and finds them by position. A dict finds them by name.
+tasks = ["wash", "cook"]  # A list with two items.
+tasks.append("read")  # Add to the end.
+first, last = tasks[0], tasks[-1]  # The first is "{first}" and the last is "{last}". −1 counts from the end.
+part = tasks[1:]  # A slice from position 1: {part}.
+ages = {"ali": 25}  # A dict: the name leads to the age.
+ages["sara"] = 31  # Add a new pair.
+ages["ali"] += 1  # Change a value: {ages["ali"]}.
+missing = ages.get("omar", 0)  # .get gives a default instead of an error: {missing}.
+= tasks[-1] == "read" and ages == {"ali": 26, "sara": 31}
+@599
+? Build a new list from an old one in a single line.
+* Read it like a sentence: this, for each of these, if that.
+prices = [5, 12, 8, 20]
+long_way = []
+for p in prices:
+    if p > 6:  # {p} is more than 6, so keep it. || {p} is not more than 6, so skip it.
+        long_way.append(p * 2)  # Add {p} × 2 = {long_way[-1]}.
+short_way = [p * 2 for p in prices if p > 6]  # The same in one line: {short_way}.
+same = long_way == short_way  # Same result: {same}.
+lengths = {w: len(w) for w in ["fig", "plum"]}  # It also works for dicts: {lengths}.
+letters = {ch for ch in "banana"}  # And for sets: {short(letters)}.
+= same and lengths == {"fig": 3, "plum": 4}
+@600
+? Go through a million numbers without storing them all.
+* A generator makes one value at a time, and only when you ask.
+def squares():
+    n = 1
+    while True:
+        yield n * n  # Hand out {n * n} and pause.
+        n += 1  # Woken up again. Now n = {n}.
+gen = squares()  # Nothing has been calculated yet.
+a = next(gen)
+b = next(gen)
+c = next(gen)  # We asked three times and got {a}, {b} and {c}.
+total = sum(x for x in range(1000))  # Add up 1000 numbers with only one in memory at a time: {total}.
+= (a, b, c) == (1, 4, 9)
+- gen
+@601
+? Add something to a function without changing its code.
+* A decorator takes a function and returns a new one that does a bit more.
+log = []
+def loud(f):
+    def wrapper(x):
+        log.append(f"calling {f.__name__}({x})")  # Before: write down "{log[-1]}".
+        answer = f(x)
+        log.append(f"got {answer}")  # After: write down "{log[-1]}".
+        return answer
+    return wrapper
+@loud
+def double(x):
+    return x * 2  # The original function runs: {x} × 2 = {result}.
+y = double(21)  # @loud means double = loud(double). So we called the wrapper, and got {y}.
+= y == 42 and len(log) == 2
+@602
+? Make sure that something is always closed, even after an error.
+* "with" runs the clean-up code whatever happens.
+log = []
+class Door:
+    def __enter__(self):
+        log.append("open")  # with begins: open the door.
+        return self
+    def __exit__(self, kind, error, trace):
+        log.append("close")  # with ends: close the door. Was there an error? {error}.
+        return False
+with Door():
+    log.append("walk in")  # Inside the block.
+try:
+    with Door():
+        log.append("trip")  # Inside, and now something goes wrong.
+        raise ValueError("ouch")
+except ValueError as e:
+    log.append("handled")  # The error arrives here, after the door was closed.
+= log == ["open", "walk in", "close", "open", "trip", "close", "handled"]
+@603
+? Write a function that takes any number of arguments.
+* *args collects the extra values in a tuple, and **kwargs collects the named ones in a dict.
+def order(name, *args, **kwargs):
+    return name, args, kwargs  # name = {name}, args = {args}, kwargs = {kwargs}.
+a = order("Ali")
+b = order("Sara", "pizza", "tea")
+c = order("Omar", "soup", spicy=True, table=4)
+extras = ["cake", "milk"]
+options = {"table": 9}
+d = order("Zoe", *extras, **options)  # The stars also work the other way: they unpack a list and a dict into a call.
+= b[1] == ("pizza", "tea") and c[2] == {"spicy": True, "table": 4} and d == ("Zoe", ("cake", "milk"), {"table": 9})
+@604
+? Why does this function remember things from earlier calls?
+* A default value is created once, when the function is defined. All calls share it.
+def add_bad(x, basket=[]):
+    basket.append(x)
+    return basket  # The basket now holds {basket}.
+a = add_bad("apple")
+b = add_bad("bread")  # We expected ["bread"], but got {b}. It is the same list again.
+shared = a is b  # Are they the same object? {shared}.
+def add_good(x, basket=None):
+    if basket is None:  # Nobody gave a basket, so make a new one. ||
+        basket = []
+    basket.append(x)
+    return basket  # A fresh basket: {basket}.
+c = add_good("apple")
+d = add_good("bread")
+= shared and c == ["apple"] and d == ["bread"]
+@605
+? Make your own type that works with + and print.
+* Methods with two underscores tell Python what to do for +, == and str().
+class Money:
+    def __init__(self, amount):
+        self.amount = amount  # A new Money object with {amount}.
+    def __add__(self, other):
+        return Money(self.amount + other.amount)  # a + b calls __add__: {self.amount} + {other.amount}.
+    def __eq__(self, other):
+        return self.amount == other.amount  # a == b calls __eq__: {result}.
+    def __str__(self):
+        return f"Rs {self.amount}"  # str(a) calls __str__: "{result}".
+a, b = Money(50), Money(20)
+c = a + b
+text = str(c)
+same = c == Money(70)
+= text == "Rs 70" and same
+@606
+? Two Python threads share one lock. What does that feel like?
+* The interpreter switches between threads every few milliseconds. Only one runs at any moment.
+work = {"T1": 3, "T2": 3}
+holder, ticks, timeline = "T1", 0, []
+while any(work.values()):
+    if work[holder]:
+        work[holder] -= 1
+        timeline.append(holder)  # {holder} holds the GIL and does one piece. {work[holder]} left.
+    ticks += 1
+    holder = "T2" if holder == "T1" else "T1"  # Time is up. The GIL goes to {holder}.
+alone = 6  # Six pieces took {len(timeline)} turns, exactly as long as with one thread ({alone}).
+processes = max(3, 3)  # Two processes have two interpreters and two GILs, so they need only {processes} turns.
+= len(timeline) == alone and processes == 3
+@607
+? Wait for three slow things at the same time, with one thread.
+* await says: I am waiting, let someone else run. gather starts them together.
+log, clock = [], 0
+def fetch(name, seconds):
+    log.append(f"{name} asked")  # {name}: await the network. It needs {seconds} seconds, so let others run.
+    yield seconds
+    log.append(f"{name} ready")  # {name} is ready at second {clock}.
+jobs = {}
+for name, s in [("news", 3), ("mail", 1), ("maps", 2)]:
+    task = fetch(name, s)
+    jobs[next(task)] = task
+for when in sorted(jobs):
+    clock = when
+    next(jobs[when], None)
+together, one_by_one = clock, 3 + 1 + 2  # asyncio.gather took {together} seconds. One after the other would be {one_by_one}.
+= together == 3 and log[-1] == "news ready"
+- jobs task
+@608
+? What do * and & mean in C++?
+* In a type, & makes a second name and * holds an address. In front of a variable, & gives the address and * follows it.
+%cpp
+void byValue(int x) { x = 99; }
+void byRef(int& x) { x = 99; }
+void byPointer(int* x) { *x = 77; }
+int main() {
+    int n = 5;
+    byValue(n);
+    cout << n << " ";
+    byRef(n);
+    cout << n << " ";
+    byPointer(&n);
+    cout << n;
+}
+~ 5 | n=5 | n is 5.
+~ 6 | x="a copy: 5" | byValue gets a copy of n.
+~ 1 | x="a copy: 99" | It changes only its copy.
+~ 7 | -x; n=5; output="5" | n is still 5.
+~ 8 | x="another name for n" | byRef gets n itself under another name.
+~ 2 | n=99 | Changing x changes n.
+~ 9 | -x; output="5 99" | n is 99 now.
+~ 10 | x="the address of n" | &n is the address of n.
+~ 3 | n=77 | *x follows the address and changes n.
+~ 11 | -x; output="5 99 77" | n is 77.
+= 5 99 77
+@609
+? How does C++ clean up without a garbage collector?
+* Tie the resource to an object. When the object goes out of scope, its destructor cleans up.
+%cpp
+struct File {
+    string name;
+    File(string n) : name(n) { cout << "open " << name << ". "; }
+    ~File() { cout << "close " << name << ". "; }
+};
+int main() {
+    File a("log");
+    {
+        File b("temp");
+        cout << "work. ";
+    }
+    cout << "end. ";
+}
+~ 7 | open_files=["log"] | a is created. Its constructor opens the file.
+~ 9 | open_files=["log", "temp"] | b opens a second file.
+~ 10 | | Work with both files.
+~ 11 | open_files=["log"] | b goes out of scope, so its destructor closes the file. This happens even if there is an error.
+~ 12 | | The last line of main.
+~ 13 | open_files=[] | main ends, and a closes its file as well.
+= open log. open temp. work. close temp. end. close log.
+@610
+? Write a function once and use it for every type.
+* A template is a recipe. The compiler makes a real function for each type you use.
+%cpp
+template <typename T>
+T biggest(T a, T b) {
+    return a > b ? a : b;
+}
+int main() {
+    cout << biggest(3, 7) << " ";
+    cout << biggest(2.5, 1.5) << " ";
+    cout << biggest(string("ant"), string("bee"));
+}
+~ 1 | | T stands for a type we don't know yet.
+~ 6 | T="int"; made=["biggest<int>"] | 3 and 7 are ints, so the compiler makes a version for int.
+~ 3 | T="int"; a=3; b=7 | 7 is bigger.
+~ 7 | T="double"; a=2.5; b=1.5; made=["biggest<int>", "biggest<double>"] | Another version, for double. It returns 2.5.
+~ 8 | T="string"; a="ant"; b="bee"; made=["biggest<int>", "biggest<double>", "biggest<string>"] | And one for string. "bee" comes after "ant".
+= 7 2.5 bee
+@611
+? You hold an Animal pointer. Which speak() is called?
+* With virtual, the real object decides while the program runs. Every object carries a link to its own functions.
+%cpp
+struct Animal {
+    virtual string speak() { return "..."; }
+    string kind() { return "animal"; }
+};
+struct Dog : Animal {
+    string speak() override { return "woof"; }
+    string kind() { return "dog"; }
+};
+int main() {
+    Dog d;
+    Animal* a = &d;
+    cout << a->speak() << " ";
+    cout << a->kind();
+}
+~ 10 | d="Dog, its table: speak → Dog::speak" | A Dog is made. It carries a hidden link to the table of its virtual functions.
+~ 11 | a="Animal* → d" | a only knows that it points to some Animal.
+~ 12 | looks_up="the table of the real object" | speak is virtual, so look in the table of the object.
+~ 6 | output="woof" | The table says Dog::speak.
+~ 13 | looks_up="the type of the pointer" | kind is not virtual, so the type of the pointer decides.
+~ 3 | output="woof animal" | Animal::kind is called, although it is a dog.
+= woof animal
+@612
+? Your class owns memory. Which special functions must you write?
+* If you need one of destructor, copy and move, you usually need all five.
+%cpp
+struct Box {
+    int* p;
+    Box(int v) : p(new int(v)) {}
+    ~Box() { delete p; }
+    Box(const Box& o) : p(new int(*o.p)) { cout << "copy "; }
+    Box& operator=(const Box& o) { *p = *o.p; cout << "copy= "; return *this; }
+    Box(Box&& o) : p(o.p) { o.p = nullptr; cout << "move "; }
+    Box& operator=(Box&& o) { swap(p, o.p); cout << "move= "; return *this; }
+};
+int main() {
+    Box a(1);
+    Box b = a;
+    b = a;
+    Box c = move(a);
+    c = Box(9);
+    cout << *c.p;
+}
+~ 11 | heap=["1"]; a="→ 1" | a owns a number on the heap.
+~ 12 | heap=["1", "1"]; b="→ its own 1" | Copy constructor: b gets its own copy. Without it, both would delete the same memory.
+~ 13 | output="copy copy=" | Copy assignment: b exists already and takes over the value.
+~ 14 | a="empty"; c="→ 1"; output="copy copy= move" | Move constructor: c steals the memory of a.
+~ 15 | c="→ 9"; output="copy copy= move move=" | Move assignment: c takes the memory of the temporary Box(9).
+~ 16 | output="copy copy= move move= 9" | c holds 9.
+~ 4 | heap=[] | At the end, each destructor deletes its own memory exactly once.
+= copy copy= move move= 9
+@613
+? Return a huge vector from a function. Is it copied?
+* No. C++ builds it in place or moves it. std::move says: you may empty this one.
+%cpp
+vector<string> build() {
+    vector<string> v;
+    string s = "a very long text that lives on the heap";
+    v.push_back(s);
+    v.push_back(move(s));
+    cout << s.size() << " ";
+    return v;
+}
+int main() {
+    auto list = build();
+    cout << list.size() << " " << (list[0] == list[1]);
+}
+~ 10 | | Call build().
+~ 2 | v=[] | An empty vector.
+~ 3 | s="39 letters" | A long text.
+~ 4 | v=["copy of the text"] | push_back(s) makes a copy, because s is still needed.
+~ 5 | v=["copy of the text", "the text itself"]; s="empty" | move(s) hands over the text without copying the letters.
+~ 6 | output="0" | s is empty now. Don't use its value any more.
+~ 7 | | The vector is not copied. The caller gets it directly.
+~ 11 | -v; -s; list=["the text", "the text"]; output="0 2 1" | list has 2 texts, and they are equal.
+= 0 2 1
+@614
+? Go through any container in the same way.
+* An iterator points to one item. ++ goes to the next, * reads it, and end() is one past the last.
+%cpp
+int main() {
+    vector<int> v = {4, 8, 15};
+    auto it = v.begin();
+    cout << *it << " ";
+    ++it;
+    cout << *it << " ";
+    ++it; ++it;
+    cout << (it == v.end()) << " ";
+    for (int x : v) cout << x << " ";
+    cout << *find(v.begin(), v.end(), 15);
+}
+~ 2 | v=[4, 8, 15] | Three numbers.
+~ 3 | it="→ position 0" | begin() points to the first one.
+~ 4 | output="4" | *it reads 4.
+~ 5 | it="→ position 1" | ++it goes to the next one.
+~ 6 | output="4 8" | It reads 8.
+~ 7 | it="→ one past the end" | Two more steps.
+~ 8 | output="4 8 1" | Now it equals end(). There is nothing to read here.
+~ 9 | output="4 8 1 4 8 15" | A for loop does the same with begin() and end() in the background.
+~ 10 | output="4 8 1 4 8 15 15" | find and sort also work with iterators, so they fit every container.
+= 4 8 1 4 8 15 15
+@615
+? Write a small function right where you need it.
+* The square brackets say what it takes along: [x] a copy, [&x] the variable itself.
+%cpp
+int main() {
+    int bonus = 10;
+    auto copy = [bonus](int x) { return x + bonus; };
+    auto live = [&bonus](int x) { return x + bonus; };
+    bonus = 100;
+    cout << copy(1) << " " << live(1) << " ";
+    vector<int> v = {3, 1, 2};
+    sort(v.begin(), v.end(), [](int a, int b) { return a > b; });
+    cout << v[0] << v[1] << v[2];
+}
+~ 2 | bonus=10 | bonus is 10.
+~ 3 | copy="holds its own bonus = 10" | [bonus] takes a copy at this moment.
+~ 4 | live="looks at the real bonus" | [&bonus] takes the variable itself.
+~ 5 | bonus=100 | Now bonus changes.
+~ 6 | output="11 101" | copy still adds 10, and live adds 100.
+~ 7 | v=[3, 1, 2] | A vector to sort.
+~ 8 | v=[3, 2, 1] | The lambda says which one comes first: the bigger one.
+~ 9 | output="11 101 321" | Sorted from big to small.
+= 11 101 321
+@616
+? Three smart pointers. Which one do you need?
+* unique_ptr has one owner, shared_ptr counts its owners, and weak_ptr only looks.
+%cpp
+int main() {
+    auto u = make_unique<int>(1);
+    auto u2 = move(u);
+    cout << (u == nullptr) << " ";
+    auto s = make_shared<int>(2);
+    weak_ptr<int> w = s;
+    cout << s.use_count() << " ";
+    if (auto p = w.lock()) cout << *p << " ";
+    s.reset();
+    cout << w.expired();
+}
+~ 2 | u="→ 1" | unique_ptr: u is the only owner.
+~ 3 | u="empty"; u2="→ 1" | It can't be copied, only handed over.
+~ 4 | output="1" | u is empty: true.
+~ 5 | s="→ 2"; owners=1 | shared_ptr counts its owners.
+~ 6 | w="looks at 2"; owners=1 | weak_ptr looks at it but does not count as an owner.
+~ 7 | output="1 1" | Still one owner.
+~ 8 | output="1 1 2" | lock() asks: is it still there? Yes, so read 2.
+~ 9 | s="empty"; owners=0 | The only owner lets go, and the number is deleted.
+~ 10 | w="expired"; output="1 1 2 1" | The weak_ptr notices that it is gone, instead of crashing.
+= 1 1 2 1
+@617
+? In C++, some mistakes have no error message. Then what happens?
+* Anything may happen. The compiler assumes that you never do it, so check for yourself.
+%cpp
+int safe_get(const vector<int>& v, int i) {
+    if (i < 0 || i >= (int)v.size()) return -1;
+    return v[i];
+}
+int main() {
+    vector<int> v = {1, 2, 3};
+    cout << safe_get(v, 1) << " " << safe_get(v, 7) << " ";
+    try {
+        v.at(7);
+    } catch (const out_of_range&) {
+        cout << "caught";
+    }
+}
+~ 6 | v=[1, 2, 3] | Three numbers. v[7] would be undefined: it may crash, or show nonsense, or seem to work.
+~ 7 | i=1 | Ask for position 1.
+~ 2 | i=1; ok="true" | 1 is inside, so go on.
+~ 3 | output="2" | Read 2.
+~ 2 | i=7; ok="false" | 7 is outside. Our check returns −1 instead of reading foreign memory.
+~ 9 | -ok | at() checks for you.
+~ 11 | output="2 -1 caught" | It throws an error that you can catch. Tools like -fsanitize=undefined find such bugs too.
+= 2 -1 caught
+@618
+? What does "each value has one owner" mean in Rust?
+* Assigning a String moves it. When the owner goes out of scope, the value is dropped.
+%rust
+fn take(s: String) -> usize {
+    s.len()
+}
+fn main() {
+    let a = String::from("rust");
+    let b = a;
+    let n = take(b);
+    let c = String::from("again");
+    {
+        let d = c.clone();
+        println!("{}", d);
+    }
+    println!("{} {}", n, c);
+}
+~ 5 | a="owns \"rust\"" | a owns the text.
+~ 6 | a="moved"; b="owns \"rust\"" | The text moves to b. a can't be used any more.
+~ 7 | b="moved"; s="owns \"rust\"" | It moves into the function.
+~ 2 | n=4 | The function counts 4 letters.
+~ 3 | -s | s goes out of scope here, and the text is dropped.
+~ 8 | c="owns \"again\"" | A new text.
+~ 10 | d="owns its own \"again\"" | clone makes a second text.
+~ 12 | -d; output="again" | The block ends and d is dropped. c is not affected.
+~ 13 | output="again / 4 again" | c still works.
+= again / 4 again
+@619
+? Lend a value instead of giving it away.
+* Either many may read, or exactly one may write. Never both at the same time.
+%rust
+fn add(list: &mut Vec<i32>, x: i32) {
+    list.push(x);
+}
+fn total(list: &Vec<i32>) -> i32 {
+    list.iter().sum()
+}
+fn main() {
+    let mut v = vec![1, 2];
+    let a = &v;
+    let b = &v;
+    println!("{} {}", a.len(), b.len());
+    add(&mut v, 5);
+    println!("{}", total(&v));
+}
+~ 8 | v=[1, 2] | v owns the list.
+~ 9 | readers=["a"] | a borrows it for reading.
+~ 10 | readers=["a", "b"] | b as well. Any number of readers is fine.
+~ 11 | readers=[]; output="2 2" | This is the last use of a and b, so their loans end here.
+~ 12 | writer="list in add" | &mut lends it for writing. That is only allowed because nobody is reading now.
+~ 2 | v=[1, 2, 5] | The function changes the list of its caller.
+~ 13 | -writer; readers=["list in total"]; output="2 2 / 8" | total reads it: 1 + 2 + 5 = 8.
+= 2 2 / 8
+@620
+? A struct holds a reference. How long may it live?
+* Not longer than what it points to. 'a is the name for that time span.
+%rust
+struct Quote<'a> {
+    text: &'a str,
+}
+impl<'a> Quote<'a> {
+    fn first_word(&self) -> &'a str {
+        self.text.split(' ').next().unwrap()
+    }
+}
+fn main() {
+    let book = String::from("Read the docs");
+    let word;
+    {
+        let q = Quote { text: &book };
+        word = q.first_word();
+    }
+    println!("{}", word);
+}
+~ 1 | | A Quote<'a> only points to text. It may not outlive that text.
+~ 10 | book="owns \"Read the docs\"" | book owns the text until the end of main.
+~ 13 | q="text → book" | q points into book.
+~ 5 | | The return type &'a str says: the word lives as long as the text, not only as long as q.
+~ 14 | word="→ \"Read\" inside book" | word points into book, not into q.
+~ 15 | -q | q is gone, but the word is still fine.
+~ 16 | output="Read" | It prints Read.
+= Read
+@621
+? Different types can do the same thing. How do you say that in Rust?
+* A trait is a list of abilities. Any type that has them can be used.
+%rust
+trait Shape {
+    fn area(&self) -> f64;
+    fn describe(&self) -> String { format!("area {}", self.area()) }
+}
+struct Square(f64);
+struct Rect(f64, f64);
+impl Shape for Square { fn area(&self) -> f64 { self.0 * self.0 } }
+impl Shape for Rect { fn area(&self) -> f64 { self.0 * self.1 } }
+fn main() {
+    let shapes: Vec<Box<dyn Shape>> = vec![Box::new(Square(3.0)), Box::new(Rect(2.0, 5.0))];
+    for s in &shapes {
+        println!("{}", s.describe());
+    }
+}
+~ 2 | | A Shape must be able to work out its area.
+~ 3 | | describe comes for free, because it only needs area.
+~ 7 | Square="can do Shape" | Square says how it works out its area.
+~ 8 | Rect="can do Shape" | So does Rect.
+~ 10 | shapes=["Square 3", "Rect 2 × 5"] | A list may hold both, because both are Shapes.
+~ 12 | s="Square 3"; output="area 9" | The square answers 9.
+~ 12 | s="Rect 2 × 5"; output="area 9 / area 10" | The rectangle answers 10.
+= area 9 / area 10
+@622
+? A message can be one of several kinds, each with its own data.
+* An enum lists the kinds. match makes you handle every one of them.
+%rust
+enum Message {
+    Quit,
+    Move { x: i32, y: i32 },
+    Write(String),
+}
+fn handle(m: Message) -> String {
+    match m {
+        Message::Quit => "bye".to_string(),
+        Message::Move { x, y } if x == y => format!("diagonal {}", x),
+        Message::Move { x, y } => format!("go {},{}", x, y),
+        Message::Write(text) => text,
+    }
+}
+fn main() {
+    println!("{}", handle(Message::Move { x: 2, y: 5 }));
+    println!("{}", handle(Message::Write("hi".into())));
+    println!("{}", handle(Message::Quit));
+}
+~ 15 | m="Move x=2 y=5" | The first message is a Move.
+~ 8 | m="Move x=2 y=5" | Not Quit.
+~ 9 | m="Move x=2 y=5" | It is a Move, but 2 is not 5, so the extra condition fails.
+~ 10 | x=2; y=5; output="go 2,5" | This arm fits. It takes x and y out of the message.
+~ 16 | -x; -y; m="Write \"hi\"" | The second message is a Write.
+~ 11 | text="hi"; output="go 2,5 / hi" | The text is taken out.
+~ 17 | -text; m="Quit" | The last one is Quit.
+~ 8 | output="go 2,5 / hi / bye" | If you forget one kind, the program does not compile.
+= go 2,5 / hi / bye
+@623
+? Rust has no null and no exceptions. How do you say "nothing" or "it failed"?
+* Option is Some or None. Result is Ok or Err. The type forces you to look.
+%rust
+fn find(names: &[&str], who: &str) -> Option<usize> {
+    names.iter().position(|n| *n == who)
+}
+fn half(text: &str) -> Result<i32, String> {
+    let n: i32 = text.parse().map_err(|_| format!("'{}' is no number", text))?;
+    Ok(n / 2)
+}
+fn main() {
+    let names = ["ali", "sara"];
+    println!("{:?} {:?}", find(&names, "sara"), find(&names, "bob"));
+    println!("{}", find(&names, "bob").unwrap_or(99));
+    println!("{:?}", half("10"));
+    println!("{:?}", half("ten"));
+}
+~ 10 | who="sara" | Look for sara.
+~ 2 | answer="Some(1)" | She is at position 1, so the answer is Some(1).
+~ 2 | who="bob"; answer="None" | Bob is not there: None. It can't be mistaken for a position.
+~ 11 | answer=99 | unwrap_or gives a replacement for None.
+~ 12 | -who; text="10" | Now a function that can fail.
+~ 6 | answer="Ok(5)" | 10 is a number, and half of it is 5.
+~ 13 | text="ten" | This one is not a number.
+~ 5 | answer="Err('ten' is no number)" | The ? leaves the function at once and passes the error on.
+= Some(1) None / 99 / Ok(5) / Err("'ten' is no number")
+@624
+? Work through a list with small steps instead of a loop.
+* map and filter only describe the work. Nothing happens until something like collect or sum asks.
+%rust
+fn main() {
+    let v = vec![1, 2, 3, 4, 5, 6];
+    let plan = v.iter().filter(|x| *x % 2 == 0).map(|x| x * x);
+    let squares: Vec<i32> = plan.collect();
+    println!("{:?}", squares);
+    let first = v.iter().map(|x| x * 10).find(|x| *x > 25);
+    println!("{:?}", first);
+}
+~ 2 | v=[1, 2, 3, 4, 5, 6] | Six numbers.
+~ 3 | plan="even numbers, squared" | This is only a plan. No number was touched.
+~ 4 | item=1 | collect asks for items. 1 is odd and falls out.
+~ 4 | item=2; squares=[4] | 2 is even: 4.
+~ 4 | item=4; squares=[4, 16] | 4 gives 16.
+~ 4 | item=6; squares=[4, 16, 36] | 6 gives 36.
+~ 5 | -item; output="[4, 16, 36]" | Finished.
+~ 6 | item=1 | Another chain: 10 is not above 25.
+~ 6 | item=2 | 20 is not either.
+~ 6 | item=3; first="Some(30)" | 30 is. It stops here and never looks at 4, 5 and 6.
+~ 7 | | It prints Some(30).
+= [4, 16, 36] / Some(30)
+@625
+? Three ways to keep a value on the heap in Rust.
+* Box has one owner, Rc counts owners in one thread, and Arc counts safely across threads.
+%rust
+use std::rc::Rc;
+use std::sync::Arc;
+use std::thread;
+fn main() {
+    let b = Box::new(5);
+    println!("{}", *b + 1);
+    let r = Rc::new(String::from("shared"));
+    let r2 = Rc::clone(&r);
+    println!("{} {}", Rc::strong_count(&r), r2);
+    let a = Arc::new(vec![1, 2, 3]);
+    let a2 = Arc::clone(&a);
+    let h = thread::spawn(move || a2.iter().sum::<i32>());
+    println!("{} {}", h.join().unwrap(), a.len());
+}
+~ 5 | b="Box → 5" | Box: the 5 is on the heap, and b is its only owner.
+~ 6 | output="6" | Use it like a normal value.
+~ 7 | r="Rc → \"shared\""; owners=1 | Rc: a value with a counter.
+~ 8 | r2="Rc → the same text"; owners=2 | clone does not copy the text. It only counts one more.
+~ 9 | output="6 / 2 shared" | Two owners, one text.
+~ 10 | -r; -r2; a="Arc → [1, 2, 3]"; owners=1 | Arc is the same, but its counter is safe for threads.
+~ 11 | a2="Arc → the same list"; owners=2 | A second handle for the thread.
+~ 12 | thread="sums the list" | The thread takes a2. With Rc this would not compile.
+~ 13 | -a2; owners=1; output="6 / 2 shared / 6 3" | The thread answers 6, and we still have our list of 3.
+= 6 / 2 shared / 6 3
+@626
+? What does async do in Rust?
+* An async function returns a future: a plan that does nothing until something polls it.
+%rust
+use std::future::Future;
+use std::pin::{pin, Pin};
+use std::task::{Context, Poll, Waker};
+struct Tea(u32);
+impl Future for Tea {
+    type Output = &'static str;
+    fn poll(mut self: Pin<&mut Self>, _cx: &mut Context) -> Poll<&'static str> {
+        if self.0 == 0 { return Poll::Ready("tea"); }
+        self.0 -= 1;
+        Poll::Pending
+    }
+}
+async fn breakfast() -> String { format!("{} and bread", Tea(2).await) }
+fn main() {
+    let mut plan = pin!(breakfast());
+    let mut cx = Context::from_waker(Waker::noop());
+    let mut polls = 0;
+    loop {
+        polls += 1;
+        if let Poll::Ready(meal) = plan.as_mut().poll(&mut cx) {
+            println!("{} after {} polls", meal, polls);
+            break;
+        }
+    }
+}
+~ 15 | plan="not started" | Calling breakfast() only makes a plan. Nothing runs yet.
+~ 18 | polls=0 | A tiny runtime. Normally a library like tokio does this.
+~ 19 | polls=1; plan="waiting for tea" | Poll the plan for the first time.
+~ 10 | tea_needs=1 | The tea is not ready: Pending. The program could do something else now.
+~ 19 | polls=2 | Ask again.
+~ 10 | tea_needs=0 | Still Pending.
+~ 19 | polls=3 | Ask a third time.
+~ 8 | tea="ready" | The tea is ready.
+~ 13 | plan="finished" | The function continues after its await and finishes.
+~ 21 | output="tea and bread after 3 polls" | Done.
+= tea and bread after 3 polls
+@627
+? A function remembers a variable of a function that has already ended.
+* It carries its surroundings along. Each call makes new, separate surroundings.
+%js
+function counter() {
+  let n = 0;
+  return () => {
+    n = n + 1;
+    return n;
+  };
+}
+const a = counter();
+const b = counter();
+console.log(a(), a(), b(), a());
+~ 8 | | Call counter() for the first time.
+~ 2 | n_of_a=0 | It makes its own n.
+~ 3 | a="function + its n" | The inner function is returned, and takes n along.
+~ 9 | n_of_b=0; b="function + its own n" | A second call makes a second, separate n.
+~ 4 | n_of_a=1 | a() raises its n to 1.
+~ 4 | n_of_a=2 | a() again: 2.
+~ 4 | n_of_b=1 | b() has its own n: 1.
+~ 4 | n_of_a=3 | a() goes on where it was: 3.
+~ 10 | output="1 2 1 3" | Nobody can reach n from outside. Only the function can.
+= 1 2 1 3
+@628
+? The value of "this" depends on how you call a function.
+* Look left of the dot at the moment of the call. An arrow function has no this of its own.
+%js
+"use strict";
+const user = {
+  name: "Ali",
+  hi() { return this ? this.name : "lost"; },
+  later() { return [1].map(() => this.name)[0]; },
+};
+console.log(user.hi());
+const f = user.hi;
+console.log(f());
+const g = user.hi.bind({ name: "Sara" });
+console.log(g());
+console.log(user.later());
+~ 7 | this="user" | user.hi(): user stands left of the dot, so this is user.
+~ 4 | output="Ali" | this.name is Ali.
+~ 8 | f="the bare function" | Take the function out of the object.
+~ 9 | this="undefined" | f(): nothing stands left of a dot, so this is lost.
+~ 4 | output="Ali lost" | A classic mistake, for example with button clicks.
+~ 10 | g="hi, fixed to Sara" | bind fixes this for good.
+~ 11 | this="{ name: Sara }"; output="Ali lost Sara" | g() says Sara.
+~ 12 | this="user" | user.later() is called on user.
+~ 5 | output="Ali lost Sara Ali" | The arrow inside uses the this around it: user.
+= Ali / lost / Sara / Ali
+@629
+? Where does JavaScript look when an object does not have something?
+* In its prototype, then in the prototype of that, until the chain ends.
+%js
+const animal = { legs: 4, speak() { return this.sound; } };
+const dog = Object.create(animal);
+dog.sound = "woof";
+const puppy = Object.create(dog);
+console.log(puppy.speak(), puppy.legs);
+puppy.legs = 3;
+console.log(puppy.legs, dog.legs);
+console.log(puppy.wings);
+~ 1 | animal="legs, speak" | animal has legs and speak.
+~ 2 | dog="empty → animal" | dog is empty, but its prototype is animal.
+~ 3 | dog="sound → animal" | dog gets a sound.
+~ 4 | puppy="empty → dog → animal" | puppy points to dog.
+~ 5 | looks_in=["puppy", "dog", "animal"] | speak is not in puppy and not in dog, but in animal.
+~ 5 | output="woof 4" | this is puppy, so sound is found in dog. legs is found in animal.
+~ 6 | puppy="legs: 3 → dog → animal" | Writing always goes to the object itself.
+~ 7 | output="woof 4 / 3 4" | The dog keeps its 4 legs.
+~ 8 | looks_in=["puppy", "dog", "animal", "Object", "end"]; output="woof 4 / 3 4 / undefined" | Nobody has wings, so the answer is undefined.
+= woof 4 / 3 4 / undefined
+@630
+? Why can you use some things before the line that creates them?
+* Before running, JavaScript registers all names. Functions are ready, var is undefined, and let is locked.
+%js
+console.log(add(2, 3));
+console.log(typeof x);
+try { console.log(y); } catch (e) { console.log(e.name); }
+var x = 10;
+let y = 20;
+function add(a, b) { return a + b; }
+console.log(x, y);
+~ 1 | add="ready"; x="undefined"; y="locked" | Before line 1 runs, all names are registered.
+~ 1 | output="5" | add works already, because functions are lifted completely.
+~ 2 | output="5 / undefined" | var x exists, but has no value yet.
+~ 3 | output="5 / undefined / ReferenceError" | let y exists too, but using it before its line is an error.
+~ 4 | x=10 | Now x gets its value.
+~ 5 | y=20 | And y is unlocked.
+~ 7 | output="5 / undefined / ReferenceError / 10 20" | From here on everything is normal.
+= 5 / undefined / ReferenceError / 10 20
+@631
+? Timers, promises and await: in which order do they run?
+* All waiting promise work runs before the next timer, even promise work that is added in between.
+%js
+const out = [];
+setTimeout(() => out.push("timer"), 0);
+(async () => {
+  out.push("async start");
+  await null;
+  out.push("after await");
+})();
+Promise.resolve().then(() => out.push("then 1")).then(() => out.push("then 2"));
+out.push("main end");
+setTimeout(() => console.log(out.join(", ")), 5);
+~ 2 | timers=["timer"]; small=[] | The timer callback waits in the timer queue.
+~ 4 | out=["async start"] | An async function runs normally until its first await.
+~ 5 | small=["after await"] | At await, the rest goes into the queue for small tasks.
+~ 8 | small=["after await", "then 1"] | then 1 waits behind it.
+~ 9 | out=["async start", "main end"] | The main code finishes.
+~ 6 | out=["async start", "main end", "after await"]; small=["then 1"] | Small tasks first.
+~ 8 | out=["async start", "main end", "after await", "then 1"]; small=["then 2"] | then 1 runs and adds then 2.
+~ 8 | out=["async start", "main end", "after await", "then 1", "then 2"]; small=[] | then 2 still runs before the timer.
+~ 2 | out=["async start", "main end", "after await", "then 1", "then 2", "timer"]; timers=[] | Now it is the timer's turn.
+= async start, main end, after await, then 1, then 2, timer
+@632
+? A promise is a box for a value that comes later.
+* It starts as pending and becomes fulfilled or rejected, once and for all.
+%js
+const order = (ok) => new Promise((resolve, reject) => {
+  setTimeout(() => ok ? resolve("pizza") : reject(new Error("closed")), 1);
+});
+const main = async () => {
+  console.log(await order(true));
+  try {
+    await order(false);
+  } catch (e) {
+    console.log("sorry,", e.message);
+  }
+  console.log("done");
+};
+main();
+~ 5 | promise="pending" | Order a pizza. The promise is pending, and await pauses here.
+~ 2 | promise="fulfilled: pizza" | After a moment, resolve is called.
+~ 5 | output="pizza" | await hands out the value.
+~ 7 | promise="pending" | A second order.
+~ 2 | promise="rejected: closed" | This time reject is called.
+~ 9 | output="pizza / sorry, closed" | await turns that into a normal error, and catch handles it.
+~ 11 | output="pizza / sorry, closed / done" | The program goes on.
+= pizza / sorry, closed / done
+@633
+? Why is "5" == 5 true but "5" === 5 false?
+* == converts the values first, with strange rules. === never converts. Use ===.
+%js
+console.log("5" == 5, "5" === 5);
+console.log(0 == "", null == undefined, null == 0);
+console.log([] == false, NaN === NaN);
+const a = { x: 1 }, b = { x: 1 };
+console.log(a === b, a === a);
+~ 1 | left="\"5\" → 5"; right=5 | == turns the text "5" into the number 5, so it says true.
+~ 1 | left="\"5\""; right=5; output="true false" | === sees a text and a number: false.
+~ 2 | left="\"\" → 0"; right=0 | An empty text becomes 0, so 0 == "" is true.
+~ 2 | left="null"; right="0"; output="true true false" | null equals undefined, but not 0.
+~ 3 | left="[] → \"\" → 0"; right="false → 0"; output="true false" | An empty list equals false. And NaN never equals anything, not even itself.
+~ 5 | left="object a"; right="object b"; output="false true" | Objects are compared by identity. Two equal-looking objects are not the same one.
+= true false / true true false / true false / false true
+@634
+? Split a program into files that share only what they want to.
+* export hands something out, import takes it. A module runs only once, no matter how often it is imported.
+%js
+const cartSource = `
+  let items = [];
+  export const add = (x) => { items.push(x); return items.length; };
+  export const secretTotal = 42;
+`;
+const url = "data:text/javascript," + encodeURIComponent(cartSource);
+const first = await import(url);
+const second = await import(url);
+console.log(first.add("book"), second.add("pen"));
+console.log(first.items, first === second);
+~ 2 | items=[] | The module cart has a private list.
+~ 3 | exports=["add"] | It hands out the function add.
+~ 4 | exports=["add", "secretTotal"] | And a constant.
+~ 7 | first="cart module" | The first import runs the file.
+~ 8 | second="the same cart module" | The second import does not run it again. It gets the same module.
+~ 9 | items=["book", "pen"]; output="1 2" | Both use the same list, so the second add returns 2.
+~ 10 | output="1 2 / undefined true" | items was not exported, so nobody outside can see it.
+= 1 2 / undefined true
+@635
+? Change, select and add up lists without writing loops.
+* map changes every item, filter keeps some, and reduce makes one value out of all.
+%js
+const cart = [{ name: "pen", price: 2 }, { name: "book", price: 12 }, { name: "lamp", price: 30 }];
+const names = cart.map((x) => x.name);
+const big = cart.filter((x) => x.price > 10);
+const total = big.reduce((sum, x) => sum + x.price, 0);
+console.log(names.join(), big.length, total);
+~ 1 | cart=["pen 2", "book 12", "lamp 30"] | Three things in the cart.
+~ 2 | names=["pen", "book", "lamp"] | map: take the name of each one. Three in, three out.
+~ 3 | big=["book 12", "lamp 30"] | filter: keep those above 10.
+~ 4 | sum=0 | reduce starts with 0.
+~ 4 | sum=12 | Add the book: 12.
+~ 4 | sum=42 | Add the lamp: 42.
+~ 5 | -sum; total=42; output="pen,book,lamp 2 42" | The original cart was never changed.
+= pen,book,lamp 2 42
+@636
+? Write a function for any type, but keep the types safe.
+* T is a placeholder that TypeScript fills in. What goes in comes out as the same type.
+%ts
+function first<T>(items: T[]): T | undefined {
+  return items[0];
+}
+function longest<T extends { length: number }>(a: T, b: T): T {
+  return a.length >= b.length ? a : b;
+}
+const n = first([3, 5]);
+const s = first(["a", "b"]);
+console.log(n! + 1, s!.toUpperCase());
+console.log(longest("kiwi", "fig"), longest([1], [2, 3]).length);
+~ 1 | T="?" | T is not decided yet.
+~ 7 | T="number"; n=3 | We pass numbers, so T is number, and n is a number.
+~ 8 | T="string"; s="a" | Now T is string.
+~ 9 | output="4 A" | TypeScript knows that n can be added to, and that s has toUpperCase.
+~ 4 | T="anything with a length" | extends sets a condition: T must have a length.
+~ 10 | T="string"; output="4 A / kiwi 2" | Texts and lists have a length. longest(3, 5) would be an error before the program runs.
+= 4 A / kiwi 2
+@637
+? A value is a string or a number. How does TypeScript know which?
+* It follows your checks. After typeof, it knows the type inside that branch.
+%ts
+type Shape = { kind: "circle"; r: number } | { kind: "box"; w: number; h: number };
+function area(s: Shape): number {
+  if (s.kind === "circle") return 3 * s.r * s.r;
+  return s.w * s.h;
+}
+function show(x: string | number | null): string {
+  if (x === null) return "nothing";
+  if (typeof x === "string") return x.toUpperCase();
+  return x.toFixed(1);
+}
+console.log(show("hi"), show(2), show(null));
+console.log(area({ kind: "circle", r: 2 }), area({ kind: "box", w: 2, h: 5 }));
+~ 6 | x_can_be=["string", "number", "null"] | At first, x can be three things.
+~ 7 | x_can_be=["string", "number"] | null is handled, so two are left.
+~ 8 | x_can_be=["string"] | Inside this if, x is a string, so toUpperCase is allowed.
+~ 9 | x_can_be=["number"] | Only number is left, so toFixed is allowed.
+~ 11 | -x_can_be; output="HI 2.0 nothing" | All three cases work.
+~ 3 | s_can_be=["circle"] | The field kind tells the shapes apart. Here, s has an r.
+~ 4 | s_can_be=["box"] | After that it can only be a box, with w and h.
+~ 12 | output="HI 2.0 nothing / 12 10" | 12 and 10.
+= HI 2.0 nothing / 12 10
+@638
+? Turn a function with three inputs into three functions with one input.
+* Each call fixes one input and returns a function that waits for the next.
+def price(tax):
+    def with_discount(discount):
+        def final(amount):
+            return round(amount * (1 + tax) * (1 - discount), 2)  # Everything is here: {amount} with tax {tax} and discount {discount} = {result}.
+        return final  # The discount is fixed at {discount}. Waiting for the amount.
+    return with_discount  # The tax is fixed at {tax}. Waiting for the discount.
+in_pakistan = price(0.18)
+sale = in_pakistan(0.10)
+a = sale(100)
+b = sale(200)
+c = price(0.18)(0)(100)  # Or all at once: price(0.18)(0)(100) = {c}.
+= (a, b, c) == (106.2, 212.4, 118.0)
+@639
+? Functions can be passed around like numbers.
+* A higher-order function takes a function or returns one.
+def twice(f, x):
+    once = f(x)  # Use the function on {x}: {once}.
+    return f(once)  # Use it again on {once}: {result}.
+def adder(n):
+    return lambda x: x + n
+a = twice(lambda x: x * 3, 2)
+b = twice(adder(10), 5)
+def compose(f, g):
+    return lambda x: g(f(x))
+shout = compose(str.upper, lambda s: s + "!")
+c = shout("hello")  # Two functions joined into one: "{c}".
+= (a, b, c) == (18, 25, "HELLO!")
+@640
+? Why do some programs never change a value, but make a new one?
+* If nothing can change behind your back, you can trust what you have, and keep old versions.
+def add_bad(cart, x):
+    cart.append(x)
+    return cart
+def add_good(cart, x):
+    return cart + (x,)  # Make a new cart. The old one stays as it was: {result}.
+shared = ["pen"]
+backup = shared
+add_bad(shared, "book")
+spoiled = backup  # We wanted a backup, but it changed too: {spoiled}.
+v1 = ("pen",)
+v2 = add_good(v1, "book")
+v3 = add_good(v2, "lamp")
+history = [v1, v2, v3]  # Every version still exists, so undo is easy: {history}.
+= backup == ["pen", "book"] and v1 == ("pen",) and len(v3) == 3

@@ -86,12 +86,15 @@
 .ls-cats button:hover { background: var(--bg-hover); }
 .ls-cats button.on { background: var(--text); color: var(--bg); }
 .ls-list-rows { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
-.ls-list-rows li { display: grid; grid-template-columns: 56px 1fr auto; gap: 16px; align-items: baseline; padding: 15px 4px; border-bottom: 1px solid var(--line); transition: background .15s, padding .15s; }
-.ls-list-rows li:hover { background: var(--bg-elev); padding-left: 12px; }
+.ls-list-rows li a { display: grid; grid-template-columns: 56px 1fr auto; gap: 16px; align-items: baseline; padding: 15px 4px; border-bottom: 1px solid var(--line); transition: background .15s, padding .15s; }
+.ls-list-rows li a:hover { background: var(--bg-elev); padding-left: 12px; }
 .ls-list-rows .n { font: 13px ui-monospace, monospace; color: var(--text-2); }
 .ls-list-rows .t { font-size: 17px; font-weight: 500; letter-spacing: -.01em; }
 .ls-list-rows .c { font-size: 12.5px; color: var(--text-2); text-align: right; }
-.ls-list-rows li.none { display: block; color: var(--text-2); }
+.ls-list-rows li.none { padding: 15px 4px; color: var(--text-2); }
 .ls-more { align-self: center; margin-top: 12px; height: 44px; padding: 0 24px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--text); font: 600 14px inherit; font-family: inherit; cursor: pointer; }
 .ls-more:hover { background: var(--text); color: var(--bg); }
-@media (max-width: 640px) { .ls-list-rows li { grid-template-columns: 40px 1fr; } .ls-list-rows .c { display: none; } .ls-find span { display: none; } }
+@media (max-width: 640px) { .ls-list-rows li a { grid-template-columns: 40px 1fr; } .ls-list-rows .c { display: none; } .ls-find span { display: none; } }
+
+.ls-card { color: var(--text); }
+a.ls-card:hover .ls-art { background: var(--bg-chip); }

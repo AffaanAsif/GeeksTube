@@ -1,0 +1,744 @@
+@147
+? Put values into a binary tree and visit all of them.
+* Fill the tree level by level, so it stays wide and short.
+! O(n) | O(n)
+def insert(root, val):
+    q = deque([root])
+    while True:
+        node = q.popleft()  # Look at node {node.val}.
+        for side in ("left", "right"):
+            child = getattr(node, side)
+            if child is None:
+                setattr(node, side, TreeNode(val))  # The {side} of {node.val} is free, so put {val} there.
+                return root
+            q.append(child)
+> insert(tree([1, 2, 3, 4]), 5)
+= [1, 2, 3, 4, 5]
+@148
+? Visit the left side, then the node, then the right side.
+* In a search tree, this order gives you the values already sorted.
+! O(n) | O(height)
+out = []
+def inorder(node):
+    if node is None:
+        return
+    inorder(node.left)  # The left side of {node.val} is done.
+    out.append(node.val)  # Visit {node.val}: {out}.
+    inorder(node.right)  # The right side of {node.val} is done, so go back up.
+inorder(tree([4, 2, 6, 1, 3, 5, 7]))
+= out == [1, 2, 3, 4, 5, 6, 7]
+- tree
+@149
+? Visit the node first, then its left side, then its right side.
+* Good for copying a tree, because a parent always comes before its children.
+! O(n) | O(height)
+def preorder(root):
+    out, stack = [], [root]  # Start with the root on the stack.
+    while stack:
+        node = stack.pop()
+        out.append(node.val)  # Visit {node.val}: {out}.
+        if node.right:
+            stack.append(node.right)  # Save the right child {node.right.val} for later.
+        if node.left:
+            stack.append(node.left)  # The left child {node.left.val} is next.
+    return out  # The order is {result}.
+> preorder(tree([1, 2, 5, 3, 4, None, 6]))
+= [1, 2, 3, 4, 5, 6]
+@150
+? Visit both sides first and the node last.
+* Good for deleting or measuring, because children are finished before their parent.
+! O(n) | O(height)
+def postorder(node, out):
+    if node is None:
+        return out
+    postorder(node.left, out)
+    postorder(node.right, out)  # Both sides of {node.val} are done.
+    out.append(node.val)  # Now visit {node.val}: {out}.
+    return out
+> postorder(tree([6, 3, 5, 1, 2, None, 4]), [])
+= [1, 2, 3, 4, 5, 6]
+@151
+? Visit a tree level by level, from top to bottom.
+* Use a queue. Children join the back while the current level leaves the front.
+! O(n) | O(width)
+def level_order(root):
+    levels, q = [], deque([root])
+    while q:
+        level = []
+        for _ in range(len(q)):
+            node = q.popleft()
+            level.append(node.val)  # Visit {node.val}.
+            for child in (node.left, node.right):
+                if child:
+                    q.append(child)
+        levels.append(level)  # Level {len(levels)} is {level}.
+    return levels  # All levels: {result}.
+> level_order(tree([3, 9, 20, None, None, 15, 7]))
+= [[3], [9, 20], [15, 7]]
+@152
+? Read the levels like a snake: left to right, then right to left.
+* Walk normally, but on every second level add values to the front.
+! O(n) | O(width)
+def zigzag(root):
+    levels, q, forward = [], deque([root]), True
+    while q:
+        level = deque()
+        for _ in range(len(q)):
+            node = q.popleft()
+            if forward:  # Going right, so {node.val} is added at the end. || Going left, so {node.val} is added at the front.
+                level.append(node.val)
+            else:
+                level.appendleft(node.val)
+            q.extend(c for c in (node.left, node.right) if c)
+        levels.append(list(level))  # This level reads {levels[-1]}.
+        forward = not forward
+    return levels
+> zigzag(tree([1, 2, 3, 4, 5, 6, 7]))
+= [[1], [3, 2], [4, 5, 6, 7]]
+@153
+? How many levels does the tree have?
+* A tree is one level taller than its taller side.
+! O(n) | O(height)
+def depth(node):
+    if node is None:
+        return 0
+    left = depth(node.left)  # The left side of {node.val} is {left} deep.
+    right = depth(node.right)  # The right side of {node.val} is {right} deep.
+    return 1 + max(left, right)  # So from {node.val} down it is {result}.
+> depth(tree([3, 9, 20, None, None, 15, 7]))
+= 3
+@154
+? How close is the nearest leaf to the root?
+* Go level by level. The first leaf you meet is the nearest.
+! O(n) | O(width)
+def min_depth(root):
+    q = deque([(root, 1)])
+    while q:
+        node, d = q.popleft()  # Node {node.val} is on level {d}.
+        if not node.left and not node.right:  # It has no children, so it is the nearest leaf. || It has children, so keep going.
+            return d  # The nearest leaf is on level {result}.
+        q.extend((c, d + 1) for c in (node.left, node.right) if c)
+> min_depth(tree([5, 3, 8, 1, 4, None, 9, 0]))
+= 3
+@155
+? Is every node's left side about as tall as its right side?
+* Measure from the bottom up, and pass a warning upwards as soon as something is off.
+! O(n) | O(height)
+def height(node):
+    if node is None:
+        return 0
+    left, right = height(node.left), height(node.right)  # Below {node.val}: left is {left} tall, right is {right} tall.
+    if left == -1 or right == -1 or abs(left - right) > 1:  # That is out of balance. || The difference is at most 1. Fine.
+        return -1  # Send −1 up as a warning.
+    return 1 + max(left, right)  # {node.val} is {result} tall.
+def balanced(root):
+    return height(root) != -1  # Balanced: {result}.
+> balanced(tree([1, 2, 6, 3, 5, None, None, 4]))
+= False
+@156
+? Is the tree a mirror image of itself?
+* Compare the outside pair and the inside pair at every step.
+! O(n) | O(height)
+def mirror(a, b):
+    if not a and not b:
+        return True
+    if not a or not b or a.val != b.val:
+        return False  # These two do not match.
+    same = a.val  # {a.val} on the left matches {b.val} on the right.
+    return mirror(a.left, b.right) and mirror(a.right, b.left)  # Below this pair, the mirror holds: {result}.
+def symmetric(root):
+    return mirror(root.left, root.right)  # The tree is a mirror of itself: {result}.
+> symmetric(tree([1, 2, 2, 3, 4, 4, 3]))
+= True
+@157
+? Are two trees exactly the same?
+* Walk both at the same time and stop at the first difference.
+! O(n) | O(height)
+def same(p, q):
+    if not p and not q:
+        return True
+    if not p or not q:  # One tree has a node here and the other does not. ||
+        return False
+    if p.val != q.val:  # {p.val} and {q.val} are different. || Both have {p.val} here.
+        return False
+    return same(p.left, q.left) and same(p.right, q.right)  # Everything below {p.val} is the same: {result}.
+> same(tree([1, 2, 3, 4]), tree([1, 2, 3, None, 4]))
+= False
+@158
+? Turn a tree into its mirror image.
+* Swap the two children of every node.
+! O(n) | O(height)
+def invert(node):
+    if node is None:
+        return None
+    node.left, node.right = node.right, node.left  # Swap the children of {node.val}.
+    invert(node.left)
+    invert(node.right)
+    return node  # Everything below {node.val} is mirrored.
+> invert(tree([4, 2, 7, 1, 3, 6, 9]))
+= [4, 7, 2, 9, 6, 3, 1]
+@159
+? What is the longest path between any two nodes?
+* The longest path turns at some node. There it is left depth plus right depth.
+! O(n) | O(height)
+best = 0
+def depth(node):
+    global best
+    if node is None:
+        return 0
+    left, right = depth(node.left), depth(node.right)  # At {node.val}: {left} down the left, {right} down the right.
+    best = max(best, left + right)  # A path through {node.val} has {left + right} steps. Best {best}.
+    return 1 + max(left, right)
+depth(tree([1, 2, 3, 4, 5, None, None, 6]))
+= best == 4
+@160
+? Is there a path from the root to a leaf that adds up to the target?
+* Subtract each value on the way down. At a leaf, nothing should be left.
+! O(n) | O(height)
+def has_path(node, left):
+    if node is None:
+        return False
+    left -= node.val  # Use {node.val}. {left} still to go.
+    if not node.left and not node.right:  # {node.val} is a leaf, so {left} must be 0 here. || {node.val} has children, so go on.
+        return left == 0  # Did it work out? {result}.
+    return has_path(node.left, left) or has_path(node.right, left)  # Some path below {node.val} works: {result}.
+> has_path(tree([5, 4, 8, 11, None, 13, 4, 7, 2]), 22)
+= True
+@161
+? Find the path with the largest sum. It may start and end anywhere.
+* A side that adds up to less than zero is not worth taking.
+! O(n) | O(height)
+best = -math.inf
+def gain(node):
+    global best
+    if node is None:
+        return 0
+    left, right = max(0, gain(node.left)), max(0, gain(node.right))  # At {node.val}: the left adds {left}, the right adds {right}.
+    best = max(best, node.val + left + right)  # Turning here gives {node.val + left + right}. Best {best}.
+    return node.val + max(left, right)  # Upwards we can only pass one side: {result}.
+gain(tree([-10, 9, 20, None, None, 15, 7]))
+= best == 42
+@162
+? Two nodes have ancestors in common. Which one is the lowest?
+* If one is found on each side of a node, that node is the answer.
+! O(n) | O(height)
+def lca(node, p, q):
+    if node is None or node.val in (p, q):
+        return node
+    left, right = lca(node.left, p, q), lca(node.right, p, q)  # Below {node.val}: left found {left.val if left else "nothing"}, right found {right.val if right else "nothing"}.
+    if left and right:  # One on each side, so {node.val} is the answer. || Not on both sides.
+        return node
+    return left or right  # Pass {result.val if result else "nothing"} up.
+def lowest(root, p, q):
+    return lca(root, p, q).val  # The lowest common ancestor of {p} and {q} is {result}.
+> lowest(tree([3, 5, 1, 6, 2, 0, 8, None, None, 7, 4]), 6, 4)
+= 5
+@163
+? Is this tree a proper search tree?
+* Every node must stay between limits set by its ancestors, not only by its parent.
+! O(n) | O(height)
+def valid(node, low, high):
+    if node is None:
+        return True
+    if not low < node.val < high:  # {node.val} must be between {low} and {high}. It is not. || {node.val} is between {low} and {high}. Good.
+        return False  # Not a search tree.
+    return valid(node.left, low, node.val) and valid(node.right, node.val, high)
+> valid(tree([5, 2, 8, 1, 3, 4, 9]), -math.inf, math.inf)
+= False
+@164
+? Add and remove values in a search tree without breaking the order.
+* To delete a node with two children, replace it with the next bigger value.
+! O(height) | O(height)
+def insert(node, x):
+    if node is None:
+        return TreeNode(x)  # An empty place. {x} goes here.
+    if x < node.val:  # {x} is smaller than {node.val}, go left. || {x} is bigger than {node.val}, go right.
+        node.left = insert(node.left, x)
+    else:
+        node.right = insert(node.right, x)
+    return node
+def delete(node, x):
+    if x < node.val:
+        node.left = delete(node.left, x)
+    elif x > node.val:
+        node.right = delete(node.right, x)
+    elif not node.left or not node.right:
+        return node.left or node.right  # {x} has at most one child, so the child takes its place.
+    else:
+        nxt = node.right
+        while nxt.left:
+            nxt = nxt.left  # The next bigger value after {x} is {nxt.val}.
+        node.val = nxt.val  # Copy {nxt.val} over {x}.
+        node.right = delete(node.right, nxt.val)  # Now remove the old {nxt.val}.
+    return node
+root = tree([5, 3, 8, 1, 4, 7, 9])
+insert(root, 6)
+delete(root, 5)
+= inorder_list(root) == [1, 3, 4, 6, 7, 8, 9]
+@165
+? Find the k-th smallest value in a search tree.
+* Going left first visits the values in sorted order, so stop at the k-th.
+! O(height + k) | O(height)
+def kth(root, k):
+    stack, node = [], root
+    while True:
+        while node:
+            stack.append(node)  # Go left from {node.val}, but remember it.
+            node = node.left
+        node = stack.pop()
+        k -= 1  # Visit {node.val}. {k} more to go.
+        if k == 0:
+            return node.val  # The answer is {result}.
+        node = node.right
+> kth(tree([5, 3, 8, 2, 4, 7]), 3)
+= 4
+@166
+? Build a balanced search tree from a sorted list.
+* Take the middle as the root. Do the same with each half.
+! O(n) | O(log n)
+def build(a):
+    if not a:
+        return None
+    mid = len(a) // 2
+    node = TreeNode(a[mid])  # The middle of {a} is {a[mid]}.
+    node.left = build(a[:mid])
+    node.right = build(a[mid + 1:])  # {node.val} now has both of its sides.
+    return node
+> build([1, 2, 3, 4, 5, 6, 7])
+= [4, 2, 6, 1, 3, 5, 7]
+@167
+? Turn a tree into text, and turn the text back into the same tree.
+* Write a # for every empty place. Then the text has only one possible meaning.
+! O(n) | O(n)
+def save(node):
+    if node is None:
+        return "#"
+    return f"{node.val} {save(node.left)} {save(node.right)}"  # From {node.val} down: "{result}".
+def load(parts):
+    x = next(parts)
+    if x == "#":
+        return None
+    node = TreeNode(int(x))  # Read {x} and make a node.
+    node.left = load(parts)
+    node.right = load(parts)  # {x} is complete.
+    return node
+text = save(tree([1, 2, 3, None, None, 4]))  # The tree as text: "{text}".
+copy = load(iter(text.split()))
+= level_list(copy) == [1, 2, 3, 4]
+@168
+? Rebuild a tree from its preorder and inorder lists.
+* The first preorder value is the root. Its place in the inorder list splits left from right.
+! O(n²), O(n) with a lookup table | O(n)
+def build(pre, ino):
+    if not ino:
+        return None
+    root = TreeNode(pre.pop(0))
+    i = ino.index(root.val)  # {root.val} is the root. Left of it: {ino[:i]}. Right of it: {ino[i + 1:]}.
+    root.left = build(pre, ino[:i])
+    root.right = build(pre, ino[i + 1:])  # {root.val} has both sides now.
+    return root
+> build([3, 9, 20, 15, 7], [9, 3, 15, 20, 7])
+= [3, 9, 20, 15, 7]
+@169
+? Turn a tree into one long chain that leans to the right.
+* For each node, hang its right side under the last node of its left side, then move left to right.
+! O(n) | O(1)
+def flatten(root):
+    node = root
+    while node:
+        if node.left:  # {node.val} has a left side to move. || {node.val} has no left side.
+            last = node.left
+            while last.right:
+                last = last.right
+            last.right = node.right  # Hang the right side of {node.val} under {last.val}.
+            node.right, node.left = node.left, None  # Move the left side to the right.
+        node = node.right
+    return root
+> flatten(tree([1, 2, 5, 3, 4, None, 6]))
+= [1, 2, 3, 4, 5, 6]
+@170
+? Stand to the right of a tree. Which nodes can you see?
+* You see the last node of every level.
+! O(n) | O(width)
+def right_view(root):
+    seen, q = [], [root]
+    while q:
+        level = [n.val for n in q]  # This level is {level}.
+        seen.append(q[-1].val)  # From the right you see {seen[-1]}.
+        q = [c for n in q for c in (n.left, n.right) if c]
+    return seen  # The view is {result}.
+> right_view(tree([1, 2, 3, None, 5, None, 4, 6]))
+= [1, 3, 4, 6]
+@171
+? Group the nodes that stand in the same vertical line.
+* Going left is column −1, going right is column +1.
+! O(n log n) | O(n)
+def vertical(root):
+    cols, q = {}, deque([(root, 0)])
+    while q:
+        node, col = q.popleft()
+        cols.setdefault(col, []).append(node.val)  # {node.val} is in column {col}: {cols[col]}.
+        if node.left:
+            q.append((node.left, col - 1))
+        if node.right:
+            q.append((node.right, col + 1))
+    return [cols[c] for c in sorted(cols)]  # From left to right: {result}.
+> vertical(tree([3, 9, 8, 4, 0, 1, 7]))
+= [[4], [9], [3, 0, 1], [8], [7]]
+@172
+? Count the nodes of a complete tree without visiting them all.
+* If the left and right edges are equally long, the tree is full and a formula gives the count.
+! O(log² n) | O(log n)
+def count(node):
+    left, right, a, b = 0, 0, node, node
+    while a:
+        left, a = left + 1, a.left
+    while b:
+        right, b = right + 1, b.right
+    if left == right:  # Both edges are {left} long, so this part is full: 2^{left} − 1 nodes. || Edges are {left} and {right} long, so check both sides.
+        return 2 ** left - 1
+    return 1 + count(node.left) + count(node.right)  # From {node.val} down there are {result} nodes.
+> count(tree([1, 2, 3, 4, 5, 6]))
+= 6
+@173
+? A search tree got lopsided. Straighten it without losing the order.
+* A rotation lifts the middle node up. The sorted order stays exactly the same.
+! O(1) per rotation, O(log n) to insert | O(log n)
+def height(n):
+    return 1 + max(height(n.left), height(n.right)) if n else 0
+def rotate_left(x):
+    y = x.right
+    x.right, y.left = y.left, x  # {y.val} moves up and {x.val} moves down to its left.
+    return y
+def rotate_right(x):
+    y = x.left
+    x.left, y.right = y.right, x  # {y.val} moves up and {x.val} moves down to its right.
+    return y
+def insert(n, v):
+    if not n:
+        return TreeNode(v)  # Add {v}.
+    if v < n.val:
+        n.left = insert(n.left, v)
+    else:
+        n.right = insert(n.right, v)
+    lean = height(n.left) - height(n.right)
+    if lean > 1:  # {n.val} leans too far to the left. ||
+        if v > n.left.val:
+            n.left = rotate_left(n.left)
+        return rotate_right(n)
+    if lean < -1:  # {n.val} leans too far to the right. ||
+        if v < n.right.val:
+            n.right = rotate_right(n.right)
+        return rotate_left(n)
+    return n
+root = None
+for v in [1, 2, 3, 6, 5]:
+    root = insert(root, v)
+= level_list(root) == [2, 1, 5, 3, 6]
+@174
+? Keep a search tree balanced by painting nodes red or black.
+* New nodes are red. Two reds in a row are not allowed, and fixing that keeps the tree short.
+! O(log n) | O(log n)
+def red(n):
+    return n is not None and n.color == "red"
+def fix(n):
+    for a, b in (("left", "left"), ("left", "right"), ("right", "left"), ("right", "right")):
+        kid = getattr(n, a)
+        if red(kid) and red(getattr(kid, b)):  # Two reds in a row: {kid.val} and {getattr(kid, b).val}. ||
+            g = getattr(kid, b)
+            x, y, z = sorted([n, kid, g], key=lambda t: t.val)
+            parts = {("left", "left"): (g.left, g.right, kid.right, n.right), ("left", "right"): (kid.left, g.left, g.right, n.right), ("right", "left"): (n.left, g.left, g.right, kid.right), ("right", "right"): (n.left, kid.left, g.left, g.right)}[a, b]
+            x.left, x.right, z.left, z.right = parts
+            y.left, y.right, y.color, x.color, z.color = x, z, "red", "black", "black"  # The middle value {y.val} goes on top, with {x.val} and {z.val} below.
+            return y
+    return n
+def insert(n, v):
+    if n is None:
+        n = TreeNode(v)
+        n.color = "red"  # {v} arrives as a red node.
+        return n
+    if v < n.val:
+        n.left = insert(n.left, v)
+    else:
+        n.right = insert(n.right, v)
+    return fix(n) if n.color == "black" else n
+root = None
+for v in [1, 2, 3, 4, 5]:
+    root = insert(root, v)
+    root.color = "black"  # After adding {v}, the root is painted black.
+= inorder_list(root) == [1, 2, 3, 4, 5]
+- parts x y z a b kid g
+@175
+? Store many keys in each node, so the tree is very flat.
+* When a node gets too full, split it and send the middle key up. Databases use this to read the disk less.
+! O(log n) | O(n)
+def insert(node, key, limit=3):
+    if node["kids"]:
+        i = bisect.bisect(node["keys"], key)
+        up = insert(node["kids"][i], key)
+        if up:
+            mid, right = up
+            node["keys"].insert(i, mid)  # {mid} comes up into {node["keys"]}.
+            node["kids"].insert(i + 1, right)
+    else:
+        bisect.insort(node["keys"], key)  # Put {key} into the leaf: {node["keys"]}.
+    if len(node["keys"]) > limit:  # {len(node["keys"])} keys is too many, so split. || It still fits.
+        m = len(node["keys"]) // 2
+        right = {"keys": node["keys"][m + 1:], "kids": node["kids"][m + 1:]}
+        mid = node["keys"][m]
+        node["keys"], node["kids"] = node["keys"][:m], node["kids"][:m + 1]  # {node["keys"]} stays, {mid} goes up, {right["keys"]} becomes a new node.
+        return mid, right
+root = {"keys": [], "kids": []}
+for k in [5, 9, 3, 7, 1, 8, 2]:
+    up = insert(root, k)
+    if up:
+        root = {"keys": [up[0]], "kids": [root, up[1]]}  # The top split, so the tree grows a new root: {root["keys"]}.
+leaves = [kid["keys"] for kid in root["kids"]]  # Root {root["keys"]}, leaves {leaves}.
+= sorted(sum(leaves, root["keys"])) == [1, 2, 3, 5, 7, 8, 9]
+- limit up node right
+@176
+? A tree where all data sits in the leaves, and the leaves are linked.
+* Go down once to find the start, then walk along the leaves. Perfect for "from 12 to 30".
+! O(log n + results) | O(n)
+guide = [10, 20, 30]  # The top level only helps you find the right leaf.
+leaves = [[2, 5, 8], [10, 12, 17], [20, 24, 29], [30, 35, 41]]  # The leaves hold the data and each links to the next.
+def find_range(low, high):
+    i = bisect.bisect(guide, low)  # {low} belongs in leaf {i}. That took one step down.
+    out = []
+    while i < len(leaves):
+        for x in leaves[i]:
+            if x > high:  # {x} is past {high}, so stop. ||
+                return out
+            if x >= low:
+                out.append(x)  # {x} is in the range.
+        i += 1  # Follow the link to the next leaf, number {i}.
+    return out
+found = find_range(12, 30)
+= found == [12, 17, 20, 24, 29, 30]
+@177
+? Store words so that shared beginnings are stored once.
+* Each letter is one step down. A mark shows where a whole word ends.
+! O(length of the word) | O(all letters)
+trie = {}
+def insert(word):
+    node = trie
+    for ch in word:
+        new = ch not in node
+        node = node.setdefault(ch, {})  # "{ch}": {"make a new step" if new else "this step already exists"}.
+    node["."] = True  # Mark the end of "{word}".
+def search(word):
+    node = trie
+    for ch in word:
+        if ch not in node:  # There is no step "{ch}", so the word is not stored. || Step down "{ch}".
+            return False
+        node = node[ch]
+    return "." in node  # Is there an end mark here? {result}.
+insert("car")
+insert("cat")
+yes = search("cat")
+no = search("ca")
+= yes and not no
+@178
+? Suggest words while someone is typing.
+* Walk to the end of what was typed. Everything below it is a suggestion.
+! O(typed letters + suggestions) | O(all letters)
+trie = {}
+for word in ["code", "coder", "cold", "cat"]:
+    node = trie
+    for ch in word:
+        node = node.setdefault(ch, {})
+    node["."] = word  # Store "{word}".
+def suggest(typed):
+    node = trie
+    for ch in typed:
+        node = node[ch]  # Follow "{ch}".
+    found, stack = [], [node]
+    while stack:
+        node = stack.pop()
+        for ch in sorted(node, reverse=True):
+            if ch == ".":
+                found.append(node[ch])  # A word ends here: "{node[ch]}".
+            else:
+                stack.append(node[ch])
+    return found  # Suggestions for "{typed}": {result}.
+out = suggest("co")
+= out == ["code", "coder", "cold"]
+- word ch node stack
+@179
+? Which words from a list are hidden in a letter grid?
+* Put all words in one trie and walk the grid once. Stop as soon as no word starts that way.
+! O(cells × 4 × 3^(length − 1)) | O(all letters)
+def find_words(board, words):
+    trie, found = {}, []
+    for w in words:
+        node = trie
+        for ch in w:
+            node = node.setdefault(ch, {})
+        node["."] = w  # Add "{w}" to the trie.
+    def walk(r, c, node):
+        ch = board[r][c]
+        if ch not in node:
+            return
+        node = node[ch]  # "{ch}" at row {r}, column {c} could be part of a word.
+        if "." in node:
+            found.append(node.pop("."))  # Found "{found[-1]}".
+        board[r][c] = "*"
+        for y, x in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+            if 0 <= y < len(board) and 0 <= x < len(board[0]):
+                walk(y, x, node)
+        board[r][c] = ch
+    for r in range(len(board)):
+        for c in range(len(board[0])):
+            walk(r, c, trie)
+    return found  # Hidden words: {result}.
+> find_words([["o", "a", "n"], ["e", "t", "e"], ["i", "h", "k"]], ["oat", "ten", "hen"])
+= ["oat", "ten"]
+- node trie
+@180
+? Ask for sums of ranges while the numbers keep changing.
+* A tree stores the sum of every half. A question or a change touches only a few of them.
+! O(log n) per action | O(n)
+def build(a):
+    n = len(a)
+    t = [0] * n + a  # The numbers sit in the second half.
+    for i in range(n - 1, 0, -1):
+        t[i] = t[2 * i] + t[2 * i + 1]  # Box {i} = {t[2 * i]} + {t[2 * i + 1]} = {t[i]}.
+    return t
+def ask(t, lo, hi):
+    n = len(t) // 2
+    lo, hi, total = lo + n, hi + n + 1, 0
+    while lo < hi:
+        if lo % 2:
+            total += t[lo]  # Take box {lo}. Total {total}.
+            lo += 1
+        if hi % 2:
+            hi -= 1
+            total += t[hi]  # Take box {hi}. Total {total}.
+        lo, hi = lo // 2, hi // 2  # Go up one level.
+    return total
+def change(t, i, x):
+    i += len(t) // 2
+    t[i] = x  # Change the number to {x}.
+    while i > 1:
+        i //= 2
+        t[i] = t[2 * i] + t[2 * i + 1]  # Fix box {i}: {t[i]}.
+t = build([2, 4, 1, 7])
+a = ask(t, 1, 3)
+change(t, 2, 5)
+b = ask(t, 1, 3)
+= (a, b) == (12, 16)
+@181
+? Running totals that can be updated, in a very small structure.
+* Each box covers a block whose size is the lowest 1-bit of its position.
+! O(log n) per action | O(n)
+def add(t, i, x):
+    while i < len(t):
+        t[i] += x  # Box {i} covers this number, so it becomes {t[i]}.
+        i += i & -i
+def prefix(t, i):
+    total = 0
+    while i > 0:
+        total += t[i]  # Take box {i}, holding {t[i]}. Total {total}.
+        i -= i & -i  # Jump to box {i}.
+    return total
+t = [0] * 7
+for i, x in enumerate([3, 2, 5, 1, 4, 6], 1):
+    add(t, i, x)
+first_five = prefix(t, 5)
+= first_five == 15
+@182
+? See how a heap, which is a tree, fits inside a plain list.
+* The children of position i are at 2i + 1 and 2i + 2. No arrows needed.
+! O(1) to find a parent or child | O(n)
+heap = [1, 3, 6, 5, 9, 8]
+rows = []
+for i in range(len(heap)):  # Position {i} holds {heap[i]}.
+    kids = [heap[k] for k in (2 * i + 1, 2 * i + 2) if k < len(heap)]
+    ok = all(heap[i] <= k for k in kids)  # Its children are {kids}. Is the parent the smallest? {ok}.
+    rows.append(ok)
+root = tree(heap)  # Drawn as a tree, it looks like this.
+= all(rows)
+- rows
+@183
+? Give common letters short codes and rare letters long ones.
+* Keep joining the two least common groups. Each join adds one bit to everyone inside.
+! O(n log n) | O(n)
+def huffman(text):
+    heap = [[c, [ch, ""]] for ch, c in Counter(text).items()]
+    heapq.heapify(heap)  # Count the letters: {dict(Counter(text))}.
+    while len(heap) > 1:
+        a, b = heapq.heappop(heap), heapq.heappop(heap)  # The two rarest groups appear {a[0]} and {b[0]} times.
+        for pair in a[1:]:
+            pair[1] = "0" + pair[1]
+        for pair in b[1:]:
+            pair[1] = "1" + pair[1]
+        heapq.heappush(heap, [a[0] + b[0]] + a[1:] + b[1:])  # Join them. The new group appears {a[0] + b[0]} times.
+    codes = dict(heap[0][1:])  # The codes are {codes}.
+    return sum(len(codes[ch]) for ch in text)  # The text needs {result} bits instead of {8 * len(text)}.
+> huffman("aaaabbcd")
+= 14
+- pair
+@184
+? Answer "is this inside the text?" very fast, for any piece.
+* Store every ending of the text in a tree. Every piece is the start of some ending.
+! O(length of the piece) to search | O(n²) in this simple version
+text, root = "banana", {}
+for i in range(len(text)):
+    node = root
+    for ch in text[i:]:
+        node = node.setdefault(ch, {})  # Follow or add "{ch}".
+    end = text[i:]  # Ending "{end}" is stored.
+def contains(piece):
+    node = root
+    for ch in piece:
+        if ch not in node:  # There is no "{ch}" here, so "{piece}" is not in the text. || "{ch}" is there.
+            return False
+        node = node[ch]
+    return True  # "{piece}" is inside "{text}".
+a, b = contains("nan"), contains("nab")
+= a and not b
+- node root
+@185
+? Check a huge file by comparing one short code.
+* Hash the pieces, then hash the hashes in pairs. Any change shows up at the very top.
+! O(n) to build, O(log n) to find a change | O(n)
+import hashlib
+def h(s):
+    return hashlib.sha256(s.encode()).hexdigest()[:6]
+def merkle(blocks):
+    level = [h(b) for b in blocks]  # Hash every block: {level}.
+    while len(level) > 1:
+        level = [h(level[i] + level[i + 1]) for i in range(0, len(level), 2)]  # Hash them in pairs: {level}.
+    return level[0]  # The top code is {result}.
+good = merkle(["pay Ali 5", "pay Sara 9", "pay Omar 2", "pay Zoe 7"])
+fake = merkle(["pay Ali 5", "pay Sara 99", "pay Omar 2", "pay Zoe 7"])
+same = good == fake  # One changed block gives a different top code. Same? {same}.
+= not same
+@186
+? Do two trees have the same shape if you may swap left and right?
+* Give every node a name made from its children's names in sorted order. Equal names mean equal shapes.
+! O(n log n) | O(n)
+def name(node):
+    if node is None:
+        return ""
+    kids = sorted([name(node.left), name(node.right)])
+    return "(" + kids[0] + kids[1] + ")"  # The shape below {node.val} is {result}.
+a = name(tree([1, 2, 3, 4, 5]))
+b = name(tree([9, 8, 7, None, None, 6, 5]))
+same = a == b  # Both shapes are {a}. Same shape: {same}.
+= same
+@187
+? Turn a tree into a list, so a whole branch becomes one range.
+* Write down the time you enter and leave each node. Everything in between is below it.
+! O(n) | O(n)
+kids = {"boss": ["ann", "bob"], "ann": ["cat", "dan"], "bob": ["eve"]}
+enter, leave, order = {}, {}, []
+def walk(who):
+    enter[who] = len(order)
+    order.append(who)  # Enter {who} at time {enter[who]}.
+    for k in kids.get(who, []):
+        walk(k)
+    leave[who] = len(order)  # Leave {who} at time {leave[who]}.
+walk("boss")
+team = order[enter["ann"]:leave["ann"]]  # Everyone under ann is one slice: {team}.
+= team == ["ann", "cat", "dan"]

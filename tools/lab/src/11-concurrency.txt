@@ -1,0 +1,690 @@
+@427
+? Two threads each add 1 to a counter, but it only goes up by 1. Why?
+* Adding is really three steps: read, add, write. Another thread can slip in between.
+counter = 0
+a = counter  # Thread A reads {a}.
+b = counter  # Thread B also reads {b}, because A has not written yet.
+a = a + 1  # A works out {a}.
+b = b + 1  # B works out {b}.
+counter = a  # A writes {counter}.
+counter = b  # B writes {counter}. The work of A is lost.
+bad = counter  # Two additions, but the counter says {bad}.
+counter = 0
+for thread in ("A", "B"):
+    x = counter
+    counter = x + 1  # With a lock, {thread} does all three steps alone. Counter: {counter}.
+= bad == 1 and counter == 2
+@428
+? Make sure that only one thread at a time uses something.
+* A lock has one key. Whoever has it may go in, and the others wait.
+owner, waiting, log = None, deque(), []
+def lock(t):
+    global owner
+    if owner is None:  # The lock is free, so {t} takes it. || {owner} has the lock, so {t} must wait.
+        owner = t
+    else:
+        waiting.append(t)
+def unlock():
+    global owner
+    log.append(owner)
+    owner = waiting.popleft() if waiting else None  # {log[-1]} is finished. The lock goes to {owner}.
+lock("A")
+lock("B")
+lock("C")
+unlock()
+unlock()
+unlock()
+= log == ["A", "B", "C"] and owner is None
+@429
+? Allow three cars into a car park with three places.
+* A semaphore is a counter. Going in takes one, leaving gives one back, and at zero you wait.
+places, waiting, inside = 3, deque(), []
+def enter(car):
+    global places
+    if places == 0:  # No place is left, so {car} waits. || {places} place(s) free, so {car} drives in.
+        waiting.append(car)
+        return
+    places -= 1
+    inside.append(car)
+def leave(car):
+    global places
+    inside.remove(car)
+    places += 1  # {car} leaves. {places} place(s) free.
+    if waiting:  # Someone is waiting, so let them in. ||
+        enter(waiting.popleft())
+for car in "ABCD":
+    enter(car)
+leave("B")
+= inside == ["A", "C", "D"] and places == 0
+@430
+? Two threads wait for each other forever. How does that happen?
+* Each holds one lock and wants the other's. Taking locks in the same order prevents it.
+holds, wants = {}, {}
+def take(t, lock):
+    other = next((x for x, l in holds.items() if lock in l), None)
+    if other:  # {t} wants lock {lock}, but {other} has it. {t} waits. || {t} takes lock {lock}.
+        wants[t] = lock
+        return False
+    holds.setdefault(t, []).append(lock)
+    return True
+take("A", 1)
+take("B", 2)
+take("A", 2)
+take("B", 1)
+stuck = len(wants) == 2  # A waits for B and B waits for A. Stuck forever: {stuck}.
+holds.clear()
+wants.clear()  # New rule: everyone must take lock 1 before lock 2.
+take("A", 1)
+take("B", 1)
+fine = take("A", 2)  # A gets both, finishes, and then it is B's turn.
+= stuck and fine
+@431
+? Two people meet in a corridor and keep stepping aside in the same direction.
+* Nobody is blocked, but nobody gets anywhere. A random pause breaks the pattern.
+a, b, steps = "left", "left", 0
+while a == b and steps < 3:
+    steps += 1
+    a = "right" if a == "left" else "left"
+    b = "right" if b == "left" else "left"  # Step {steps}: both move to the {a}. Still in each other's way.
+busy = steps  # {busy} moves and no progress. This is a livelock.
+wait = random.choice([1, 2])  # The fix: B waits for a random moment.
+a = "right" if a == "left" else "left"  # Only A moves, to the {a}. B is on the {b}.
+passed = a != b  # Now they can pass: {passed}.
+= passed
+@432
+? One thread never gets its turn. Why?
+* If the most important one always goes first, the least important may wait forever. Let waiting raise the priority.
+def run(aging):
+    jobs, order = {"low": 1, "high": 5}, []
+    for turn in range(5):
+        pick = max(jobs, key=jobs.get)
+        order.append(pick)  # Priorities {jobs}: "{pick}" runs.
+        if aging and pick != "low":
+            jobs["low"] += 2  # "low" waited, so its priority rises to {jobs["low"]}.
+        elif aging:
+            jobs["low"] = 1
+    return "low" in order  # Did "low" ever run? {result}.
+starved = run(aging=False)
+fair = run(aging=True)
+= not starved and fair
+@433
+? Five people share five forks, and each needs two to eat. How do they not starve?
+* If all take the left fork first, everyone is stuck. If each takes the lower number first, someone can always eat.
+def dinner(order):
+    forks, holding = {}, {p: [] for p in range(5)}
+    for p in range(5):
+        first = order(p)[0]
+        if first not in forks:
+            forks[first] = p
+            holding[p].append(first)  # Person {p} takes fork {first}.
+    eaters = []
+    for p in range(5):
+        if holding[p] and order(p)[1] not in forks:  # Person {p} can also take fork {order(p)[1]}, and eats. || Person {p} can't get both forks yet.
+            eaters.append(p)
+    return eaters  # Able to eat: {result}.
+stuck = dinner(lambda p: (p, (p + 1) % 5))
+works = dinner(lambda p: sorted((p, (p + 1) % 5)))
+= stuck == [] and works == [3]
+@434
+? One thread makes things and another uses them, at different speeds.
+* Put a small buffer between them. When it is full the maker waits, and when it is empty the user waits.
+buffer, room, eaten = deque(), 2, []
+def produce(x):
+    if len(buffer) == room:  # The buffer is full, so the producer waits with {x}. || There is room.
+        return False
+    buffer.append(x)  # Put {x} in the buffer.
+    return True
+def consume():
+    if not buffer:  # The buffer is empty, so the consumer waits. || There is something to take.
+        return
+    eaten.append(buffer.popleft())  # Take {eaten[-1]} out.
+consume()
+produce("bread 1")
+produce("bread 2")
+late = produce("bread 3")
+consume()
+produce("bread 3")
+consume()
+consume()
+= eaten == ["bread 1", "bread 2", "bread 3"] and late is False
+@435
+? Many threads read, and only a few write. Must everyone wait for everyone?
+* Readers can share. A writer needs to be alone.
+readers, writer = 0, None
+def start_read(t):
+    global readers
+    if writer:  # {writer} is writing, so {t} waits. || Nobody is writing, so {t} may read.
+        return False
+    readers += 1
+    return True
+def start_write(t):
+    global writer
+    if readers or writer:  # {readers} reader(s) are inside, so {t} waits. || Nobody is inside, so {t} may write.
+        return False
+    writer = t
+    return True
+a, b = start_read("R1"), start_read("R2")
+c = start_write("W1")
+readers = 0  # Both readers leave.
+d = start_write("W1")
+e = start_read("R3")
+= (a, b, c, d, e) == (True, True, False, True, False)
+@436
+? Starting a new thread for every small job is slow. What is better?
+* Start a few workers once. Each takes the next job from a queue as soon as it is free.
+def pool(jobs, workers):
+    free_at, plan = [(0, f"W{i + 1}") for i in range(workers)], []
+    for name, length in jobs:
+        start, w = heapq.heappop(free_at)
+        heapq.heappush(free_at, (start + length, w))
+        plan.append(f"{w}: {name}")  # {w} is free at time {start} and takes "{name}" until {start + length}.
+    return max(t for t, _ in free_at)  # Everything is done at time {result}.
+> pool([("resize", 3), ("mail", 1), ("zip", 2), ("log", 1), ("report", 4)], 2)
+= 7
+@437
+? Add to a shared counter safely, without a lock.
+* The processor can do read, add and write as one step that can't be interrupted.
+counter = 0
+def fetch_add(n):
+    global counter
+    old = counter
+    counter += n  # In a single step: read {old} and write {counter}. Nobody can get in between.
+    return old
+tickets = []
+for thread in ("A", "B", "A", "B"):
+    tickets.append(fetch_add(1))  # Thread {thread} gets ticket {tickets[-1]}.
+unique = len(set(tickets)) == 4  # Every ticket is different: {unique}.
+= unique and counter == 4
+@438
+? Change a value only if nobody else changed it first.
+* Say what you expect to find. If it is something else, read again and retry.
+value = 10
+def cas(expected, new):
+    global value
+    if value == expected:  # It is still {expected}, so change it to {new}. || We expected {expected} but found {value}, so change nothing.
+        value = new
+        return True
+    return False
+seen = value  # Thread A reads {seen} and wants to add 5.
+cas(10, 11)
+ok = cas(seen, seen + 5)
+while not ok:
+    seen = value  # A reads again: {seen}.
+    ok = cas(seen, seen + 5)
+= value == 16
+@439
+? Several threads add to a queue at the same time, without a lock.
+* Hang the new item on the tail with compare-and-swap. If someone was faster, look for the new tail and try again.
+nxt, tail = {"start": None}, "start"
+def try_add(seen_tail, item):
+    global tail
+    if nxt[seen_tail] is None:  # Nothing hangs on "{seen_tail}" yet, so "{item}" goes there. || Someone else already added after "{seen_tail}", so try again.
+        nxt[seen_tail], nxt[item] = item, None
+        tail = item
+        return True
+    return False
+a_sees = b_sees = tail  # Threads A and B both see the tail "{tail}".
+try_add(a_sees, "job A")
+ok = try_add(b_sees, "job B")
+b_sees = tail  # B looks again and sees "{b_sees}".
+ok = try_add(b_sees, "job B")
+order, at = [], nxt["start"]
+while at:
+    order.append(at)  # Read "{at}".
+    at = nxt[at]
+= order == ["job A", "job B"]
+@440
+? Your code writes A and then B. Can another core see B first?
+* Yes. Processors reorder writes to be faster. A barrier forbids moving anything past it.
+def other_core_sees(writes):
+    visible = {"data": 0, "ready": 0}
+    for name, v in writes:
+        visible[name] = v  # The other core now sees {name} = {v}.
+        if visible["ready"] and not visible["data"]:  # "ready" is set but the data is missing. It would read garbage. ||
+            return "broken"
+    return "fine"  # The data was there before "ready". {result}.
+reordered = other_core_sees([("ready", 1), ("data", 42)])
+barrier = other_core_sees([("data", 42), ("ready", 1)])  # With a barrier between them, the order is kept.
+= reordered == "broken" and barrier == "fine"
+@441
+? Wait until something is true, without checking all the time.
+* Sleep, let go of the lock, and be woken up. After waking, check again.
+queue, sleeping, log = [], [], []
+def wait_for_item(t):
+    if not queue:  # The queue is empty, so {t} lets go of the lock and sleeps. || There is an item for {t}.
+        sleeping.append(t)
+        return
+    log.append((t, queue.pop(0)))  # {t} takes "{log[-1][1]}".
+def put(item):
+    queue.append(item)  # Add "{item}" and send a wake-up call.
+    if sleeping:
+        t = sleeping.pop(0)
+        wait_for_item(t)
+wait_for_item("T1")
+wait_for_item("T2")
+put("mail")
+put("photo")
+= log == [("T1", "mail"), ("T2", "photo")]
+@442
+? Get a receipt now and the result later.
+* A promise is the side that delivers. A future is the side that waits.
+class Future:
+    def __init__(self):
+        self.state, self.value, self.then = "waiting", None, []
+    def on_done(self, f):
+        self.then.append(f)
+    def deliver(self, value):
+        self.state, self.value = "done", value  # The result arrives: {value}.
+        for f in self.then:
+            f(value)
+seen = []
+order = Future()  # Order a pizza. You get a receipt, not a pizza. State: {order.state}.
+order.on_done(lambda v: seen.append("eat " + v))  # Say what should happen later. Nothing happens yet.
+other = "watch a film"  # Meanwhile, do something else: {other}.
+order.deliver("pizza")
+state = order.state  # The state is "{state}", and we got: {seen}.
+= seen == ["eat pizza"] and state == "done"
+@443
+? Wait for the network without blocking everything else.
+* At each await a function steps aside, and another one may run.
+log = []
+def download(name, chunks):
+    for i in range(chunks):
+        log.append(f"{name} {i + 1}")  # {name} gets part {i + 1}, then steps aside at its await.
+        yield
+    log.append(f"{name} done")  # {name} is finished.
+line = deque([download("photo", 2), download("song", 3)])
+while line:
+    task = line.popleft()
+    if next(task, "end") != "end":
+        line.append(task)
+mixed = log[:4]  # The parts were mixed: {mixed}. One thread did both.
+= mixed == ["photo 1", "song 1", "photo 2", "song 2"]
+- task line
+@444
+? How does JavaScript do so much with only one thread?
+* Finish the running code, then all small tasks, then one big task, and repeat.
+%js
+const log = [];
+log.push("A");
+setTimeout(() => log.push("D"), 0);
+Promise.resolve().then(() => log.push("C"));
+log.push("B");
+setTimeout(() => console.log(log.join(" ")), 5);
+~ 1 | log=[]; small_tasks=[]; big_tasks=[] | The main code runs first, from top to bottom.
+~ 2 | log=["A"] | Write A.
+~ 3 | big_tasks=["write D"] | The timer goes into the queue for big tasks, even with 0 milliseconds.
+~ 4 | small_tasks=["write C"] | A finished promise goes into the queue for small tasks.
+~ 5 | log=["A", "B"] | Write B. The main code is finished.
+~ 4 | log=["A", "B", "C"]; small_tasks=[] | Small tasks go first. Write C.
+~ 3 | log=["A", "B", "C", "D"]; big_tasks=[] | Now one big task. Write D.
+~ 6 | | The order is A B C D, not the order in the file.
+= A B C D
+@445
+? Step 2 needs step 1, and step 3 needs step 2. What does that look like with callbacks?
+* Each step sits inside the one before. The code drifts to the right and errors are easy to forget.
+%js
+const user = (id, cb) => cb({ id, name: "Ali" });
+const orders = (u, cb) => cb(["book", "lamp"]);
+const price = (item, cb) => cb(item === "book" ? 12 : 30);
+user(7, (u) => {
+  orders(u, (list) => {
+    price(list[0], (p) => {
+      console.log(u.name, list[0], p);
+    });
+  });
+});
+~ 4 | depth=1 | Ask for user 7, and pass a function to call when the answer is there.
+~ 5 | depth=2; u="Ali" | The user arrived. Inside that function, ask for the orders.
+~ 6 | depth=3; list=["book", "lamp"] | The orders arrived. Inside that function, ask for the price.
+~ 7 | depth=4; p=12 | The price arrived. We are four levels deep.
+~ 7 | output="Ali book 12" | It works, but every new step goes one level deeper. This is called callback hell.
+= Ali book 12
+@446
+? The same three steps, but readable.
+* Each then returns a new promise, so the steps stand below each other. One catch handles every error.
+%js
+const load = (x) => Promise.resolve(x);
+load({ name: "Ali" })
+  .then((u) => load(["book", "lamp"]))
+  .then((list) => load(list[0].length))
+  .then((n) => { if (n > 3) throw new Error("too long"); return n; })
+  .then((n) => console.log("never here"))
+  .catch((e) => console.log("caught:", e.message));
+~ 2 | value="{name: Ali}" | The first promise gives us the user.
+~ 3 | value="[book, lamp]" | The first then returns a promise, and the chain waits for it.
+~ 4 | value=4 | The next one gets the list, and passes on the length of "book".
+~ 5 | value="Error: too long" | 4 is more than 3, so this step throws an error.
+~ 6 | skipped="this then" | Every following then is skipped.
+~ 7 | output="caught: too long" | The error lands in the one catch at the end.
+= caught: too long
+@447
+? Start several jobs at once. Do you want all results, or only the first?
+* all waits for the slowest. race takes the fastest.
+%js
+const after = (ms, v) => new Promise((ok) => setTimeout(() => ok(v), ms));
+const main = async () => {
+  const all = await Promise.all([after(20, "map"), after(5, "photo"), after(10, "text")]);
+  console.log(all.join(" "));
+  const first = await Promise.race([after(20, "server 1"), after(5, "server 2")]);
+  console.log(first);
+};
+main();
+~ 3 | map="20 ms"; photo="5 ms"; text="10 ms" | Three jobs start at the same moment.
+~ 3 | photo="done" | After 5 ms the photo is there. all keeps waiting.
+~ 3 | text="done" | After 10 ms the text is there.
+~ 3 | map="done"; all=["map", "photo", "text"] | After 20 ms all are there. The results are in the order you asked, not the order they finished.
+~ 5 | -map; -photo; -text; server_1="20 ms"; server_2="5 ms" | Now ask two servers and take whoever answers first.
+~ 5 | first="server 2" | After 5 ms, race is finished. The slow answer is ignored.
+~ 6 | | It prints server 2.
+= map photo text / server 2
+@448
+? A function that can pause and continue later.
+* yield hands out a value and freezes the function with all its variables.
+def counter(limit):
+    n = 1
+    while n <= limit:
+        got = yield n  # Pause here and hand out {n}. Everything is frozen until someone asks for more.
+        n = got if got else n + 1  # Continue with n = {n}.
+c = counter(20)
+a = next(c)  # The first value is {a}. The function is frozen now.
+b = next(c)  # The next value is {b}.
+d = c.send(10)  # Send 10 into the function. It jumps there and hands out {d}.
+e = next(c)  # And continues from there: {e}.
+= (a, b, d, e) == (1, 2, 10, 11)
+- c
+@449
+? Run thousands of threads without thousands of real threads.
+* The program itself switches between small tasks, and shares a few real threads among them.
+def task(name, steps):
+    for i in range(steps):
+        yield f"{name}{i + 1}"
+ready = deque([task("a", 2), task("b", 3), task("c", 1)])  # Three light tasks.
+threads, log = 2, []
+while ready:
+    now = []
+    for _ in range(min(threads, len(ready))):
+        now.append(ready.popleft())
+    done = [next(t, None) for t in now]
+    log.append([d for d in done if d])  # The {threads} real threads work on {log[-1]}.
+    ready += [t for t, d in zip(now, done) if d]
+total = sum(map(len, log))  # {total} steps are done, on only {threads} real threads.
+= total == 6
+- ready now
+@450
+? Share work without sharing memory.
+* An actor has its own private state and a mailbox. Others can only send it messages.
+class Account:
+    def __init__(self):
+        self.balance, self.mailbox = 0, deque()
+    def send(self, *message):
+        self.mailbox.append(message)  # The message {message} lands in the mailbox.
+    def work(self):
+        while self.mailbox:
+            kind, amount = self.mailbox.popleft()
+            if kind == "deposit":
+                self.balance += amount  # Handle "deposit {amount}". The balance is {self.balance}.
+            elif self.balance >= amount:
+                self.balance -= amount  # Handle "withdraw {amount}". The balance is {self.balance}.
+            else:
+                self.refused = amount  # Handle "withdraw {amount}". Not enough money, so refuse.
+acc = Account()
+acc.send("deposit", 50)
+acc.send("withdraw", 30)
+acc.send("withdraw", 40)
+acc.work()
+= acc.balance == 20 and acc.refused == 40
+@451
+? Two threads meet to hand something over.
+* A channel without a buffer makes both wait for each other. The handover happens when both are there.
+waiting_sender, waiting_receiver, got = None, None, []
+def send(value):
+    global waiting_sender, waiting_receiver
+    if waiting_receiver:  # {waiting_receiver} is already waiting, so hand over {value} now. || Nobody is receiving, so the sender waits with {value}.
+        got.append((waiting_receiver, value))
+        waiting_receiver = None
+    else:
+        waiting_sender = value
+def receive(who):
+    global waiting_sender, waiting_receiver
+    if waiting_sender:  # A sender is waiting with {waiting_sender}, so {who} takes it. || Nobody is sending, so {who} waits.
+        got.append((who, waiting_sender))
+        waiting_sender = None
+    else:
+        waiting_receiver = who
+receive("B")
+send("apple")
+send("pear")
+receive("C")
+= got == [("B", "apple"), ("C", "pear")]
+@452
+? In Go you write "go" before a function call. What happens?
+* It starts a tiny thread of its own. A channel collects the results, and main has to wait for them.
+results = deque()
+def worker(name, n):
+    total = 0
+    for i in range(1, n + 1):
+        total += i
+        yield
+    results.append(total)  # {name}: ch <- {total}. The result goes into the channel.
+running = deque([worker("w1", 3), worker("w2", 2)])  # go worker(3) and go worker(2). Both start, and main continues at once.
+answers = []
+while len(answers) < 2:
+    if results:
+        answers.append(results.popleft())  # x := <-ch. main receives {answers[-1]}.
+    else:
+        w = running.popleft()
+        if next(w, "end") != "end":
+            running.append(w)
+total = sum(answers)  # Both results are here: {answers}. Together {total}.
+= answers == [3, 6]
+- w running
+@453
+? How does Rust stop unsafe sharing between threads before the program runs?
+* The compiler only lets a thread have values that are marked safe. Arc shares, and Mutex protects.
+%rust
+use std::sync::{Arc, Mutex};
+use std::thread;
+fn main() {
+    let total = Arc::new(Mutex::new(0));
+    let mut handles = vec![];
+    for i in 1..=3 {
+        let t = Arc::clone(&total);
+        handles.push(thread::spawn(move || { *t.lock().unwrap() += i; }));
+    }
+    for h in handles { h.join().unwrap(); }
+    println!("{}", *total.lock().unwrap());
+}
+~ 4 | total="Arc(Mutex(0))"; owners=1 | The number is inside a Mutex, and that is inside an Arc.
+~ 7 | owners=2; i=1 | Each thread gets its own handle to the same number.
+~ 8 | threads=["t1"] | move hands it to the thread. With a plain Rc instead of Arc, this would not compile.
+~ 8 | owners=4; threads=["t1", "t2", "t3"]; i=3 | Three threads are running. Each has to lock before it may touch the number.
+~ 10 | total="Arc(Mutex(6))"; threads=[]; owners=1 | Wait for all of them. 1 + 2 + 3 were added safely.
+~ 11 | output="6" | It prints 6, in every run.
+= 6
+@454
+? Python has threads, but heavy calculations do not get faster. Why?
+* Only the thread that holds the GIL may run Python code. While waiting for the network, it is let go.
+def run(jobs):
+    time, waits = 0, []
+    for name, compute, wait in jobs:
+        time += compute  # {name} holds the GIL and computes for {compute}. The time is {time}.
+        waits.append(time + wait)
+        free = wait > 0  # Does {name} let go of the GIL to wait? {free}.
+    return max(waits)
+heavy = run([("T1", 4, 0), ("T2", 4, 0)])  # Two calculations take {heavy}, no faster than one after the other.
+network = run([("T1", 1, 6), ("T2", 1, 6)])  # Two downloads take {network} instead of 14, because the waiting overlaps.
+= heavy == 8 and network == 8
+@455
+? A heavy calculation freezes a web page. What can you do?
+* Move it into a worker, a separate thread that talks to the page only through messages.
+page, worker_inbox, page_inbox = [], deque(), deque()
+def post_to_worker(data):
+    worker_inbox.append(data)  # The page sends {data} to the worker. It is a copy, not shared.
+def worker():
+    n = worker_inbox.popleft()
+    total = sum(range(n + 1))  # The worker calculates in the background: {total}.
+    page_inbox.append(total)
+post_to_worker(1000)
+page.append("click works")  # Meanwhile the page is still alive: {page[-1]}.
+worker()
+page.append(f"result {page_inbox.popleft()}")  # onmessage: the page shows "{page[-1]}".
+= page == ["click works", "result 500500"]
+@456
+? Count words in a huge text with many computers.
+* Map: each counts its own part. Shuffle: equal words go together. Reduce: add them up.
+parts = ["red blue red", "blue green", "red green green"]
+pairs = []
+for i, part in enumerate(parts):
+    mapped = [(w, 1) for w in part.split()]  # Computer {i + 1} maps its part: {mapped}.
+    pairs += mapped
+groups = {}
+for word, one in pairs:
+    groups.setdefault(word, []).append(one)  # Shuffle: send "{word}" to its group: {groups[word]}.
+counts = {}
+for word, ones in groups.items():
+    counts[word] = sum(ones)  # Reduce: "{word}" appears {counts[word]} times.
+= counts == {"red": 3, "blue": 2, "green": 3}
+- pairs
+@457
+? Speed up one big job by splitting it.
+* Fork: cut it and give the halves to others. Join: wait for both and combine.
+! O(n / workers + log n) time | O(log n)
+def total(a, lo, hi, level):
+    if hi - lo <= 2:
+        return sum(a[lo:hi])  # Small enough: add {a[lo:hi]} directly = {result}.
+    mid = (lo + hi) // 2  # Fork: one worker takes {a[lo:mid]} and another takes {a[mid:hi]}.
+    left = total(a, lo, mid, level + 1)
+    right = total(a, mid, hi, level + 1)
+    return left + right  # Join: {left} + {right} = {result}.
+> total([3, 1, 4, 1, 5, 9, 2, 6], 0, 8, 0)
+= 31
+@458
+? With 100 processors, is a program 100 times faster?
+* The part that can't be shared limits everything.
+def speedup(parallel, cores):
+    alone = 1 - parallel
+    time = alone + parallel / cores  # {cores} core(s): {alone} fixed + {parallel / cores} shared = {time} of the old time.
+    return round(1 / time, 1)
+results = {}
+for cores in (1, 2, 10, 100, 10000):
+    results[cores] = speedup(0.9, cores)  # Speed: {results[cores]}×.
+limit = round(1 / 0.1)  # With 10% that can't be shared, it can never be more than {limit} times faster.
+= results[10] == 5.3 and results[10000] == 10.0
+@459
+? Change data on several computers: all of them, or none.
+* First ask everyone whether they can. Only if all say yes, tell them to do it.
+def two_phase(votes):
+    log = {}
+    for name, vote in votes.items():
+        log[name] = vote  # Phase 1. "{name}, can you do it?" "{vote}".
+    if all(v == "yes" for v in votes.values()):  # Everyone said yes, so commit. || Someone said no, so cancel for everyone.
+        decision = "commit"
+    else:
+        decision = "abort"
+    for name in votes:
+        log[name] = decision  # Phase 2. {name} gets the message "{decision}".
+    return decision
+good = two_phase({"bank A": "yes", "bank B": "yes"})
+bad = two_phase({"bank A": "yes", "bank B": "no", "bank C": "yes"})
+= (good, bad) == ("commit", "abort")
+@460
+? Five servers must agree, even if some of them fail.
+* They elect a leader. A change counts once more than half of them have written it down.
+servers = {"S1": [], "S2": [], "S3": [], "S4": [], "S5": []}
+down = {"S5"}
+votes = [s for s in servers if s not in down]  # S1 wants to lead. {votes} vote for it. {len(votes)} of 5 is more than half.
+leader = "S1"  # {leader} is the leader.
+def write(entry):
+    copies = 0
+    for s in servers:
+        if s not in down:
+            servers[s].append(entry)
+            copies += 1  # {s} writes down "{entry}". {copies} copies.
+    return copies > len(servers) // 2  # More than half have it. Does it count? {result}.
+a = write("x = 1")
+down |= {"S1", "S4"}
+votes = [s for s in servers if s not in down]  # The leader fails. {votes} are left. {len(votes)} of 5 is still more than half.
+leader = votes[0]  # {leader} takes over. It has every entry that counted: {servers[leader]}.
+= a and leader == "S2" and servers["S2"] == ["x = 1"]
+@461
+? Several computers propose different values. How do they settle on one?
+* Get promises from a majority first. If someone already accepted a value, you must propose that one.
+acceptors = {"A": [0, None], "B": [0, None], "C": [0, None]}
+def propose(number, value, reach):
+    seen = []
+    for a in reach:
+        if number > acceptors[a][0]:  # {a} promises to ignore everything older than {number}. || {a} already promised a higher number and refuses.
+            acceptors[a][0] = number
+            seen.append(acceptors[a][1])
+    if len(seen) < 2:
+        return None
+    old = [v for v in seen if v]
+    value = old[0] if old else value  # The value to propose is "{value}".
+    for a in reach:
+        acceptors[a][1] = value  # {a} accepts "{value}".
+    return value
+x = propose(1, "red", ["A", "B"])
+y = propose(2, "blue", ["B", "C"])  # The second proposer wanted blue, but had to continue with {y}.
+= x == y == "red"
+@462
+? Computers have no shared clock. Which event came first?
+* Each keeps a list of counters. If one list is not smaller everywhere, the events happened independently.
+clock = {"A": [0, 0], "B": [0, 0]}
+place = {"A": 0, "B": 1}
+def event(who):
+    clock[who][place[who]] += 1
+    return clock[who][:]  # Something happens on {who}: {result}.
+def receive(who, message):
+    clock[who] = [max(x, y) for x, y in zip(clock[who], message)]
+    return event(who)
+def before(x, y):
+    return x != y and all(p <= q for p, q in zip(x, y))
+a1 = event("A")
+b1 = event("B")
+b2 = receive("B", a1)  # B gets a message from A and merges the clocks: {b2}.
+first = before(a1, b2)  # {a1} is smaller everywhere than {b2}, so it came first: {first}.
+unrelated = not before(a1, b1) and not before(b1, a1)  # {a1} and {b1}: neither is smaller, so they are independent: {unrelated}.
+= first and unrelated
+@463
+? Two phones change the same data without a connection. How do you merge them without conflicts?
+* Use data that merges the same way in any order. For a counter, each device counts only for itself.
+phone, laptop = {"phone": 0, "laptop": 0}, {"phone": 0, "laptop": 0}
+for _ in range(3):
+    phone["phone"] += 1  # A like on the phone, offline. Its own count is {phone["phone"]}.
+for _ in range(2):
+    laptop["laptop"] += 1  # A like on the laptop, offline. Its own count is {laptop["laptop"]}.
+def merge(a, b):
+    return {k: max(a[k], b[k]) for k in a}  # Take the bigger count for each device: {result}.
+one = merge(phone, laptop)
+two = merge(laptop, phone)
+again = merge(one, phone)
+total = sum(one.values())  # {total} likes. The order did not matter, and merging twice did no harm.
+= one == two == again and total == 5
+@464
+? You post a photo, but a friend does not see it yet. Is that a bug?
+* The copies need a moment. If nothing new is written, they all end up the same.
+copies = {"Lahore": "old", "London": "old", "New York": "old"}
+copies["Lahore"] = "new"  # You write in Lahore. It answers at once.
+early = copies["London"]  # A friend reads in London a moment later and sees "{early}".
+for city in ("London", "New York"):
+    copies[city] = "new"  # The change reaches {city}.
+late = copies["London"]  # Now London shows "{late}".
+same = len(set(copies.values())) == 1  # All copies agree in the end: {same}.
+= early == "old" and late == "new" and same
+@465
+? The connection between two servers breaks. What should they answer?
+* You must choose: refuse some requests, or give answers that may be out of date.
+def read(style, connected):
+    left, right = 100, 100
+    left = 70  # Someone changes the left server to 70.
+    if connected:
+        right = left  # The connection works, so the right server learns it: {right}.
+        return right
+    if style == "correct":  # The connection is broken. This system prefers correct answers, so it refuses. || The connection is broken. This system prefers to answer, even with old data.
+        return "please try later"
+    return right  # The right server answers {result}, which is out of date.
+fine = read("correct", True)
+cp = read("correct", False)
+ap = read("available", False)
+= (fine, cp, ap) == (70, "please try later", 100)

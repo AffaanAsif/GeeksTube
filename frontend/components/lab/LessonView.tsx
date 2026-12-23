@@ -8,7 +8,7 @@ import TestLab from "./TestLab";
 export default function LessonView({ slug }: { slug: string }) {
   if (slug === "linked-list") return <ListLab />;
   if (slug === "sorting") return <SortLab />;
-  if (slug === "gradient-descent") return <FitLab />;
+  if (slug === "fit-a-line") return <FitLab />;
   if (slug === "unit-tests") return <TestLab />;
   return null;
 }

@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { apiServer, SITE } from "@/lib/server";
+import { LAB_SLUGS } from "@/lib/labdata";
 import { TOPICS } from "@/lib/topics";
 import { videoIsRich } from "@/lib/videoGate";
 
@@ -9,7 +10,7 @@ export const dynamic = "force-dynamic";
 const PAGES: [string, number, MetadataRoute.Sitemap[number]["changeFrequency"]][] = [
   ["/", 1.0, "daily"], ["/courses", 0.9, "daily"], ["/browse", 0.8, "daily"], ["/categories", 0.8, "weekly"],
   ["/roadmaps", 0.8, "weekly"], ["/repos", 0.8, "weekly"], ["/shorts", 0.6, "daily"], ["/problems", 0.6, "weekly"],
-  ["/quiz", 0.5, "weekly"], ["/topics", 0.8, "weekly"], ["/topics/linux", 0.9, "weekly"], ["/topics/python", 0.9, "weekly"], ["/terminal", 0.5, "monthly"], ["/how-it-works", 0.5, "monthly"], ["/faq", 0.5, "monthly"],
+  ["/quiz", 0.5, "weekly"], ["/topics", 0.8, "weekly"], ["/topics/linux", 0.9, "weekly"], ["/topics/python", 0.9, "weekly"], ["/terminal", 0.5, "monthly"], ["/lab", 0.9, "weekly"], ["/how-it-works", 0.5, "monthly"], ["/faq", 0.5, "monthly"],
   ["/about", 0.5, "monthly"], ["/contact", 0.4, "yearly"], ["/how-we-choose", 0.5, "monthly"], ["/sources", 0.4, "monthly"], ["/privacy", 0.3, "yearly"], ["/terms", 0.3, "yearly"], ["/changelog", 0.4, "weekly"],
 ];
 
@@ -28,6 +29,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [roads, ...feeds] = await Promise.all([apiServer<Roads>("/api/roadmaps", 3600, 9000, { strict: true }), ...pages("all", 8), ...pages("longs", 4)]);
   const rich = new Set(feeds.flatMap((f) => f?.videos ?? []).filter(videoIsRich).map((v) => v.video_id)).size;
   for (const t of TOPICS) if (!["linux", "python"].includes(t.slug)) out.push({ url: `${SITE}/topics/${t.slug}`, changeFrequency: "weekly", priority: 0.7 });
+  for (const s of LAB_SLUGS) out.push({ url: `${SITE}/lab/${s}`, changeFrequency: "monthly", priority: 0.6 });
   for (let i = 1; i <= Math.max(1, Math.ceil(rich / 100)); i++) out.push({ url: `${SITE}/library${i > 1 ? "/" + i : ""}`, changeFrequency: "weekly", priority: 0.7 });
   for (const r of roads ?? []) out.push({ url: `${SITE}/roadmaps/${r.slug}`, changeFrequency: "monthly", priority: 0.7 });
   const seen = new Set<string>();

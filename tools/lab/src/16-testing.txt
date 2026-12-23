@@ -1,0 +1,627 @@
+@641
+? A test is red. How do you find out why?
+* Read what was expected and what came back. Then follow that one input through the code.
+def average_bad(xs):
+    total = 0
+    for x in xs:
+        total += x  # Add {x}: {total}.
+    return total // len(xs)  # {total} // {len(xs)} = {result}. The // cuts off the decimals!
+def average(xs):
+    return sum(xs) / len(xs)  # With / instead of // we get {result}.
+want = 2.5
+got = average_bad([2, 3])
+red = got != want  # Expected {want} but got {got}. The test fails: {red}.
+got = average([2, 3])
+green = got == want  # Expected {want} and got {got}. The test passes: {green}.
+= red and green
+@642
+? What does "assert" do?
+* It says: this must be true here. If it isn't, stop at once, close to the real mistake.
+def discount(price, percent):
+    assert 0 <= percent <= 100, f"percent is {percent}"
+    return price * (100 - percent) / 100  # The condition holds, so go on: {result}.
+log = []
+for percent in (20, 0, 150):
+    try:
+        log.append(discount(50, percent))
+    except AssertionError as problem:
+        note = str(problem)
+        log.append(note)  # The program stopped with "{note}". Without the assert, the price would be −25 and nobody would notice.
+= log == [40.0, 50.0, "percent is 150"]
+@643
+? Write the test before the code. How does that work?
+* Red: a failing test. Green: the simplest code that passes. Then tidy up and repeat.
+tests = []
+def run(f):
+    results = []
+    for given, want in tests:
+        results.append(f(given) == want)
+    return results
+tests.append((3, "3"))  # Test 1: 3 should give "3".
+v0 = lambda n: None
+r0 = run(v0)  # There is no code yet. Red: {r0}.
+v1 = lambda n: str(n)
+r1 = run(v1)  # The simplest code: str(n). Green: {r1}.
+tests.append((6, "Fizz"))  # Test 2: numbers that 3 divides give "Fizz". And 3 itself should too.
+tests[0] = (3, "Fizz")
+r2 = run(v1)  # Red again: {r2}.
+v2 = lambda n: "Fizz" if n % 3 == 0 else str(n)
+tests.append((4, "4"))
+r3 = run(v2)  # Add one if. Green: {r3}.
+= r0 == [False] and all(r3)
+@644
+? How do you test code that sends real emails?
+* Replace the real thing by a stand-in. A stub answers, a mock remembers calls, and a fake is a small working version.
+class StubWeather:
+    def get(self):
+        return "rain"  # The stub always answers "rain". No internet needed.
+class MockMail:
+    def __init__(self):
+        self.calls = []
+    def send(self, to, text):
+        self.calls.append((to, text))  # The mock sends nothing. It writes down the call to {to}.
+def warn(weather, mail, user):
+    if weather.get() == "rain":
+        mail.send(user, "take an umbrella")
+mail = MockMail()
+warn(StubWeather(), mail, "ali")
+once = len(mail.calls) == 1  # Was exactly one mail sent? {once}.
+right = mail.calls[0] == ("ali", "take an umbrella")  # And was it the right one? {right}.
+= once and right
+@645
+? Many tests need the same start. How do you avoid copying it?
+* A fixture prepares fresh data for each test and cleans up afterwards.
+log = []
+def fixture():
+    db = {"ali": 100}
+    log.append("set up")  # Prepare a fresh little database: {db}.
+    return db
+def clean(db):
+    db.clear()
+    log.append("clean up")  # Throw it away again.
+def test_pay(db):
+    db["ali"] -= 30
+    return db["ali"] == 70  # Test 1 changes the data: {db}. Passed: {result}.
+def test_start(db):
+    return db["ali"] == 100  # Test 2 still sees fresh data: {db}. Passed: {result}.
+results = []
+for test in (test_pay, test_start):
+    db = fixture()
+    results.append(test(db))
+    clean(db)
+= results == [True, True] and log.count("clean up") == 2
+@646
+? You want to try twenty inputs. Do you write twenty tests?
+* Write one test and give it a table of inputs and expected answers.
+def is_leap(y):
+    return y % 4 == 0 and (y % 100 != 0 or y % 400 == 0)
+cases = [(2024, True), (2023, False), (1900, False), (2000, True)]
+failed = []
+for year, want in cases:
+    got = is_leap(year)
+    if got == want:  # {year}: expected {want}, got {got}. Passed. || {year}: expected {want}, got {got}. Failed.
+        continue
+    failed.append(year)
+cases.append((2100, False))  # A new idea is one new line in the table: {cases[-1]}.
+last = is_leap(2100) == False  # 2100 passes too: {last}.
+= failed == [] and last
+@647
+? The function works for normal input. Where do the bugs hide?
+* At the edges: nothing, one, equal, negative and huge.
+def biggest_bad(xs):
+    best = 0
+    for x in xs:
+        if x > best:
+            best = x
+    return best
+def biggest(xs):
+    return max(xs) if xs else None
+report = {}
+for name, xs, want in [("normal", [3, 9, 2], 9), ("one", [4], 4), ("negative", [-5, -2], -2), ("empty", [], None)]:
+    a, b = biggest_bad(xs), biggest(xs)
+    report[name] = (a == want, b == want)  # {name} {xs}: we want {want}. The old code says {a}, and the new code says {b}.
+broken = [k for k, v in report.items() if not v[0]]  # The old code fails for {broken}. The normal case never showed it.
+= broken == ["negative", "empty"] and all(v[1] for v in report.values())
+@648
+? Which inputs should you test? Let the computer choose.
+* Don't write examples. Write a rule that must always hold, and try it with random data.
+def sort_bad(xs):
+    return sorted(set(xs))
+def rule(f, xs):
+    out = f(xs)
+    return len(out) == len(xs) and all(a <= b for a, b in zip(out, out[1:]))
+found = None
+for trial in range(1, 30):
+    xs = [random.randint(0, 5) for _ in range(random.randint(0, 5))]
+    if not rule(sort_bad, xs):  # Trial {trial}: {xs} breaks the rule "same length and in order". || Trial {trial}: {xs} is fine.
+        found = xs
+        break
+while True:
+    smaller = [found[:i] + found[i + 1:] for i in range(len(found))]
+    bad = next((s for s in smaller if not rule(sort_bad, s)), None)
+    if bad is None:  # It can't get any smaller. || Make it smaller: {bad} still breaks the rule.
+        break
+    found = bad
+answer = found  # The smallest counterexample is {answer}. Equal numbers get lost.
+= len(found) == 2 and found[0] == found[1]
+@649
+? Can random garbage find bugs?
+* Change valid input a little, again and again, and watch for crashes. Keep whatever reaches new code.
+def parse(s):
+    if len(s) > 0 and s[0] == "[":
+        if len(s) > 1 and s[1] == "]":
+            return "empty"
+        if len(s) > 1 and s[1] == "-":
+            raise IndexError("crash")
+        return "list"
+    return "text"
+seeds, seen, crash = ["a"], {"text"}, None
+for text in ["b", "[", "[x", "[]", "[7", "[-"]:
+    try:
+        path = parse(text)
+        if path not in seen:  # "{text}" reaches a new part of the code: "{path}". Keep it and change it further. || "{text}" shows nothing new.
+            seen.add(path)
+            seeds.append(text)
+    except IndexError:
+        crash = text  # "{text}" crashes the program! Save it as a new test.
+= crash == "[-" and len(seen) == 3
+- text
+@650
+? Do your tests run every line of the code?
+* Mark each line that runs. The unmarked ones were never tested.
+ran = set()
+def ticket(age):
+    ran.add("start")
+    if age < 6:
+        ran.add("child")
+        return 0
+    if age > 65:
+        ran.add("senior")
+        return 5
+    ran.add("adult")
+    return 10
+lines = {"start", "child", "senior", "adult"}
+for age in (30, 4):
+    ticket(age)
+    share = round(len(ran) / len(lines) * 100)  # After testing age {age}, {share}% of the parts have run.
+never = lines - ran  # Never tested: {short(never)}.
+ticket(70)
+share = round(len(ran) / len(lines) * 100)  # Add a test for age 70: {share}%. But 100% does not prove that the answers are right.
+= share == 100 and never == {"senior"}
+@651
+? Every part works alone. Does the whole thing work?
+* Test the parts together. Mistakes often sit in the joints.
+def read_form(text):
+    name, age = text.split(",")
+    return {"name": name, "age": age}
+def save(db, user):
+    db[user["name"]] = user["age"] + 1
+part_1 = read_form("ali,25") == {"name": "ali", "age": "25"}  # Unit test of read_form: {part_1}.
+db = {}
+save(db, {"name": "sara", "age": 30})
+part_2 = db == {"sara": 31}  # Unit test of save: {part_2}.
+try:
+    save(db, read_form("ali,25"))
+    problem = None
+except TypeError:
+    problem = "age is a text, not a number"  # Both together fail: {problem}.
+user = read_form("ali,25")
+user["age"] = int(user["age"])  # Fix the joint: turn the text into a number.
+save(db, user)
+whole = db["ali"] == 26  # Now the integration test passes: {whole}.
+= part_1 and part_2 and problem and whole
+@652
+? How do you notice that a page looks different than before?
+* Save the output once. Later, compare the new output with the saved one, line by line.
+saved = {}
+def render(user):
+    return f"<h1>Hi {user}</h1>\n<p>3 new mails</p>"
+def check(name, output):
+    if name not in saved:  # There is no snapshot yet, so save this output as the right one. || Compare it with the saved snapshot.
+        saved[name] = output
+        return "saved"
+    if saved[name] == output:
+        return "same"
+    changed = [b for a, b in zip(saved[name].split("\n"), output.split("\n")) if a != b]
+    return f"different: {changed[0]}"  # This line changed: {changed}. Is it a bug, or on purpose?
+a = check("home", render("Ali"))
+b = check("home", render("Ali"))
+c = check("home", render("Ali").replace("mails", "messages"))
+saved.pop("home")
+d = check("home", render("Ali").replace("mails", "messages"))
+= (a, b, d) == ("saved", "same", "saved") and "messages" in c
+@653
+? A test passes, then fails, then passes again. Nothing was changed.
+* It depends on something hidden: time, order, chance or the network. Control that thing.
+def greeting(hour):
+    return "Good morning" if hour < 12 else "Good day"
+results = []
+for clock in (9, 11, 15):
+    ok = greeting(clock) == "Good morning"
+    results.append(ok)  # The test uses the real clock. At {clock} o'clock it passes: {ok}.
+flaky = len(set(results)) > 1  # Sometimes yes, sometimes no: {flaky}. Nobody trusts such a test.
+fixed = []
+for run in range(3):
+    fixed.append(greeting(9) == "Good morning")  # Give the time as an input. Run {run + 1}: {fixed[-1]}, always.
+= flaky and all(fixed)
+@654
+? Stop a program in the middle and look around.
+* A breakpoint pauses at a line. Then you go step by step and read the variables.
+def total(cart):
+    s = 0
+    for name, price, count in cart:
+        line = price * count  # Paused here. name = {name}, price = {price}, count = {count}, so line = {line}.
+        s = line  # Step over. s = {s}. Wait: it should grow, but it was replaced!
+    return s
+got = total([("pen", 2, 3), ("book", 10, 1), ("cup", 4, 2)])
+want = 24
+bug = got != want  # We got {got} instead of {want}. "s = line" should be "s += line".
+fixed = sum(p * c for _, p, c in [("pen", 2, 3), ("book", 10, 1), ("cup", 4, 2)])  # After the fix: {fixed}.
+= bug and fixed == 24
+@655
+? The program crashed and printed ten lines. Which one matters?
+* Start at the bottom: the last line says what happened, and the lines above say where and how you got there.
+import traceback
+def load(user):
+    return user["emial"]
+def send(user):
+    return load(user)
+def main():
+    return send({"email": "a@x.pk"})
+trace = []
+try:
+    main()
+except KeyError as error:
+    what = f"{type(error).__name__}: {error}"  # Read the last line first: {what}. The key does not exist.
+    for step in traceback.extract_tb(error.__traceback__):
+        trace.append(step.name)
+trace.pop(0)
+path = " → ".join(trace)  # The way there: {path}. The crash was in {trace[-1]}.
+cause = "emial"  # Look at that line. We wrote "{cause}" instead of "email".
+= trace == ["main", "send", "load"]
+@656
+? The simplest way to see what a program is doing.
+* Print names and values at a few good places, then cut the search in half.
+seen = []
+def show(name, value):
+    seen.append(f"{name} = {value!r}")  # print(f"{name}") shows {seen[-1]}.
+def shout(text):
+    parts = text.split(" ")
+    show("parts", parts)
+    clean = [p for p in parts if p]
+    show("clean", clean)
+    out = " ".join(clean).upper()
+    show("out", out)
+    return out
+answer = shout("so  good")
+spotted = "''" in seen[0]  # The first print shows an empty text between the words: {spotted}. The double space made it.
+= answer == "SO GOOD" and spotted
+@657
+? What is a branch in Git?
+* Each commit points to the one before it. A branch is just a name tag on one commit.
+graph = {}
+branches, head = {"main": None}, "main"
+def commit(name):
+    graph[name] = [branches[head]] if branches[head] else []
+    branches[head] = name  # Commit {name} on {head}. The tag "{head}" moves to it.
+def branch(new):
+    global head
+    branches[new] = branches[head]
+    head = new  # git switch -c {new}: a new tag on the same commit, {branches[new]}.
+commit("A")
+commit("B")
+branch("login")
+commit("C")
+commit("D")
+head = "main"  # git switch main: back to commit {branches["main"]}. The files change back too.
+commit("E")
+= branches == {"main": "E", "login": "D"} and graph["E"] == ["B"]
+@658
+? Two ways to bring a branch back together.
+* Merge ties both histories together with a new commit. Rebase copies your commits onto the end.
+graph = {"A": [], "B": ["A"], "C": ["A"], "D": ["C"]}  # main has A–B. Your branch has A–C–D.
+graph["M"] = ["B", "D"]  # Merge: the new commit M has two parents, {graph["M"]}. Nothing old is changed.
+parents = len(graph["M"])
+del graph["M"]  # Go back and try it the other way.
+graph["C2"] = ["B"]  # Rebase: copy C onto B, as a new commit C2.
+graph["D2"] = ["C2"]  # Copy D onto it, as D2.
+del graph["D"], graph["C"]  # The old C and D are left behind.
+line, at = [], "D2"
+while at:
+    line.insert(0, at)
+    at = graph[at][0] if graph[at] else None
+history = " – ".join(line)  # The history is now a straight line: {history}. Don't do this with commits that others already have.
+= parents == 2 and line == ["A", "B", "C2", "D2"]
+@659
+? Git says CONFLICT. What happened?
+* Both sides changed the same line. Git can't choose for you.
+base = ["title: Shop", "color: blue", "size: 10"]
+mine = ["title: Shop", "color: red", "size: 10"]
+theirs = ["title: Shop", "color: green", "size: 12"]
+merged = []
+for b, m, t in zip(base, mine, theirs):
+    if m == t:
+        merged.append(m)  # Both have "{m}". Fine.
+    elif b == m:
+        merged.append(t)  # Only they changed this line, so take theirs: "{t}".
+    elif b == t:
+        merged.append(m)
+    else:
+        merged.append(f"<<< {m} === {t} >>>")  # Both changed it: "{m}" or "{t}"? Git marks the place and asks you.
+conflicts = [i for i, line in enumerate(merged) if line.startswith("<<<")]
+merged[conflicts[0]] = "color: red"  # You decide, remove the marks, and commit.
+= merged == ["title: Shop", "color: red", "size: 12"]
+@660
+? Something broke in the last hundred commits. Which one did it?
+* Test the middle commit. Good or bad, half of the suspects are gone.
+! O(log n) tests | O(1)
+def bisect_bug(n, broken_since):
+    good, bad, tests = 0, n, 0
+    while bad - good > 1:
+        mid = (good + bad) // 2
+        tests += 1
+        works = mid < broken_since
+        if works:  # Test {tests}: commit {mid} works. The bug came later. || Test {tests}: commit {mid} is broken. The bug came with it or before.
+            good = mid
+        else:
+            bad = mid
+    return bad, tests  # Commit {bad} broke it, found with {tests} tests.
+> bisect_bug(100, 37)
+= (37, 7)
+@661
+? You are in the middle of something and must quickly fix something else.
+* Put your unfinished changes in a drawer, and take them out again later.
+saved = {"app.py": "v1"}
+files, stash = dict(saved), []
+files["app.py"] = "half finished"  # You are working on app.py: {files}.
+stash.append(dict(files))
+files = dict(saved)  # git stash: the changes go in the drawer, and the files are clean again: {files}.
+files["fix.py"] = "urgent fix"
+saved = dict(files)  # Make the urgent fix and commit it: {saved}.
+back = stash.pop()
+files = {**files, **back}  # git stash pop: your unfinished work is back, together with the fix: {files}.
+= files == {"app.py": "half finished", "fix.py": "urgent fix"} and stash == []
+@662
+? How does a team avoid breaking the program every day?
+* A server checks each change automatically. Only what passes everything gets in.
+def pipeline(change):
+    steps = [("install", True), ("lint", "tabs" not in change), ("test", "bug" not in change), ("build", True)]
+    for name, ok in steps:
+        if not ok:  # "{change}": the step {name} fails. Stop, and tell the author. || "{change}": the step {name} is fine.
+            return f"failed at {name}"
+    return "merged and deployed"  # "{change}": everything is green, so it goes live.
+results = [pipeline(c) for c in ("new button", "faster search with a bug", "faster search")]
+= results == ["merged and deployed", "failed at test", "merged and deployed"]
+@663
+? Why is the second docker build so much faster?
+* Each line of the Dockerfile makes a layer. Unchanged layers come from the cache.
+cache = {}
+def build(lines):
+    made, above = 0, ""
+    for line in lines:
+        above += "|" + line
+        if above in cache:  # "{line}": nothing above it has changed, so take it from the cache. || "{line}": new or changed, so build this layer.
+            continue
+        cache[above] = True
+        made += 1
+    return made
+first = build(["FROM python", "COPY requirements.txt", "RUN pip install", "COPY code v1"])
+second = build(["FROM python", "COPY requirements.txt", "RUN pip install", "COPY code v2"])
+bad_order = build(["FROM python", "COPY code v2", "RUN pip install"])  # If the code comes first, every small change installs everything again.
+= (first, second) == (4, 1)
+- above
+@664
+? What is the difference between an image and a container?
+* The image is the fixed recipe. A container is a running copy with its own thin layer for changes.
+image = {"/app/run.py": "v1", "/etc/os": "linux"}  # The image is read-only.
+def run():
+    return {"changes": {}, "running": True}  # docker run: a new container starts in a moment, with nothing copied.
+def read(c, path):
+    return c["changes"].get(path, image.get(path))
+def write(c, path, text):
+    c["changes"][path] = text  # Write {path} into the container's own layer. The image is not touched.
+a = run()
+b = run()
+write(a, "/tmp/note", "hello")
+in_a = read(a, "/tmp/note")
+in_b = read(b, "/tmp/note")  # Container a sees "{in_a}", and container b sees {in_b}. They are separate.
+a = None  # docker rm: container a is gone, and its note with it. Use a volume for things that must stay.
+c = run()
+again = read(c, "/tmp/note")  # A new container starts fresh again: {again}.
+= in_a == "hello" and in_b is None and again is None
+@665
+? A server dies at night. Who starts the app again?
+* You only say what you want: three copies. Kubernetes keeps comparing and repairing.
+want, pods, number = 3, [], 0
+def reconcile():
+    global number
+    while len(pods) < want:
+        number += 1
+        pods.append(f"pod-{number}")  # {len(pods) - 1} are running but we want {want}, so start pod-{number}.
+    while len(pods) > want:
+        gone = pods.pop()  # Too many are running, so stop {gone}.
+reconcile()
+pods.remove("pod-2")  # The server with pod-2 crashes. Left: {pods}.
+reconcile()
+want = 2  # At night fewer visitors come: we want {want}.
+reconcile()
+= pods == ["pod-1", "pod-3"]
+@666
+? The same program runs on your laptop and on the server, but with different passwords.
+* Keep settings out of the code. The program reads them from its surroundings.
+code = "connect(env['DB_URL'])"
+laptop = {"DB_URL": "localhost/test", "DEBUG": "1"}
+server = {"DB_URL": "db.real/shop", "PORT": "8080"}
+def start(env):
+    url = env["DB_URL"]
+    port = int(env.get("PORT", "3000"))
+    debug = env.get("DEBUG") == "1"  # DB_URL = {url}, PORT = {port}, DEBUG = {debug}.
+    return url, port, debug
+a = start(laptop)
+b = start(server)
+try:
+    start({})
+except KeyError as missing:
+    note = f"{missing} is not set"  # Something is missing: {note}. Better to stop at the start than to fail later.
+leaked = "db.real" in code  # Is there a secret in the code? {leaked}. So you can share it safely.
+= a[1] == 3000 and b[1] == 8080 and not leaked
+@667
+? A program should tell you what matters, not everything.
+* Give each message a level, and show only those from a certain level up.
+order = ["DEBUG", "INFO", "WARNING", "ERROR"]
+messages = [("DEBUG", "x = 4"), ("INFO", "server started"), ("WARNING", "disk 90% full"), ("ERROR", "payment failed")]
+def show(limit):
+    out = []
+    for level, text in messages:
+        if order.index(level) >= order.index(limit):  # The limit is {limit}: {level} "{text}" is shown. || The limit is {limit}: {level} "{text}" is hidden.
+            out.append(text)
+    return out
+live = show("WARNING")
+search = show("DEBUG")  # While hunting a bug, turn everything on: {len(search)} messages.
+= live == ["disk 90% full", "payment failed"] and len(search) == 4
+@668
+? The program is slow. Which line is to blame?
+* Don't guess, measure. Almost all the time is usually spent in one small place.
+time_in = Counter()
+def step(name, calls, cost):
+    time_in[name] += calls * cost  # {name}: {calls} call(s) × {cost} ms = {calls * cost} ms.
+step("read the file", 1, 30)
+step("find the user", 1000, 2)
+step("draw the page", 1, 70)
+total = sum(time_in.values())
+worst, ms = time_in.most_common(1)[0]
+share = round(ms / total * 100)  # "{worst}" takes {share}% of the time. Everything else hardly matters.
+time_in["find the user"] = 1000 * 0.01  # Use a dict for the lookup instead of searching a list.
+new_total = sum(time_in.values())  # From {total} ms down to {new_total} ms.
+= share == 95 and new_total == 110
+@669
+? How does the work grow when the input doubles?
+* Don't count seconds. Count steps, and see what happens for twice as much.
+def one_loop(n):
+    return n
+def two_loops(n):
+    return n * n
+def halving(n):
+    steps = 0
+    while n > 1:
+        n //= 2
+        steps += 1
+    return steps
+table = {}
+for n in (8, 16, 32, 64):
+    table[n] = (halving(n), one_loop(n), two_loops(n))  # For n = {n}: halving takes {table[n][0]} steps, one loop {table[n][1]}, two nested loops {table[n][2]}.
+double = tuple(table[64][i] - table[32][i] if i == 0 else table[64][i] / table[32][i] for i in range(3))  # When n doubles, O(log n) grows by {double[0]} step, O(n) doubles, and O(n²) is {int(double[2])} times as much.
+= double == (1, 2.0, 4.0)
+@670
+? Let a program find silly mistakes and argue about spaces.
+* A linter reads the code and warns. A formatter rewrites it in one fixed style.
+import ast
+code = "import os\nx=1\ny = x+unknown"
+tree = ast.parse(code)
+defined, used, warnings = set(), set(), []
+for node in ast.walk(tree):
+    if isinstance(node, ast.alias):
+        defined.add(node.name)
+    elif isinstance(node, ast.Name):
+        (defined if isinstance(node.ctx, ast.Store) else used).add(node.id)
+found = (sorted(defined), sorted(used))  # Defined: {found[0]}. Used: {found[1]}.
+for name in sorted(used - defined):
+    warnings.append(f"{name} is not defined")  # Warning: {name} is not defined.
+if "os" not in used:
+    warnings.append("os is never used")  # Warning: os is imported but never used.
+pretty = ast.unparse(tree)  # The formatter writes it again with clean spaces: {pretty}.
+= len(warnings) == 2 and "x = 1" in pretty
+- tree node code
+@671
+? What do the three numbers in version 2.4.1 mean?
+* Breaking change, new feature, bug fix. They tell you whether it is safe to update.
+def bump(version, change):
+    a, b, c = map(int, version.split("."))
+    if change == "breaking":
+        a, b, c = a + 1, 0, 0
+    elif change == "feature":
+        b, c = b + 1, 0
+    else:
+        c += 1
+    return f"{a}.{b}.{c}"  # {version} plus a {change} change becomes {result}.
+def safe(have, new):
+    return have.split(".")[0] == new.split(".")[0] and new > have  # ^{have} accepts {new}: {result}.
+v1 = bump("2.4.1", "fix")
+v2 = bump(v1, "feature")
+v3 = bump(v2, "breaking")
+ok, no = safe("2.4.1", v2), safe("2.4.1", v3)
+= (v1, v2, v3) == ("2.4.2", "2.5.0", "3.0.0") and ok and not no
+@672
+? You install one package, and twenty arrive. Why?
+* Packages need other packages. The manager follows the chain and writes the exact versions into a lock file.
+registry = {"web": ["router", "log"], "router": ["url"], "log": ["color"], "url": [], "color": [], "test": ["log"]}
+installed, lock = [], {}
+def install(name, level):
+    if name in installed:  # {name} is already installed, so share it. || Install {name}. It needs {registry[name]}.
+        return
+    installed.append(name)
+    lock[name] = "1.0.0"
+    for need in registry[name]:
+        install(need, level + 1)
+install("web", 0)
+install("test", 0)
+count = len(lock)  # You asked for 2 and got {count}. The lock file makes sure that everyone gets exactly the same.
+= count == 6
+- registry
+@673
+? You changed one file out of a thousand. Must everything be built again?
+* Build only what is older than something it depends on.
+needs = {"app": ["main.o", "cart.o"], "main.o": ["main.c", "cart.h"], "cart.o": ["cart.c", "cart.h"]}
+time = {"main.c": 1, "cart.c": 1, "cart.h": 1, "main.o": 2, "cart.o": 2, "app": 3}
+clock, built = 3, []
+def make(target):
+    global clock
+    for n in needs.get(target, []):
+        make(n)
+    if target in needs and any(time[n] > time[target] for n in needs[target]):  # {target} is older than something it needs, so build it. || {target} is up to date.
+        clock += 1
+        time[target] = clock
+        built.append(target)
+time["cart.c"] = clock = 4  # You change cart.c.
+make("app")
+= built == ["cart.o", "app"]
+@674
+? Improve the code without changing what it does.
+* Small steps, and run the tests after each one.
+tests = [((100, "gold"), 80), ((100, "silver"), 90), ((100, "none"), 100)]
+def v1(price, card):
+    if card == "gold":
+        return price - price * 20 / 100
+    else:
+        if card == "silver":
+            return price - price * 10 / 100
+        else:
+            return price
+def v2(price, card):
+    percent = 20 if card == "gold" else 10 if card == "silver" else 0
+    return price - price * percent / 100
+OFF = {"gold": 20, "silver": 10}
+def v3(price, card):
+    return price * (100 - OFF.get(card, 0)) / 100
+results = {}
+for name, f in (("the old code", v1), ("one formula", v2), ("a small table", v3)):
+    results[name] = all(f(*given) == want for given, want in tests)  # Version "{name}": all tests pass? {results[name]}.
+OFF["student"] = 15
+new = v3(100, "student")  # Now a new kind of card is one line: {new}.
+= all(results.values()) and new == 85
+@675
+? What does a good reviewer look for?
+* First whether it is right, then whether it is safe and clear. Style can be left to tools.
+change = {"title": "Add login", "lines": 60, "tests": False, "code": "query('... name=' + name)"}
+notes = []
+def look(question, fine, note):
+    if fine:  # {question} Yes. || {question} No, so leave a comment: "{note}".
+        return
+    notes.append(note)
+look("Is it small enough to read properly?", change["lines"] < 400, "Please split this")
+look("Does it do what the title says?", True, "")
+look("Are there tests?", change["tests"], "Please add a test for a wrong password")
+look("Is user input handled safely?", "+ name" not in change["code"], "This allows SQL injection. Could you use a parameter?")
+change["tests"], change["code"] = True, "query('... name=?', name)"  # The author fixes both.
+done = change["tests"] and "?" in change["code"]  # Approve: {done}. Be kind, and comment on the code, not on the person.
+= len(notes) == 2 and done

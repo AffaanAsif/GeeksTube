@@ -1,0 +1,553 @@
+@307
+? What happens when a function calls itself?
+* Every call waits on a stack until the call it made has finished.
+! O(n) | O(n)
+def countdown(n):
+    if n == 0:
+        return "lift off"  # countdown(0) is the last call. It returns without calling again.
+    label = f"waiting at {n}"  # Call number {n} is on the stack, and it will wait here.
+    message = countdown(n - 1)  # Call {n} continues. It got "{message}" back.
+    return message
+> countdown(4)
+= "lift off"
+@308
+? Multiply all whole numbers from n down to 1.
+* n! is n times (n − 1)!. The small answers get multiplied on the way back.
+! O(n) | O(n)
+def factorial(n):
+    if n <= 1:  # {n}! is 1. Stop here. || To know {n}!, we first need {n - 1}!.
+        return 1
+    smaller = factorial(n - 1)
+    return n * smaller  # {n} × {smaller} = {result}.
+> factorial(5)
+= 120
+@309
+? Raise a number to a power using few multiplications.
+* Half the power, squared, does most of the work.
+! O(log n) | O(log n)
+def power(x, n):
+    if n == 0:
+        return 1  # Anything to the power 0 is 1.
+    half = power(x, n // 2)  # {x}^{n // 2} is {half}.
+    if n % 2:  # {n} is odd, so square it and multiply once more. || {n} is even, so just square it.
+        return half * half * x  # {x}^{n} = {result}.
+    return half * half  # {x}^{n} = {result}.
+> power(3, 10)
+= 59049
+@310
+? Move a tower of discs to another pole. Never put a big disc on a small one.
+* To move the biggest disc, first move everything above it out of the way.
+! O(2^n) | O(n)
+poles = {"A": [3, 2, 1], "B": [], "C": []}
+def hanoi(n, a, b, c):
+    if n == 0:
+        return
+    hanoi(n - 1, a, c, b)
+    poles[c].append(poles[a].pop())  # Move disc {n} from {a} to {c}.
+    hanoi(n - 1, b, a, c)
+hanoi(3, "A", "B", "C")
+= poles["C"] == [3, 2, 1]
+@311
+? Why is simple recursive Fibonacci so slow?
+* The same small answers are worked out again and again. Watch the counter grow.
+! O(1.6^n) | O(n)
+calls = Counter()
+def fib(n):
+    calls[n] += 1  # fib({n}) is called, time number {calls[n]}.
+    if n < 2:
+        return n
+    return fib(n - 1) + fib(n - 2)  # fib({n}) = {result}.
+answer = fib(5)
+total = sum(calls.values())  # It took {total} calls to find fib(5) = {answer}.
+= answer == 5 and total == 15
+@312
+? Add up the digits of a number.
+* The last digit is n % 10. The rest is a smaller version of the same problem.
+! O(digits) | O(digits)
+def digit_sum(n):
+    if n < 10:
+        return n  # Only one digit is left: {n}.
+    last, rest = n % 10, n // 10  # Split {n} into {rest} and {last}.
+    return digit_sum(rest) + last  # Add {last}. The sum so far is {result}.
+> digit_sum(48273)
+= 24
+@313
+? Turn a word around by letting the function call itself.
+* Reverse everything after the first letter, then put the first letter at the end.
+! O(n²) because of copying | O(n)
+def reverse(s):
+    if len(s) <= 1:
+        return s  # "{s}" is already reversed.
+    first, rest = s[0], s[1:]  # Put "{first}" aside and reverse "{rest}".
+    return reverse(rest) + first  # Add "{first}" at the end: "{result}".
+> reverse("geek")
+= "keeg"
+@314
+? Turn lists inside lists into one flat list.
+* If an item is a list, flatten it first with the same function.
+! O(items) | O(depth)
+def flatten(items):
+    out = []
+    for x in items:
+        if isinstance(x, list):  # {x} is a list, so open it first. || {x} is a plain item.
+            out += flatten(x)
+        else:
+            out.append(x)  # Add {x}.
+    return out  # This list is flat: {result}.
+> flatten([1, [2, [3, 4]], 5, [6]])
+= [1, 2, 3, 4, 5, 6]
+@315
+? List every correct way to write n pairs of brackets.
+* You may open while some are left, and close only if something is open.
+! O(number of answers × n) | O(n)
+def brackets(n):
+    out = []
+    def add(s, opened, closed):
+        if len(s) == 2 * n:
+            out.append(s)  # "{s}" is complete.
+            return
+        if opened < n:
+            add(s + "(", opened + 1, closed)
+        if closed < opened:  # In "{s}" something is still open, so we may close. || In "{s}" nothing is open, so we can't close.
+            add(s + ")", opened, closed + 1)
+    add("", 0, 0)
+    return out  # All {len(result)} ways: {result}.
+> brackets(3)
+= ["((()))", "(()())", "(())()", "()(())", "()()()"]
+@316
+? List every group you can form from a set.
+* For each item there are two choices: leave it out or put it in.
+! O(n × 2^n) | O(n)
+def subsets(items, i, chosen, out):
+    if i == len(items):
+        out.append(chosen)  # All items are decided. Keep {chosen}.
+        return out
+    subsets(items, i + 1, chosen, out)
+    subsets(items, i + 1, chosen + [items[i]], out)  # Back at {items[i]}. Both choices were tried after {chosen}.
+    return out
+> subsets(["a", "b", "c"], 0, [], [])
+= [[], ["c"], ["b"], ["b", "c"], ["a"], ["a", "c"], ["a", "b"], ["a", "b", "c"]]
+@317
+? List every group when some items are equal, without repeating a group.
+* Sort first. On the same level, use only the first of several equal items.
+! O(n × 2^n) | O(n)
+def subsets_dup(nums):
+    nums.sort()
+    out = []
+    def grow(start, chosen):
+        out.append(chosen)  # Keep {chosen}.
+        for i in range(start, len(nums)):
+            if i > start and nums[i] == nums[i - 1]:  # {nums[i]} was just used on this level, so skip it. ||
+                continue
+            grow(i + 1, chosen + [nums[i]])
+    grow(0, [])
+    return out  # {len(result)} different groups.
+> subsets_dup([1, 2, 2])
+= [[], [1], [1, 2], [1, 2, 2], [2], [2, 2]]
+@318
+? List every order in which items can stand.
+* Pick each unused item in turn for the next place, then take it back and try another.
+! O(n × n!) | O(n)
+def permute(items):
+    out, path, used = [], [], set()
+    def place():
+        if len(path) == len(items):
+            out.append(path[:])  # A full order: {path}.
+            return
+        for x in items:
+            if x not in used:
+                used.add(x)
+                path.append(x)  # Put {x} in place {len(path)}.
+                place()
+                used.remove(path.pop())  # Take {x} back.
+    place()
+    return out
+> permute([1, 2, 3])
+= [[1, 2, 3], [1, 3, 2], [2, 1, 3], [2, 3, 1], [3, 1, 2], [3, 2, 1]]
+@319
+? List every different order when some items are equal.
+* Work with counts instead of items. Then equal items can't produce the same order twice.
+! O(n × number of answers) | O(n)
+def permute_dup(items):
+    left, out = Counter(items), []
+    def place(path):
+        if len(path) == len(items):
+            out.append(path)  # A new order: {path}.
+            return
+        for x in left:
+            if left[x]:  # There is still {left[x]} of "{x}", so use one after "{path}". ||
+                left[x] -= 1
+                place(path + x)
+                left[x] += 1
+    place("")
+    return out  # {len(result)} different orders.
+> permute_dup("aab")
+= ["aab", "aba", "baa"]
+@320
+? Choose k numbers from 1 to n in every possible way.
+* Only pick numbers bigger than the last one, so each group appears once. Stop early if too few are left.
+! O(k × number of answers) | O(k)
+def combine(n, k):
+    out = []
+    def pick(start, chosen):
+        if len(chosen) == k:
+            out.append(chosen)  # A full group: {chosen}.
+            return
+        for x in range(start, n - (k - len(chosen)) + 2):
+            pick(x + 1, chosen + [x])
+        done = chosen  # Every group that starts with {done} was tried.
+    pick(1, [])
+    return out
+> combine(4, 2)
+= [[1, 2], [1, 3], [1, 4], [2, 3], [2, 4], [3, 4]]
+@321
+? Find groups of numbers that add up to a target. A number may be used many times.
+* Subtract as you go. Below zero means stop, and exactly zero means you found one.
+! Depends on the target | O(target)
+def combination_sum(nums, target):
+    out = []
+    def pick(i, left, chosen):
+        if left == 0:
+            out.append(chosen)  # Exactly zero left, so {chosen} works.
+            return
+        for j in range(i, len(nums)):
+            if nums[j] <= left:  # {nums[j]} fits, because {left} is left. || {nums[j]} is more than the {left} that is left.
+                pick(j, left - nums[j], chosen + [nums[j]])
+    pick(0, target, [])
+    return out  # The groups are {result}.
+> combination_sum([2, 3, 6, 7], 7)
+= [[2, 2, 3], [7]]
+@322
+? The same, but every number may be used only once and repeats are not allowed.
+* Sort, move on after each number, and skip equal numbers on the same level.
+! O(2^n) | O(n)
+def combination_sum2(nums, target):
+    nums.sort()  # Sorted: {nums}.
+    out = []
+    def pick(start, left, chosen):
+        if left == 0:
+            out.append(chosen)  # {chosen} adds up exactly.
+            return
+        for i in range(start, len(nums)):
+            if nums[i] > left:  # {nums[i]} is more than the {left} left, and later ones are bigger. Stop. ||
+                break
+            if i > start and nums[i] == nums[i - 1]:
+                continue
+            pick(i + 1, left - nums[i], chosen + [nums[i]])
+    pick(0, target, [])
+    return out  # The groups are {result}.
+> combination_sum2([4, 1, 2, 1, 5], 6)
+= [[1, 1, 4], [1, 5], [2, 4]]
+@323
+? Which words can you type with the number keys of an old phone?
+* Extend every beginning you have with each letter of the next key.
+! O(4^n × n) | O(4^n × n)
+def phone(digits):
+    keys = {"2": "abc", "3": "def", "4": "ghi", "5": "jkl"}
+    words = [""]
+    for d in digits:  # Key {d} has the letters {keys[d]}.
+        words = [w + ch for w in words for ch in keys[d]]  # Now there are {len(words)} beginnings: {words}.
+    return words
+> phone("23")
+= ["ad", "ae", "af", "bd", "be", "bf", "cd", "ce", "cf"]
+- keys
+@324
+? Put n queens on a board so that none attacks another.
+* Place one per row. If a row has no safe place, go back and move the queen before.
+! O(n!) | O(n)
+def queens(n):
+    board = [["."] * n for _ in range(n)]
+    cols = []
+    def place(r):
+        if r == n:
+            return True  # All {n} queens are safe.
+        for c in range(n):
+            if all(c != k and abs(c - k) != r - i for i, k in enumerate(cols)):  # Row {r}, column {c} is safe. || Row {r}, column {c} is attacked.
+                cols.append(c)
+                board[r][c] = "Q"  # Place a queen there.
+                if place(r + 1):
+                    return True
+                board[r][cols.pop()] = "."  # That led nowhere, so take the queen in row {r} away.
+        return False
+    place(0)
+    return cols
+> queens(4)
+= [1, 3, 0, 2]
+@325
+? Fill a small sudoku: every row, column and box holds 1 to 4.
+* Try a number in the next empty cell. If you get stuck later, erase it and try the next number.
+! O(4^empty cells) | O(empty cells)
+def solve(board):
+    for r in range(4):
+        for c in range(4):
+            if board[r][c] == 0:
+                for x in range(1, 5):
+                    box = [board[r // 2 * 2 + i][c // 2 * 2 + j] for i in (0, 1) for j in (0, 1)]
+                    if x not in board[r] and x not in [row[c] for row in board] and x not in box:
+                        board[r][c] = x  # {x} is allowed at row {r}, column {c}. Try it.
+                        if solve(board):
+                            return board
+                        board[r][c] = 0  # {x} leads to a dead end, so erase it.
+                return None
+    return board
+> solve([[1, 0, 0, 4], [0, 0, 1, 0], [0, 1, 0, 0], [4, 0, 0, 1]])
+= [[1, 2, 3, 4], [3, 4, 1, 2], [2, 1, 4, 3], [4, 3, 2, 1]]
+- box
+@326
+? Can you spell a word by walking through a letter grid?
+* Follow neighbours letter by letter. Mark used cells, and unmark them when you step back.
+! O(cells × 3^length) | O(length)
+def exists(board, word):
+    def walk(r, c, i):
+        if not (0 <= r < len(board) and 0 <= c < len(board[0])) or board[r][c] != word[i]:
+            return False
+        ch, board[r][c] = board[r][c], "*"  # "{ch}" fits as letter {i + 1}.
+        if i + 1 == len(word) or any(walk(y, x, i + 1) for y, x in ((r, c + 1), (r + 1, c), (r, c - 1), (r - 1, c))):
+            return True
+        board[r][c] = ch  # No way on from here, so give "{ch}" back.
+        return False
+    return any(walk(r, c, 0) for r in range(len(board)) for c in range(len(board[0])))  # Can "{word}" be spelled? {result}.
+> exists([["A", "B", "C", "E"], ["S", "F", "C", "S"], ["A", "D", "E", "E"]], "ABCCED")
+= True
+@327
+? A rat wants to reach the cheese through open cells, moving right or down.
+* Try right first, then down. If both fail, step back.
+! O(2^(rows + cols)) | O(rows + cols)
+def rat(maze, r, c, path):
+    n = len(maze)
+    if r >= n or c >= n or maze[r][c] == 0:
+        return False
+    path.append((r, c))  # Step on row {r}, column {c}.
+    if (r, c) == (n - 1, n - 1):  # The cheese is here. || Not there yet.
+        return True
+    if rat(maze, r, c + 1, path) or rat(maze, r + 1, c, path):
+        return True
+    path.pop()  # Dead end at row {r}, column {c}. Step back.
+    return False
+def find(maze):
+    path = []
+    rat(maze, 0, 0, path)
+    return path  # The way to the cheese is {result}.
+> find([[1, 1, 1, 0], [1, 0, 0, 0], [1, 1, 1, 1], [0, 1, 0, 1]])
+= [(0, 0), (1, 0), (2, 0), (2, 1), (2, 2), (2, 3), (3, 3)]
+@328
+? Move a chess knight over every square exactly once.
+* Always jump to the square with the fewest ways out. The hard corners get visited early.
+! O(squares) with this rule | O(squares)
+def tour(n):
+    board = [["."] * n for _ in range(n)]
+    jumps = [(1, 2), (2, 1), (2, -1), (1, -2), (-1, -2), (-2, -1), (-2, 1), (-1, 2)]
+    free = lambda r, c: [(r + a, c + b) for a, b in jumps if 0 <= r + a < n and 0 <= c + b < n and board[r + a][c + b] == "."]
+    r = c = 0
+    for step in range(1, n * n + 1):
+        board[r][c] = step  # Jump {step}: row {r}, column {c}.
+        options = free(r, c)
+        if options:
+            r, c = min(options, key=lambda p: len(free(*p)))
+    return step
+> tour(5)
+= 25
+- jumps
+@329
+? What is the fewest cuts that split a text into palindromes?
+* For each end, look back at every palindrome that finishes there and take the cheapest start.
+! O(n²) | O(n²)
+def min_cuts(s):
+    cuts = [-1] + [99] * len(s)
+    for end in range(1, len(s) + 1):
+        for start in range(end):
+            piece = s[start:end]
+            if piece == piece[::-1] and cuts[start] + 1 < cuts[end]:
+                cuts[end] = cuts[start] + 1  # "{s[:end]}" can end with "{piece}", using {cuts[end]} cut(s).
+    return cuts[-1]  # The fewest cuts is {result}.
+> min_cuts("aabcb")
+= 1
+@330
+? Put three dots into a string of digits to make every valid IP address.
+* Each part is 0 to 255 with no extra zero in front. Drop a branch as soon as a part breaks that.
+! O(1), at most 81 options | O(1)
+def ips(s):
+    out = []
+    def cut(rest, parts):
+        if len(parts) == 4:
+            if not rest:  # {parts} uses every digit. Keep it. || {parts} leaves "{rest}" over.
+                out.append(".".join(parts))
+            return
+        for size in (1, 2, 3):
+            p = rest[:size]
+            if len(p) == size and int(p) <= 255 and (p == "0" or p[0] != "0"):
+                cut(rest[size:], parts + [p])
+    cut(s, [])
+    return out  # The valid addresses are {result}.
+> ips("101023")
+= ["1.0.10.23", "1.0.102.3", "10.1.0.23", "10.10.2.3", "101.0.2.3"]
+@331
+? List binary numbers so that each differs from the last in only one bit.
+* Take the list you have, mirror it, and put a 1 in front of the mirrored half.
+! O(2^n) | O(2^n)
+def gray(n):
+    if n == 1:
+        return ["0", "1"]  # One bit: {result}.
+    small = gray(n - 1)
+    first = ["0" + x for x in small]  # The first half gets a 0 in front: {first}.
+    second = ["1" + x for x in reversed(small)]  # The mirrored half gets a 1: {second}.
+    return first + second  # {n} bits: {result}.
+> gray(3)
+= ["000", "001", "011", "010", "110", "111", "101", "100"]
+@332
+? Solve a big problem by cutting it into halves.
+* Divide until the pieces are trivial, solve them, and combine the answers.
+! O(n) here | O(log n)
+def biggest(a, lo, hi):
+    if lo == hi:
+        return a[lo]  # Only {a[lo]} here, so it is the biggest.
+    mid = (lo + hi) // 2  # Divide positions {lo} to {hi} at {mid}.
+    left = biggest(a, lo, mid)
+    right = biggest(a, mid + 1, hi)
+    return max(left, right)  # Combine: the bigger of {left} and {right} is {result}.
+> biggest([4, 9, 2, 7, 5], 0, 4)
+= 9
+@333
+? Watch only the recursion inside merge sort: how it splits and comes back.
+* It goes all the way down on the left first, then returns and does the right.
+! O(n log n) | O(n)
+def msort(a, level):
+    if len(a) == 1:
+        return a  # Level {level}: {a} can't be split any more.
+    mid = len(a) // 2  # Level {level}: split {a} into {a[:mid]} and {a[mid:]}.
+    left = msort(a[:mid], level + 1)
+    right = msort(a[mid:], level + 1)
+    return list(heapq.merge(left, right))  # Level {level}: join {left} and {right} into {result}.
+> msort([6, 1, 5, 3], 0)
+= [1, 3, 5, 6]
+@334
+? Which two points on a map are closest together?
+* Split the points left and right. Only a thin strip in the middle can hide a closer pair.
+! O(n log n) | O(n)
+def closest(pts):
+    if len(pts) <= 3:
+        d = min(math.dist(p, q) for p, q in itertools.combinations(pts, 2))  # Few points, so compare all pairs: {d}.
+        return d
+    mid = len(pts) // 2
+    line = pts[mid][0]  # Split at x = {line}.
+    d = min(closest(pts[:mid]), closest(pts[mid:]))  # The best inside one side is {d}.
+    strip = sorted((p for p in pts if abs(p[0] - line) < d), key=lambda p: p[1])  # These points are near the line: {strip}.
+    for i, p in enumerate(strip):
+        for q in strip[i + 1:i + 8]:
+            d = min(d, math.dist(p, q))
+    return d  # The closest distance is {result}.
+> closest(sorted([(2, 3), (12, 30), (40, 50), (5, 1), (12, 10), (3, 4), (13, 28)]))
+= math.sqrt(2)
+@335
+? Multiply big numbers with fewer small multiplications.
+* Three products of half the size are enough instead of four.
+! O(n^1.58) | O(n)
+def karatsuba(x, y):
+    if x < 10 or y < 10:
+        return x * y  # Small enough: {x} × {y} = {result}.
+    half = 10 ** (max(len(str(x)), len(str(y))) // 2)
+    a, b = divmod(x, half)
+    c, d = divmod(y, half)  # Split {x} into {a} and {b}, and {y} into {c} and {d}.
+    high, low = karatsuba(a, c), karatsuba(b, d)
+    middle = karatsuba(a + b, c + d) - high - low  # The middle part is {middle}.
+    return high * half * half + middle * half + low  # Put together: {result}.
+> karatsuba(1234, 5678)
+= 7006652
+@336
+? Multiply two 2 × 2 tables with 7 multiplications instead of 8.
+* One saved multiplication per split becomes a big saving for huge tables.
+! O(n^2.81) | O(n²)
+def strassen(A, B):
+    (a, b), (c, d) = A
+    (e, f), (g, h) = B  # Name the eight numbers.
+    p1 = a * (f - h)  # Product 1: {p1}.
+    p2 = (a + b) * h  # Product 2: {p2}.
+    p3 = (c + d) * e  # Product 3: {p3}.
+    p4 = d * (g - e)  # Product 4: {p4}.
+    p5 = (a + d) * (e + h)  # Product 5: {p5}.
+    p6 = (b - d) * (g + h)  # Product 6: {p6}.
+    p7 = (a - c) * (e + f)  # Product 7: {p7}.
+    return [[p5 + p4 - p2 + p6, p1 + p2], [p3 + p4, p1 + p5 - p3 - p7]]  # Only adding is left: {result}.
+> strassen([[1, 2], [3, 4]], [[5, 6], [7, 8]])
+= [[19, 22], [43, 50]]
+@337
+? Write recursion so that nothing is left to do after the call.
+* Carry the answer along. Some languages can then reuse the same stack space, but Python does not.
+! O(n) | O(1) in languages that optimise it
+def total(n, so_far):
+    if n == 0:
+        return so_far  # Nothing left to add. The answer is ready: {so_far}.
+    so_far += n  # Add {n}. The running total is {so_far}.
+    return total(n - 1, so_far)  # Pass {result} straight back. Nothing else to do.
+> total(4, 0)
+= 10
+@338
+? Two functions that call each other.
+* Each one hands a smaller problem to the other, until one can answer.
+! O(n) | O(n)
+def is_even(n):
+    if n == 0:
+        return True  # 0 is even.
+    ask = n - 1  # {n} is even if {ask} is odd. Ask is_odd({ask}).
+    return is_odd(ask)
+def is_odd(n):
+    if n == 0:
+        return False
+    ask = n - 1  # {n} is odd if {ask} is even. Ask is_even({ask}).
+    return is_even(ask)
+answer = is_even(4)  # Is 4 even? {answer}.
+= answer is True
+@339
+? Make any slow function remember its answers.
+* Wrap it. Before working, look in the memory. After working, write the answer down.
+! O(1) for a repeated question | O(different questions)
+memory = {}
+def remember(f):
+    def wrapper(x):
+        if x in memory:  # We asked about {x} before, so read the answer. || {x} is new, so do the work.
+            return memory[x]
+        memory[x] = f(x)  # Write down {x} → {memory[x]}.
+        return memory[x]
+    return wrapper
+work = Counter()
+@remember
+def slow_square(x):
+    work["times"] += 1
+    return x * x
+a = slow_square(12)
+b = slow_square(7)
+c = slow_square(12)
+done = work["times"]  # Three questions, but the slow work ran only {done} times.
+= (a, b, c, done) == (144, 49, 144, 2)
+@340
+? Solve the same problem with a loop and with recursion.
+* The loop keeps one number. The recursion keeps a stack of waiting calls. The answer is the same.
+! O(n) for both | O(1) for the loop, O(n) for the recursion
+def loop_sum(a):
+    total = 0
+    for x in a:
+        total += x  # Loop: add {x}. Total {total}.
+    return total
+def rec_sum(a):
+    if not a:
+        return 0  # Recursion: the list is empty, so the sum is 0.
+    return a[0] + rec_sum(a[1:])  # Recursion: {a[0]} plus the rest is {result}.
+one = loop_sum([4, 1, 7])
+two = rec_sum([4, 1, 7])
+same = one == two  # {one} and {two} are the same: {same}.
+= same
+@341
+? What if a function never stops calling itself?
+* The stack has a fixed size. Without a stopping rule it fills up and the program crashes.
+depth, limit = 0, 6
+def forever(n):
+    global depth
+    depth += 1  # Call number {depth}. The stack holds {depth} of {limit} possible calls.
+    if depth > limit:  # The stack is full. This is a stack overflow. || There is still room, so it calls itself again.
+        raise RecursionError("stack overflow")
+    return forever(n + 1)
+try:
+    forever(0)
+except RecursionError as problem:
+    crash = str(problem)  # The program stopped with "{crash}". A stopping rule would have prevented it.
+= crash == "stack overflow"

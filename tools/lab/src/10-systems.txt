@@ -1,0 +1,787 @@
+@381
+? Where do the values of a program live?
+* Small local values live on the stack and vanish when the function ends. Big or long-living ones go on the heap.
+%cpp
+int* make() {
+    int local = 5;
+    int* big = new int(42);
+    return big;
+}
+int main() {
+    int* p = make();
+    cout << *p;
+    delete p;
+}
+~ 7 | stack=["main: p = ?"]; heap=[] | main starts. Its variable p gets a place on the stack.
+~ 2 | stack=["main: p = ?", "make: local = 5"] | make is called. Its frame goes on top of the stack, holding local = 5.
+~ 3 | stack=["main: p = ?", "make: local = 5", "make: big → box 1"]; heap=["box 1: 42"] | new asks the heap for a box. The stack only holds its address.
+~ 4 | stack=["main: p → box 1"] | make ends and its whole frame vanishes. The box on the heap stays.
+~ 8 | | main follows the address and prints 42.
+~ 9 | stack=["main: p → box 1 (gone)"]; heap=[] | delete gives the box back. On the heap, you have to clean up yourself.
+= 42
+@382
+? What is a pointer?
+* Memory is a long row of numbered boxes. A pointer is a box that holds the number of another box.
+memory = {100: 7, 104: 0, 108: 0}  # Three boxes with the addresses 100, 104 and 108.
+x_at, p_at = 100, 104
+memory[p_at] = x_at  # p = &x. Box 104 now holds {memory[p_at]}, the address of x.
+address = memory[p_at]  # Read p. It says {address}.
+value = memory[address]  # *p means: go to box {address} and read it. We get {value}.
+memory[memory[p_at]] = 9  # *p = 9 writes into the box p points to.
+x = memory[x_at]  # x itself has changed. It is {x} now.
+= x == 9 and value == 7
+@383
+? What does p + 1 mean for a pointer?
+* It moves by one whole item, not by one byte.
+%cpp
+int main() {
+    int a[4] = {10, 20, 30, 40};
+    int* p = a;
+    cout << *p << " ";
+    p = p + 1;
+    cout << *p << " ";
+    cout << *(p + 2) << " ";
+    cout << (p - a);
+}
+~ 2 | a=[10, 20, 30, 40] | Four ints side by side. Each one takes 4 bytes, so they are at addresses 100, 104, 108 and 112.
+~ 3 | p="address 100" | p points to the first item.
+~ 4 | output="10" | *p reads the item there: 10.
+~ 5 | p="address 104" | p + 1 moves 4 bytes, because an int is 4 bytes. p is now 104.
+~ 6 | output="10 20" | *p reads 20.
+~ 7 | output="10 20 40" | p + 2 is address 112. It holds 40. This is exactly what p[2] means.
+~ 8 | output="10 20 40 1" | p − a counts items, not bytes. The answer is 1.
+= 10 20 40 1
+@384
+? A reference and a pointer both lead to another variable. What is the difference?
+* A reference is a second name that can never change its target. A pointer is a variable you can point elsewhere.
+%cpp
+int main() {
+    int a = 1, b = 2;
+    int& r = a;
+    int* p = &a;
+    r = 5;
+    p = &b;
+    *p = 8;
+    r = b;
+    cout << a << " " << b;
+}
+~ 2 | a=1; b=2 | Two normal variables.
+~ 3 | r="another name for a" | r is now simply another name for a. That can never change.
+~ 4 | p="→ a" | p holds the address of a.
+~ 5 | a=5 | Writing to r writes to a. a is 5.
+~ 6 | p="→ b" | p can be pointed at something else. Now it leads to b.
+~ 7 | b=8 | *p = 8 changes b.
+~ 8 | a=8 | r = b does not move r. It copies the value of b into a.
+~ 9 | | Both are 8.
+= 8 8
+@385
+? What if you keep an address after the thing there is gone?
+* The pointer still holds the old address, but someone else may live there now.
+heap, owner = [None] * 3, {}
+def new(value):
+    i = heap.index(None)
+    heap[i] = value  # Store "{value}" in box {i}.
+    return i
+def free(i):
+    heap[i] = None  # Box {i} is given back.
+p = new("my password")
+q = p  # q holds the same address, box {q}.
+free(p)
+p = None  # We cleared p, but forgot q. q is now dangling: it still says box {q}.
+other = new("someone else's data")
+wrong = heap[q]  # Reading through q gives "{wrong}". That is a bug, and a security hole.
+= wrong == "someone else's data"
+@386
+? Why does a program use more and more memory?
+* Memory was taken but never given back, and the last pointer to it is lost.
+heap = {}
+count = 0
+def new(size):
+    global count
+    count += 1
+    heap[f"box {count}"] = size  # Take {size} MB as box {count}.
+    return f"box {count}"
+for request in range(3):
+    p = new(10)  # Request {request + 1}: p points to {p}. The old address in p is overwritten.
+used = sum(heap.values())  # {used} MB are in use, but only {p} can still be reached.
+lost = [b for b in heap if b != p]  # Nobody can free {lost} any more. That is a leak.
+heap.clear()  # The fix: free each box when its request is finished.
+= used == 30 and len(lost) == 2
+@387
+? What if you write more into a box than fits?
+* The extra data runs into whatever lies next to it, and can change it.
+memory = ["-"] * 4 + ["n", "o"]  # Four places for a name. Right behind them: is this user an admin? "no".
+def write_name(name):
+    for i, ch in enumerate(name):
+        memory[i] = ch  # Write "{ch}" at place {i}.
+def safe_write(name):
+    for i, ch in enumerate(name[:4]):
+        memory[i] = ch
+write_name("evilye")
+admin = "".join(memory[4:])  # The two extra letters overwrote the admin field. It says "{admin}".
+memory[:] = ["-"] * 4 + ["n", "o"]
+safe_write("evilye")
+fixed = "".join(memory[4:])  # With a length check, the field still says "{fixed}".
+= admin == "ye" and fixed == "no"
+@388
+? What goes wrong when you use memory after giving it back?
+* The program may work for years, until the box gets reused at the wrong moment.
+boxes = {}
+def allocate(at, what):
+    boxes[at] = what  # Box {at} now holds "{what}".
+def release(at):
+    boxes[at] = boxes[at] + " (free)"  # Box {at} is released, but the old data is still there.
+user = 1
+allocate(user, "role: guest")
+release(user)
+first_look = boxes[user]  # Using it now seems fine: "{first_look}". The bug hides.
+allocate(1, "role: admin")
+second_look = boxes[user]  # The box was reused. The old pointer now sees "{second_look}".
+user = None  # The fix: clear the pointer when you release the box.
+= second_look == "role: admin"
+@389
+? How does a language clean up memory for you?
+* Start from the variables you can use, mark everything reachable, and throw away the rest.
+graph = {"root": ["A", "B"], "A": ["C"], "B": [], "C": ["A"], "D": ["E"], "E": ["D"]}
+seen = set()
+def mark(node):
+    if node in seen:
+        return
+    seen.add(node)  # {node} can be reached, so mark it.
+    for n in graph[node]:
+        mark(n)
+mark("root")
+trash = [n for n in graph if n not in seen]  # Not marked: {trash}. They only point at each other.
+for n in trash:
+    del graph[n]  # Sweep {n} away.
+= trash == ["D", "E"] and set(graph) == {"root", "A", "B", "C"}
+@390
+? Clean up the moment nobody uses something any more.
+* Every object counts how many point to it. At zero it is deleted. Circles are its weak spot.
+count = {}
+def point_to(x):
+    count[x] = count.get(x, 0) + 1  # One more points to {x}: {count[x]}.
+def let_go(x):
+    count[x] -= 1  # One fewer points to {x}: {count[x]}.
+    if count[x] == 0:  # Nobody needs {x}, so it is deleted now. || {x} is still needed.
+        del count[x]
+point_to("photo")
+point_to("photo")
+let_go("photo")
+let_go("photo")
+point_to("A")
+point_to("B")
+point_to("A")
+point_to("B")
+let_go("A")
+let_go("B")
+leak = dict(count)  # A and B point at each other, so their counts stay at 1 forever: {leak}.
+= leak == {"A": 1, "B": 1}
+@391
+? Let C++ delete things for you.
+* A smart pointer owns its object. When the last owner disappears, the object is deleted.
+%cpp
+struct Photo {
+    Photo() { cout << "made "; }
+    ~Photo() { cout << "deleted "; }
+};
+int main() {
+    auto a = make_shared<Photo>();
+    {
+        auto b = a;
+        cout << a.use_count() << " ";
+    }
+    cout << a.use_count() << " ";
+    a.reset();
+    cout << "end";
+}
+~ 6 | a="→ Photo"; owners=1; output="made" | a owns a new photo. It counts one owner.
+~ 8 | b="→ Photo"; owners=2 | b is a second owner of the same photo.
+~ 9 | output="made 2" | The photo knows that it has 2 owners.
+~ 10 | -b; owners=1 | The block ends and b disappears. One owner is left.
+~ 11 | output="made 2 1" | The count says 1.
+~ 12 | a="empty"; owners=0; output="made 2 1 deleted" | a lets go. No owner is left, so the photo is deleted automatically.
+~ 13 | output="made 2 1 deleted end" | Nobody had to write delete.
+= made 2 1 deleted end
+@392
+? How does Rust stay safe without a garbage collector?
+* Every value has one owner. Others may borrow it, and the compiler checks that nobody breaks the rules.
+%rust
+fn length(s: &String) -> usize {
+    s.len()
+}
+fn main() {
+    let mut name = String::from("geek");
+    let n = length(&name);
+    name.push_str("s");
+    let other = name;
+    println!("{} {}", n, other);
+}
+~ 5 | name="owns \"geek\"" | name owns the text.
+~ 6 | s="borrows from name" | &name lends the text to the function. name stays the owner.
+~ 2 | n=4 | The function may read it, and answers 4.
+~ 6 | -s | The loan is over.
+~ 7 | name="owns \"geeks\"" | Nobody is borrowing now, so the owner may change it.
+~ 8 | name="moved away"; other="owns \"geeks\"" | Now other is the owner. Using name after this line would not compile.
+~ 9 | output="4 geeks" | It prints 4 geeks. At the end, other cleans up the text.
+= 4 geeks
+@393
+? How does Rust stop you from using a borrowed value for too long?
+* A loan may never live longer than the thing that was lent.
+%rust
+fn longest<'a>(x: &'a str, y: &'a str) -> &'a str {
+    if x.len() > y.len() { x } else { y }
+}
+fn main() {
+    let a = String::from("linux");
+    let result;
+    {
+        let b = String::from("git");
+        result = longest(&a, &b).len();
+    }
+    println!("{}", result);
+}
+~ 5 | a="\"linux\", lives until the end" | a lives until the end of main.
+~ 8 | b="\"git\", lives until the inner }" | b lives only inside the inner block.
+~ 9 | x="→ a"; y="→ b" | Both are lent to the function.
+~ 1 | | 'a says: the answer lives only as long as both x and y do.
+~ 2 | answer="→ a" | "linux" is longer, so the answer points to a.
+~ 9 | -x; -y; -answer; result=5 | We only keep the length, a plain number. Keeping the loan itself would not compile, because b is about to end.
+~ 10 | -b | b is gone. Nothing points to it any more.
+~ 11 | output="5" | Safe: it prints 5.
+= 5
+@394
+? Why copy a big thing when the old one is no longer needed?
+* Moving hands over the inside and leaves the old one empty.
+%cpp
+int main() {
+    vector<int> a = {1, 2, 3, 4};
+    vector<int> b = a;
+    cout << a.size() << b.size() << " ";
+    vector<int> c = move(a);
+    cout << a.size() << c.size();
+}
+~ 2 | a=[1, 2, 3, 4]; copied=4 | a holds four numbers.
+~ 3 | b=[1, 2, 3, 4]; copied=8 | A copy: all four numbers are duplicated.
+~ 4 | output="44" | Both have 4 numbers.
+~ 5 | a=[]; c=[1, 2, 3, 4]; copied=8 | A move: c takes over the storage of a. No number is copied.
+~ 6 | output="44 04" | a is empty now, and c has all four.
+= 44 04
+@395
+? When is a value copied and when is it handed over?
+* In Rust, simple values are copied. Values that own memory are moved, and the old name stops working.
+%rust
+fn main() {
+    let a = 5;
+    let b = a;
+    println!("{} {}", a, b);
+    let s = String::from("hi");
+    let t = s;
+    let u = t.clone();
+    println!("{} {}", t, u);
+}
+~ 2 | a=5 | A number is small and simple.
+~ 3 | b=5 | So b gets its own copy.
+~ 4 | output="5 5" | Both still work.
+~ 5 | s="owns \"hi\"" | A String owns memory on the heap.
+~ 6 | s="moved away"; t="owns \"hi\"" | It is moved to t. The name s can't be used any more.
+~ 7 | u="owns another \"hi\"" | clone makes a real second copy, because we asked for it.
+~ 8 | output="5 5 / hi hi" | t and u each own their own text.
+= 5 5 / hi hi
+@396
+? How does a program know where to go back to after a function?
+* Every call puts a frame on the stack with its variables and the place to return to.
+stack = []
+def call(name, args, back_to):
+    stack.append(f"{name}({args}), then back to {back_to}")  # Call {name}. A new frame goes on top.
+def ret():
+    done = stack.pop()  # The function ends. Its frame is removed: {done}.
+call("main", "", "the system")
+call("area", "3, 4", "main line 2")
+call("multiply", "3, 4", "area line 1")
+depth = len(stack)  # Now {depth} frames are on the stack. Only the top one is running.
+ret()
+ret()
+ret()
+= depth == 3 and stack == []
+@397
+? How does one function hand its values to another inside the processor?
+* Everyone follows the same agreement: the first values go in fixed registers, and so does the answer.
+reg = {"rdi": 0, "rsi": 0, "rax": 0, "rsp": 100}
+stack = []
+reg["rdi"] = 3  # On Linux, the first argument goes into rdi.
+reg["rsi"] = 4  # The second one goes into rsi.
+stack.append("return to line 9")  # call: put the return address on the stack.
+reg["rsp"] -= 8  # The stack grows downwards, so rsp becomes {reg["rsp"]}.
+reg["rax"] = reg["rdi"] + reg["rsi"]  # The function adds them. The answer belongs in rax: {reg["rax"]}.
+back = stack.pop()  # ret: take the address back: {back}.
+reg["rsp"] += 8  # The stack is as it was before.
+answer = reg["rax"]  # The caller knows where to look: rax holds {answer}.
+= answer == 7
+@398
+? Every program thinks it has the whole memory for itself. How?
+* Each has its own table that translates its addresses into real ones.
+real = ["-"] * 6
+table_a = {0: 4, 1: 1}
+table_b = {0: 2, 1: 5}  # Program A and program B both have pages 0 and 1, but their tables point to different places.
+def write(table, page, text):
+    real[table[page]] = text  # Page {page} is really frame {table[page]}. Write "{text}" there.
+def read(table, page):
+    return real[table[page]]  # Page {page} is really frame {table[page]}. It holds "{result}".
+write(table_a, 0, "A's data")
+write(table_b, 0, "B's data")
+a = read(table_a, 0)
+b = read(table_b, 0)
+apart = a != b  # Both used "page 0", but they can't touch each other: {apart}.
+= apart
+@399
+? How is an address translated?
+* Memory is cut into pages of equal size. The page number is looked up, and the position inside it stays.
+page_size = 4096
+table = {0: 7, 1: 3, 2: 9}
+address = 5000
+page, offset = divmod(address, page_size)  # {address} / {page_size} gives page {page}, position {offset}.
+frame = table[page]  # The table says that page {page} is in frame {frame}.
+real = frame * page_size + offset  # {frame} × {page_size} + {offset} = {real}. That is the real address.
+second = 2 * page_size + 10
+real2 = table[second // page_size] * page_size + second % page_size  # Address {second} is page 2, position 10. Really {real2}.
+= real == 13192 and real2 == 36874
+@400
+? What if a program needs a page that is not in memory?
+* The system pauses the program, loads the page from the disk, throws an old page out if needed, and goes on.
+disk = {0: "code", 1: "text", 2: "photo", 3: "music"}
+memory, faults = OrderedDict(), 0
+def use(page):
+    global faults
+    if page in memory:  # Page {page} is in memory. Fast. || Page {page} is missing: a page fault.
+        memory.move_to_end(page)
+        return
+    faults += 1
+    if len(memory) == 2:
+        old, _ = memory.popitem(last=False)  # Memory is full, so page {old} has to go.
+    memory[page] = disk[page]  # Load "{disk[page]}" from the disk. That is about 1000 times slower.
+for p in [0, 1, 0, 2, 0, 3]:
+    use(p)
+= faults == 4
+@401
+? Looking up the page table each time is slow. What helps?
+* A tiny, very fast cache for the latest translations, called the TLB.
+page_table = {0: 5, 1: 8, 2: 3, 3: 6}
+tlb, time = OrderedDict(), 0
+def translate(page):
+    global time
+    if page in tlb:  # Page {page} is in the TLB, which takes 1 step. || Page {page} is not in the TLB, so walk the page table: 20 steps.
+        time += 1
+        return tlb[page]
+    time += 20
+    tlb[page] = page_table[page]
+    if len(tlb) > 2:
+        tlb.popitem(last=False)
+    return page_table[page]
+for p in [0, 0, 1, 0, 1, 2]:
+    translate(p)
+    total = time  # {total} steps so far.
+saved = 6 * 20 - time  # Without a TLB it would be 120 steps. We saved {saved}.
+= time == 63
+@402
+? Why is walking through a list in order so fast?
+* Memory is fetched in blocks of 64 bytes. The neighbours arrive for free.
+def visit(order):
+    lines, misses = set(), 0
+    for i in order:
+        line = i // 8
+        if line in lines:  # Item {i} is in block {line}, which is already here. || Item {i} is in block {line}, so fetch the whole block.
+            continue
+        misses += 1
+        lines = {line}
+    return misses  # {result} slow fetches.
+in_order = visit(range(10))
+jumping = visit([0, 8, 1, 9, 2, 10, 3, 11])
+= in_order == 2 and jumping == 8
+@403
+? Why does a processor have three caches?
+* The nearer a cache is, the faster and smaller it is. Look in L1 first, then L2, L3 and finally memory.
+levels = [("L1", 4, {"a"}), ("L2", 12, {"a", "b"}), ("L3", 40, {"a", "b", "c"}), ("memory", 200, {"a", "b", "c", "d"})]
+def load(x):
+    for name, cost, holds in levels:
+        if x in holds:  # "{x}" is in {name}. It takes about {cost} cycles. || "{x}" is not in {name}, so look further away.
+            return cost
+times = [load(x) for x in ("a", "c", "d")]
+slowest = max(times) // min(times)  # From memory it is about {slowest} times slower than from L1.
+= times == [4, 40, 200]
+- levels
+@404
+? Two threads use different variables, but slow each other down. Why?
+* Both variables sit in the same block. Each write takes the whole block away from the other core.
+def run(block_of):
+    owner, moves = {}, 0
+    for step in range(6):
+        core = "core 1" if step % 2 == 0 else "core 2"
+        var = "x" if core == "core 1" else "y"
+        block = block_of[var]
+        if owner.get(block) != core:  # {core} writes {var}, but block {block} is not here. Fetch it. || {core} writes {var}. Block {block} is already here.
+            moves += 1
+            owner[block] = core
+    return moves  # The blocks moved {result} times.
+shared = run({"x": 0, "y": 0})
+padded = run({"x": 0, "y": 1})  # With empty space between them, each core keeps its own block.
+= shared == 6 and padded == 2
+@405
+? Why can a small struct take more space than its parts?
+* The processor wants an int to begin at a multiple of 4. The gaps are filled with nothing.
+def layout(fields):
+    at, memory = 0, []
+    for name, size in fields:
+        gap = -at % size
+        memory += ["."] * gap + [name] * size
+        at += gap + size  # {name} needs {size} byte(s) and starts at {at - size}, after a gap of {gap}.
+    end = -at % max(s for _, s in fields)
+    memory += ["."] * end
+    return len(memory)  # In total: {result} bytes.
+bad = layout([("a", 1), ("n", 4), ("b", 1)])
+good = layout([("n", 4), ("a", 1), ("b", 1)])  # The same fields, biggest first.
+= bad == 12 and good == 8
+@406
+? In what order are the bytes of a number stored?
+* Little-endian puts the smallest part first, big-endian the biggest. Most PCs use little, networks use big.
+n = 0x12345678
+big = [format(b, "02x") for b in n.to_bytes(4, "big")]  # Big-endian: {big}. It reads like we write it.
+little = [format(b, "02x") for b in n.to_bytes(4, "little")]  # Little-endian: {little}. The last part comes first.
+wrong = int.from_bytes(n.to_bytes(4, "little"), "big")  # Mix them up and you get {hex(wrong)}. That is a different number.
+right = int.from_bytes(n.to_bytes(4, "little"), "little")  # Read it the way it was written: {hex(right)}.
+= right == n and wrong == 0x78563412
+@407
+? How does malloc find room for you?
+* It keeps a list of free gaps, takes the first one that is big enough, and joins neighbours when you free.
+free = [(0, 100)]
+def malloc(size):
+    for i, (at, room) in enumerate(free):
+        if room >= size:
+            free[i:i + 1] = [(at + size, room - size)] if room > size else []
+            return at  # The gap at {at} has {room}. Take {size}. Free now: {free}.
+    return None  # No gap is big enough for {size}.
+def release(at, size):
+    free.append((at, size))
+    free.sort()
+    i = 0
+    while i + 1 < len(free):
+        (a, m), (b, n) = free[i], free[i + 1]
+        if a + m == b:
+            free[i:i + 2] = [(a, m + n)]  # The gaps at {a} and {b} touch, so join them.
+        else:
+            i += 1
+    gaps = len(free)  # Freed {size} at {at}. {gaps} gap(s): {free}.
+a = malloc(30)
+b = malloc(20)
+c = malloc(40)
+release(a, 30)
+release(b, 20)
+d = malloc(45)
+= d == 0
+@408
+? Many small things that all die at the same time. How do you store them cheaply?
+* Take one big block and just move a marker forward. Throw everything away at once.
+arena, used = [None] * 8, 0
+def alloc(what, size):
+    global used
+    at = used
+    for i in range(size):
+        arena[at + i] = what
+    used += size  # "{what}" gets places {at} to {used - 1}. We only moved the marker to {used}.
+    return at
+alloc("name", 3)
+alloc("age", 1)
+alloc("city", 3)
+full = used  # {full} places are used, with no searching at all.
+arena[:] = [None] * 8
+used = 0  # Everything is freed in one step: the marker goes back to 0.
+= full == 7 and used == 0
+@409
+? A system needs thousands of objects of exactly the same size. What is fastest?
+* Prepare a sheet of equal slots and keep a list of the free ones.
+slots, free = ["-"] * 4, [3, 2, 1, 0]  # Four equal slots, all free.
+def take(name):
+    i = free.pop()
+    slots[i] = name  # {name} gets slot {i}. No searching, just the top of the free list.
+    return i
+def give_back(i):
+    slots[i] = "-"
+    free.append(i)  # Slot {i} is free, and will be the next one used.
+a = take("file A")
+b = take("file B")
+give_back(a)
+c = take("file C")
+same = c == a  # file C got the slot of file A, which is probably still in the cache: {same}.
+= same
+@410
+? There is enough free memory in total, but the request fails. Why?
+* The free space is split into small gaps, and none of them is big enough.
+memory = list("AABBCCDD")  # Memory is full: A, B, C and D use 2 places each.
+def free(name):
+    for i in range(len(memory)):
+        if memory[i] == name:
+            memory[i] = "."
+    left = memory.count(".")  # Free {name}. {left} places are free in total.
+free("A")
+free("C")
+total = memory.count(".")
+biggest = max(len(gap) for gap in "".join(memory).replace("B", " ").replace("D", " ").split())  # The biggest gap is only {biggest}.
+fits = biggest >= 4  # A request for 4 places. {total} are free. Does it fit? {fits}.
+memory.sort(key=lambda ch: ch == ".")  # Pushing everything together makes one big gap: {memory}.
+= total == 4 and not fits and memory[4:] == list("....")
+@411
+? What is the difference between a process and a thread?
+* Processes have separate memory. Threads of one process share it.
+process_1 = {"score": 10}
+process_2 = dict(process_1)  # Starting a new process copies the memory: {process_2}.
+process_2["score"] = 99  # Process 2 changes its score to 99.
+seen_by_1 = process_1["score"]  # Process 1 does not notice. It still sees {seen_by_1}.
+thread_1 = process_1
+thread_2 = process_1  # Two threads look at the very same memory.
+thread_2["score"] = 50  # Thread 2 changes the score to 50.
+seen_by_thread_1 = thread_1["score"]  # Thread 1 sees it at once: {seen_by_thread_1}. Fast, but also dangerous.
+= seen_by_1 == 10 and seen_by_thread_1 == 50
+@412
+? How can one processor run many programs?
+* It stops one, saves its registers, loads those of the next and continues there.
+saved = {"music": {"line": 40, "x": 7}, "editor": {"line": 12, "x": 3}}
+cpu, running = dict(saved["music"]), "music"  # The processor runs "music" at line 40.
+def switch(to):
+    global cpu, running
+    saved[running] = dict(cpu)  # Save the state of {running}: {cpu}.
+    cpu, running = dict(saved[to]), to  # Load the state of {to}: {cpu}. It continues as if nothing had happened.
+cpu["line"] += 3  # music runs to line {cpu["line"]}.
+switch("editor")
+cpu["line"] += 5  # editor runs to line {cpu["line"]}.
+switch("music")
+at = cpu["line"]  # music is back at line {at}, exactly where it stopped.
+= at == 43 and saved["editor"]["line"] == 17
+@413
+? Share the processor fairly between programs.
+* Everyone gets the same short turn. Whoever is not finished goes to the back of the line.
+def round_robin(jobs, turn):
+    line, time, done = deque(jobs.items()), 0, {}
+    while line:
+        name, left = line.popleft()
+        run = min(turn, left)
+        time += run  # {name} runs for {run}. The time is {time}.
+        if left > run:  # {name} still needs {left - run}, so it goes to the back. || {name} is finished.
+            line.append((name, left - run))
+        else:
+            done[name] = time
+    return done  # Finished at: {result}.
+> round_robin({"A": 5, "B": 2, "C": 3}, 2)
+= {"B": 4, "C": 9, "A": 10}
+@414
+? A normal program may not touch the disk. How does it save a file?
+* It asks the kernel. The processor switches to a protected mode, checks the request and does the work.
+mode, disk, log = "user", {}, []
+def syscall(name, *args):
+    global mode
+    mode = "kernel"  # The program calls {name}. The processor switches to kernel mode.
+    if name == "write":
+        path, text = args
+        if path.startswith("/system"):  # {path} is protected, so the kernel says no. || {path} is allowed.
+            answer = "permission denied"
+        else:
+            disk[path] = text
+            answer = len(text)  # The kernel writes "{text}" to {path}.
+    mode = "user"  # Back to user mode, with the answer {answer}.
+    return answer
+a = syscall("write", "/home/note", "hello")
+b = syscall("write", "/system/core", "hack")
+= a == 5 and b == "permission denied" and mode == "user"
+@415
+? What does "open" give you when you open a file?
+* A small number. The system keeps a table that says what each number stands for.
+table = {0: "keyboard", 1: "screen", 2: "screen for errors"}  # Every program begins with 0, 1 and 2.
+def open_file(path):
+    fd = min(set(range(10)) - set(table))
+    table[fd] = path  # Open {path}. The lowest free number is {fd}.
+    return fd
+def close(fd):
+    gone = table.pop(fd)  # Close {fd}. It stood for {gone}.
+a = open_file("notes.txt")
+b = open_file("photo.jpg")
+close(a)
+c = open_file("music.mp3")
+reused = c == a  # music.mp3 got the number {c} again: {reused}.
+= (a, b, c) == (3, 4, 3)
+@416
+? What does the | do in "cat names | sort | uniq"?
+* It connects the output of one program to the input of the next.
+def cat(lines):
+    for line in lines:
+        yield line  # cat sends "{line}" into the pipe.
+def grep(source, word):
+    for line in source:
+        if word in line:  # grep lets "{line}" through. || grep holds "{line}" back.
+            yield line
+def count(source):
+    n = 0
+    for line in source:
+        n += 1  # wc has counted {n}.
+    return n
+answer = count(grep(cat(["ok 1", "error 2", "ok 3", "error 4"]), "error"))  # cat log | grep error | wc -l gives {answer}.
+= answer == 2
+@417
+? What happens when you press Ctrl+C?
+* The system interrupts the program with a signal. The program can react to it, except to KILL.
+handlers, state = {}, "running"
+def on(signal, action):
+    handlers[signal] = action  # The program prepares an answer for {signal}: {action}.
+def send(signal):
+    global state
+    if signal == "KILL":
+        state = "stopped at once"  # KILL can't be caught. The program is {state}.
+    elif signal in handlers:
+        state = handlers[signal]  # {signal} arrives. The program does what it prepared: {state}.
+    else:
+        state = "stopped"  # {signal} arrives and nothing was prepared, so the program is {state}.
+on("INT", "saving the file, then stopping")
+send("INT")
+first = state
+state = "running"  # Start it again.
+send("TERM")
+state = "running"
+send("KILL")
+= first.startswith("saving") and state == "stopped at once"
+@418
+? Where does a file system keep the name and the content of a file?
+* A folder maps names to numbers. Each number belongs to an inode, which knows where the data is.
+inodes = {7: {"size": 11, "blocks": [3, 5], "links": 1}}
+blocks = {3: "hello ", 5: "world"}
+folder = {"notes.txt": 7}  # The folder only knows that notes.txt is inode 7.
+def read(name):
+    number = folder[name]  # Look up "{name}": inode {number}.
+    where = inodes[number]["blocks"]  # Inode {number} says that the data is in blocks {where}.
+    return "".join(blocks[b] for b in where)  # Read them in order: "{result}".
+text = read("notes.txt")
+folder["same.txt"] = 7
+inodes[7]["links"] += 1  # A hard link: a second name for the same inode. Links: {inodes[7]["links"]}.
+del folder["notes.txt"]
+inodes[7]["links"] -= 1  # Delete the first name. Links: {inodes[7]["links"]}, so the data stays.
+again = read("same.txt")
+= text == again == "hello world"
+@419
+? The power fails in the middle of a write. How does the disk stay correct?
+* First write down what you are going to do. After a crash, finish the complete notes and ignore the rest.
+disk, journal = {"ali": 100, "sara": 50}, []
+def transfer(crash):
+    journal.append(("ali", 70))
+    journal.append(("sara", 80))  # Write the plan in the journal: ali 70, sara 80.
+    journal.append("commit")  # Mark the plan as complete.
+    disk["ali"] = 70  # Now change the real data. ali is done.
+    if crash:  # The power fails here. 30 coins seem to be lost. ||
+        return
+    disk["sara"] = 80
+transfer(crash=True)
+broken = sum(disk.values())  # After the crash the total is {broken} instead of 150.
+if "commit" in journal:  # The journal has a complete plan, so do it again. || The plan is incomplete, so ignore it.
+    for name, amount in journal[:-1]:
+        disk[name] = amount  # Set {name} to {amount}.
+fixed = sum(disk.values())  # The total is {fixed} again.
+= broken == 120 and fixed == 150
+@420
+? Use a huge file as if it were a list in memory.
+* The system loads only the pages you touch, at the moment you touch them.
+file = [f"page {i}" for i in range(1000)]
+loaded = {}
+size = len(file)  # The file has {size} pages. Mapping it loads nothing yet.
+def touch(i):
+    if i not in loaded:  # Page {i} is not in memory yet, so the system loads it. || Page {i} is already here.
+        loaded[i] = file[i]
+    return loaded[i]
+a = touch(3)
+b = touch(900)
+c = touch(3)
+in_memory = len(loaded)  # Only {in_memory} of {size} pages are in memory.
+loaded[3] = "changed"  # Writing works the same way. The system saves the page later.
+= in_memory == 2
+- file
+@421
+? How does the processor notice that a key was pressed?
+* The keyboard interrupts it. It saves its work, runs a short handler and continues.
+work, screen, at = ["add", "load", "store", "jump"], [], 0
+handlers = {"keyboard": "read the key", "timer": "switch program"}
+waiting = {1: "keyboard", 3: "timer"}
+while at < len(work):
+    if at in waiting:  # An interrupt from the {waiting[at]} arrives. || No interrupt. Continue with "{work[at]}".
+        source = waiting.pop(at)
+        saved = at  # Save the position: step {saved}.
+        screen.append(handlers[source])  # Run the handler: {handlers[source]}.
+        at = saved  # Go back to step {at}.
+    screen.append(work[at])
+    at += 1
+order = len(screen)  # All {order} things were done, and no work was lost.
+= screen == ["add", "read the key", "load", "store", "switch program", "jump"]
+@422
+? What happens between pressing the power button and seeing your desktop?
+* Each small program checks something and starts a bigger one.
+steps = []
+def start(name, does):
+    steps.append(name)  # {name}: {does}.
+start("Power on", "the processor starts at a fixed address")
+start("Firmware (UEFI)", "it tests memory and finds the disks")
+start("Bootloader", "it loads the kernel from the disk into memory")
+start("Kernel", "it sets up memory, drivers and the file system")
+start("init, process 1", "it starts all the services")
+start("Login screen", "you can type your password")
+start("Desktop", "your programs are ready")
+count = len(steps)  # {count} stages, each one starting the next.
+= count == 7
+@423
+? What does the processor really do for x = a + b?
+* It can only work on registers. So load, add, and store.
+memory = {"a": 7, "b": 5, "x": 0}
+reg = {"r1": 0, "r2": 0, "r3": 0}  # Registers are the few boxes inside the processor.
+def load(r, name):
+    reg[r] = memory[name]  # LOAD {r}, {name}: copy {memory[name]} from memory into {r}.
+def add(out, x, y):
+    reg[out] = reg[x] + reg[y]  # ADD {out}, {x}, {y}: {reg[x]} + {reg[y]} = {reg[out]}.
+def store(name, r):
+    memory[name] = reg[r]  # STORE {name}, {r}: write {reg[r]} back to memory.
+load("r1", "a")
+load("r2", "b")
+add("r3", "r1", "r2")
+store("x", "r3")
+= memory["x"] == 12
+@424
+? How can a processor finish one instruction per tick when each takes five?
+* Like an assembly line: while one is being executed, the next is already being read.
+stages = ["fetch", "decode", "run", "memory", "write"]
+work = ["i1", "i2", "i3", "i4"]
+ticks = len(work) + len(stages) - 1
+for tick in range(ticks):
+    now = {stages[tick - i]: w for i, w in enumerate(work) if 0 <= tick - i < 5}  # Tick {tick + 1}: {now}.
+alone = len(work) * len(stages)  # One after the other would take {alone} ticks. The pipeline takes {ticks}.
+= ticks == 8 and alone == 20
+@425
+? The processor must read ahead, but which way will the "if" go?
+* It guesses from the past. A wrong guess throws work away.
+def run(outcomes):
+    trust, wrong = 2, 0
+    for taken in outcomes:
+        guess = trust >= 2
+        if guess == taken:  # Guess: {guess}. Right, no time lost. || Guess: {guess}. Wrong, so about 15 cycles of work are thrown away.
+            pass
+        else:
+            wrong += 1
+        trust = min(3, trust + 1) if taken else max(0, trust - 1)
+    return wrong  # {result} wrong guess(es).
+steady = run([True, True, True, True, False, True])
+mixed = run([True, False, False, True, False, False])  # An unpredictable pattern costs much more.
+= steady == 1 and mixed > steady
+@426
+? Add two long lists faster than one pair at a time.
+* One instruction works on four or eight numbers at once.
+! A quarter of the steps with 4 lanes | O(1)
+def add_simd(a, b, lanes):
+    out, steps = [], 0
+    for i in range(0, len(a), lanes):
+        x, y = a[i:i + lanes], b[i:i + lanes]  # Load {len(x)} numbers from each list: {x} and {y}.
+        out += [p + q for p, q in zip(x, y)]
+        steps += 1  # One instruction adds them all. Step {steps}: {out}.
+    return steps  # Done in {result} steps instead of {len(a)}.
+> add_simd([1, 2, 3, 4, 5, 6, 7, 8], [10, 10, 10, 10, 20, 20, 20, 20], 4)
+= 2

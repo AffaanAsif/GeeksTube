@@ -1,0 +1,1037 @@
+@1
+? Find the two numbers in the list that add up to the target, and return where they are.
+* Remember every number you pass. For each new number, ask whether its partner has already gone by.
+! O(n) | O(n)
+def two_sum(nums, target):
+    seen = {}  # Start with an empty notebook of numbers seen so far.
+    for i, x in enumerate(nums):  # Look at {x}, at position {i}.
+        need = target - x  # To reach {target} from {x} we need {need}.
+        if need in seen:  # Have we already seen {need}? Yes. || Have we already seen {need}? Not yet.
+            return [seen[need], i]  # Done. Positions {result} add up to {target}.
+        seen[x] = i  # Write down {x} and where it was.
+> two_sum([3, 8, 11, 2, 15, 7], 9)
+= [3, 5]
+@2
+? Find every set of three numbers that adds up to zero, with no repeats.
+* Sort first. Then fix one number and close in on the other two from both ends.
+! O(n²) | O(1) extra
+def three_sum(nums):
+    nums.sort()  # Sort the list, so moving right means bigger.
+    found = []
+    for i in range(len(nums) - 2):  # Fix {nums[i]} as the first number.
+        if i > 0 and nums[i] == nums[i - 1]:
+            continue  # Same as the last one, so skip it to avoid repeats.
+        lo, hi = i + 1, len(nums) - 1
+        while lo < hi:
+            total = nums[i] + nums[lo] + nums[hi]  # {nums[i]} + {nums[lo]} + {nums[hi]} = {total}.
+            if total < 0:  # Too small, so we need a bigger number. ||
+                lo += 1
+            elif total > 0:  # Too big, so we need a smaller number. ||
+                hi -= 1
+            else:
+                found.append([nums[i], nums[lo], nums[hi]])  # Exactly zero. Keep {found[-1]}.
+                lo += 1
+                while lo < hi and nums[lo] == nums[lo - 1]:
+                    lo += 1
+    return found  # All the triples: {result}.
+> three_sum([-1, 0, 1, 2, -1, -4])
+= [[-1, -1, 2], [-1, 0, 1]]
+@3
+? Find every set of four numbers that adds up to the target.
+* Fix two numbers with loops, then find the last two by closing in from both ends.
+! O(n³) | O(1) extra
+def four_sum(nums, target):
+    nums.sort()  # Sort first.
+    n, found = len(nums), []
+    for a in range(n - 3):  # First number: {nums[a]}.
+        for b in range(a + 1, n - 2):  # Second number: {nums[b]}.
+            lo, hi = b + 1, n - 1
+            while lo < hi:
+                total = nums[a] + nums[b] + nums[lo] + nums[hi]  # With {nums[lo]} and {nums[hi]} the total is {total}.
+                if total == target:  # That is the target. ||
+                    found.append([nums[a], nums[b], nums[lo], nums[hi]])  # Keep {found[-1]}.
+                if total < target:
+                    lo += 1
+                else:
+                    hi -= 1
+    return found  # Found {len(result)} sets.
+> four_sum([1, 0, -1, 0, -2, 2], 0)
+= [[-2, -1, 1, 2], [-2, 0, 0, 2], [-1, 0, 0, 1]]
+@4
+? Pick two walls so that the space between them holds the most water.
+* Start with the widest pair. The shorter wall limits the water, so only moving that one can help.
+! O(n) | O(1)
+def max_water(walls):
+    left, right, best = 0, len(walls) - 1, 0  # Start with the two outside walls.
+    while left < right:
+        height = min(walls[left], walls[right])  # Water can only be as high as the shorter wall, {height}.
+        area = height * (right - left)  # {height} high times {right - left} wide holds {area}.
+        best = max(best, area)  # Best so far: {best}.
+        if walls[left] < walls[right]:  # The left wall is shorter, so move it. || The right wall is not taller, so move it.
+            left += 1
+        else:
+            right -= 1
+    return best  # The most water we can hold is {result}.
+> max_water([1, 8, 6, 2, 5, 4, 8, 3, 7])
+= 49
+@5
+? After it rains, how much water stays between the walls?
+* Water above a wall depends on the tallest wall on each side. The lower side is always safe to settle first.
+! O(n) | O(1)
+def trap(h):
+    lo, hi = 0, len(h) - 1
+    left_max = right_max = water = 0  # Nothing measured yet.
+    while lo < hi:
+        if h[lo] < h[hi]:  # The left side is lower, so settle position {lo}. || The right side is lower or equal, so settle position {hi}.
+            left_max = max(left_max, h[lo])
+            water += left_max - h[lo]  # Tallest on the left is {left_max}, so {left_max - h[lo]} units sit here. Total {water}.
+            lo += 1
+        else:
+            right_max = max(right_max, h[hi])
+            water += right_max - h[hi]  # Tallest on the right is {right_max}, so {right_max - h[hi]} units sit here. Total {water}.
+            hi -= 1
+    return water  # {result} units of water stay behind.
+> trap([0, 1, 0, 2, 1, 0, 1, 3, 2, 1, 2, 1])
+= 6
+@6
+? Find the run of neighbouring numbers with the largest sum.
+* If the sum so far is negative it can only drag you down, so start again from the current number.
+! O(n) | O(1)
+def max_subarray(nums):
+    best = current = nums[0]  # Start with the first number, {current}.
+    for i in range(1, len(nums)):  # Next number: {nums[i]}.
+        current = max(nums[i], current + nums[i])  # Continue the run or start fresh, whichever is bigger: {current}.
+        best = max(best, current)  # Best sum so far: {best}.
+    return best  # The largest sum is {result}.
+> max_subarray([-2, 1, -3, 4, -1, 2, 1, -5, 4])
+= 6
+@7
+? For each position, multiply all the other numbers together, without dividing.
+* The answer is everything on the left times everything on the right. Collect each side in one pass.
+! O(n) | O(1) extra
+def product_except_self(nums):
+    n = len(nums)
+    out = [1] * n  # Start every answer at 1.
+    left = 1
+    for i in range(n):
+        out[i] = left  # Everything to the left of {nums[i]} multiplies to {left}.
+        left *= nums[i]  # Include {nums[i]} for the next position: {left}.
+    right = 1  # Now go back from the right.
+    for i in range(n - 1, -1, -1):
+        out[i] *= right  # Everything to the right is {right}, so this answer is {out[i]}.
+        right *= nums[i]  # Include {nums[i]}: {right}.
+    return out  # Done: {result}.
+> product_except_self([1, 2, 3, 4])
+= [24, 12, 8, 6]
+@8
+? Move every number k places to the right. Numbers that fall off the end come back at the start.
+* Reverse everything, then reverse the first k and the rest. Three flips do the whole job in place.
+! O(n) | O(1)
+def rotate(a, k):
+    def flip(lo, hi):
+        while lo < hi:
+            a[lo], a[hi] = a[hi], a[lo]  # Swap the ends: {a[lo]} and {a[hi]}.
+            lo, hi = lo + 1, hi - 1
+    k %= len(a)
+    flip(0, len(a) - 1)  # The whole list is reversed: {a}.
+    flip(0, k - 1)  # The first {k} are back in order: {a}.
+    flip(k, len(a) - 1)  # The rest is back in order: {a}.
+    return a  # Rotated by {k}.
+> rotate([1, 2, 3, 4, 5, 6, 7], 3)
+= [5, 6, 7, 1, 2, 3, 4]
+@9
+? Push every zero to the end and keep the other numbers in the same order.
+* Keep a marker for where the next non-zero number belongs.
+! O(n) | O(1)
+def move_zeroes(a):
+    put = 0  # The next non-zero number goes to position 0.
+    for i in range(len(a)):
+        if a[i] != 0:  # {a[i]} is not zero, so it moves forward. || This is a zero, so leave it for now.
+            a[put], a[i] = a[i], a[put]  # Swap it into position {put}.
+            put += 1  # The next slot is {put}.
+    return a  # All the zeros ended up at the end.
+> move_zeroes([0, 1, 0, 3, 12])
+= [1, 3, 12, 0, 0]
+@10
+? The list is sorted. Keep one copy of each number, in place.
+* In a sorted list, repeats sit next to each other, so you only compare with the last one you kept.
+! O(n) | O(1)
+def remove_duplicates(a):
+    keep = 1  # The first number always stays.
+    for i in range(1, len(a)):
+        if a[i] != a[keep - 1]:  # {a[i]} is new. || {a[i]} is a repeat, so skip it.
+            a[keep] = a[i]  # Write it at position {keep}.
+            keep += 1  # We now keep {keep} numbers.
+    return a[:keep]  # The unique numbers are {result}.
+> remove_duplicates([1, 1, 2, 3, 3, 3, 4])
+= [1, 2, 3, 4]
+@11
+? Merge two sorted lists into the first one, which has empty space at the end.
+* Fill from the back. The biggest number goes last, and nothing gets overwritten too early.
+! O(n + m) | O(1)
+def merge(a, m, b, n):
+    i, j, k = m - 1, n - 1, m + n - 1  # Point at the last number of each list and at the last slot.
+    while j >= 0:
+        if i >= 0 and a[i] > b[j]:  # {a[i]} is bigger than {b[j]}. || {b[j]} goes next.
+            a[k] = a[i]  # Put {a[i]} into slot {k}.
+            i -= 1
+        else:
+            a[k] = b[j]  # Put {b[j]} into slot {k}.
+            j -= 1
+        k -= 1
+    return a  # Merged: {result}.
+> merge([1, 4, 7, 0, 0, 0], 3, [2, 5, 6], 3)
+= [1, 2, 4, 5, 6, 7]
+@12
+? Some time ranges overlap. Join the ones that touch into single ranges.
+* Sort by start time. Then a range can only overlap the last one you kept.
+! O(n log n) | O(n)
+def merge_intervals(ranges):
+    ranges.sort()  # Sort by start time.
+    merged = [ranges[0]]  # Keep the first range, {merged[0]}.
+    for start, end in ranges[1:]:  # Next range: {start} to {end}.
+        last = merged[-1]
+        if start <= last[1]:  # It starts before {last[1]}, so they overlap. || It starts after {last[1]}, so there is a gap.
+            last[1] = max(last[1], end)  # Stretch the last range to end at {last[1]}.
+        else:
+            merged.append([start, end])  # Keep it as a new range.
+    return merged  # Joined: {result}.
+> merge_intervals([[1, 3], [8, 10], [2, 6], [15, 18], [9, 12]])
+= [[1, 6], [8, 12], [15, 18]]
+@13
+? Add a new range to a sorted list of ranges, joining any that overlap.
+* Ranges fall into three groups: fully before, overlapping, and fully after.
+! O(n) | O(n)
+def insert_interval(ranges, new):
+    out, i = [], 0
+    while i < len(ranges) and ranges[i][1] < new[0]:
+        out.append(ranges[i])  # {ranges[i]} ends before the new range starts. Keep it as it is.
+        i += 1
+    while i < len(ranges) and ranges[i][0] <= new[1]:
+        new = [min(new[0], ranges[i][0]), max(new[1], ranges[i][1])]  # {ranges[i]} overlaps, so the new range grows to {new}.
+        i += 1
+    out.append(new)  # Add the joined range {new}.
+    while i < len(ranges):
+        out.append(ranges[i])  # {ranges[i]} starts later. Keep it as it is.
+        i += 1
+    return out  # Result: {result}.
+> insert_interval([[1, 2], [3, 5], [6, 7], [8, 10], [12, 16]], [4, 8])
+= [[1, 2], [3, 10], [12, 16]]
+@14
+? Can one person attend all the meetings?
+* Sort by start time. A clash can only happen between neighbours.
+! O(n log n) | O(1)
+def can_attend(meetings):
+    meetings.sort()  # Put the meetings in order of start time.
+    for i in range(1, len(meetings)):
+        end, start = meetings[i - 1][1], meetings[i][0]  # One meeting ends at {end}, the next starts at {start}.
+        if start < end:  # {start} is before {end}, so they clash. || No clash, move on.
+            return False  # One person can't attend them all.
+    return True  # Every meeting fits.
+> can_attend([[13, 15], [9, 10], [14, 16], [10, 12]])
+= False
+@15
+? Rearrange the digits to get the next larger number.
+* Find the first digit from the right that can grow, grow it as little as possible, then make the tail smallest.
+! O(n) | O(1)
+def next_permutation(a):
+    i = len(a) - 2
+    while i >= 0 and a[i] >= a[i + 1]:  # {a[i]} is not smaller than {a[i + 1]}, so keep going left. || {a[i]} is smaller than {a[i + 1]}. This digit can grow.
+        i -= 1
+    if i >= 0:
+        j = len(a) - 1
+        while a[j] <= a[i]:  # {a[j]} is not bigger than {a[i]}, look further left. || {a[j]} is the smallest digit bigger than {a[i]}.
+            j -= 1
+        a[i], a[j] = a[j], a[i]  # Swap them.
+    a[i + 1:] = reversed(a[i + 1:])  # Reverse the tail, so it is as small as possible.
+    return a  # The next number is {result}.
+> next_permutation([1, 3, 5, 4, 2])
+= [1, 4, 2, 3, 5]
+@16
+? Read a grid in a spiral, from the outside to the middle.
+* Keep four walls. After reading one side, move that wall inwards.
+! O(rows × cols) | O(1) extra
+- out_len
+def spiral(grid):
+    out = []
+    top, bottom, left, right = 0, len(grid) - 1, 0, len(grid[0]) - 1  # Set the four walls.
+    while top <= bottom and left <= right:
+        for c in range(left, right + 1):
+            out.append(grid[top][c])  # Go right along the top: {grid[top][c]}.
+        top += 1  # The top row is done, so the top wall moves down.
+        for r in range(top, bottom + 1):
+            out.append(grid[r][right])  # Go down the right side: {grid[r][right]}.
+        right -= 1  # The right wall moves in.
+        if top <= bottom:
+            for c in range(right, left - 1, -1):
+                out.append(grid[bottom][c])  # Go left along the bottom: {grid[bottom][c]}.
+            bottom -= 1  # The bottom wall moves up.
+        if left <= right:
+            for r in range(bottom, top - 1, -1):
+                out.append(grid[r][left])  # Go up the left side: {grid[r][left]}.
+            left += 1  # The left wall moves in.
+    return out  # The spiral is {result}.
+> spiral([[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12]])
+= [1, 2, 3, 4, 8, 12, 11, 10, 9, 5, 6, 7]
+@17
+? Turn a square picture a quarter turn to the right, in place.
+* Flip it over the diagonal, then mirror each row.
+! O(n²) | O(1)
+def rotate_image(grid):
+    n = len(grid)
+    for r in range(n):
+        for c in range(r + 1, n):
+            grid[r][c], grid[c][r] = grid[c][r], grid[r][c]  # Swap across the diagonal: {grid[r][c]} and {grid[c][r]}.
+    for r in range(n):
+        grid[r].reverse()  # Mirror row {r}: {grid[r]}.
+    return grid  # Turned a quarter turn.
+> rotate_image([[1, 2, 3], [4, 5, 6], [7, 8, 9]])
+= [[7, 4, 1], [8, 5, 2], [9, 6, 3]]
+@18
+? If a cell is zero, turn its whole row and column into zeros.
+* Find all the zeros before changing anything, or the new zeros will spread everywhere.
+! O(rows × cols) | O(rows + cols)
+def set_zeroes(grid):
+    rows, cols = set(), set()
+    for r in range(len(grid)):
+        for c in range(len(grid[0])):
+            if grid[r][c] == 0:  # Row {r}, column {c} is a zero. ||
+                rows.add(r)
+                cols.add(c)  # Remember row {r} and column {c}.
+    for r in range(len(grid)):
+        for c in range(len(grid[0])):
+            if r in rows or c in cols:
+                grid[r][c] = 0  # Row {r} or column {c} is marked, so this becomes 0.
+    return grid  # Finished.
+> set_zeroes([[1, 2, 3, 4], [5, 0, 7, 8], [9, 1, 2, 3]])
+= [[1, 0, 3, 4], [0, 0, 0, 0], [9, 0, 2, 3]]
+@19
+? Cells live or die depending on how many of their eight neighbours are alive.
+* Count neighbours on the old grid and write into a new one, so changes don't affect each other.
+! O(rows × cols) | O(rows × cols)
+def next_generation(grid):
+    h, w = len(grid), len(grid[0])
+    new = [[0] * w for _ in range(h)]  # Start a new, empty grid.
+    for r in range(h):
+        for c in range(w):
+            near = sum(grid[y][x] for y in range(max(0, r - 1), min(h, r + 2)) for x in range(max(0, c - 1), min(w, c + 2))) - grid[r][c]  # Row {r}, column {c} has {near} live neighbours.
+            if near == 3 or (near == 2 and grid[r][c]):  # It lives in the next round. || It is empty in the next round.
+                new[r][c] = 1
+    return new  # The line of three has turned on its side.
+> next_generation([[0, 1, 0], [0, 1, 0], [0, 1, 0]])
+= [[0, 0, 0], [1, 1, 1], [0, 0, 0]]
+@20
+? Find the longest run of consecutive numbers, in any order.
+* Put everything in a set. Only start counting from a number that has no smaller neighbour.
+! O(n) | O(n)
+def longest_run(nums):
+    have, best = set(nums), 0  # Put every number in a set.
+    for x in nums:
+        if x - 1 in have:  # {x - 1} is in the set, so {x} is not a start. Skip it. || {x - 1} is missing, so a run starts at {x}.
+            continue
+        end = x
+        while end + 1 in have:  # {end + 1} is there too. || {end + 1} is missing, so the run stops.
+            end += 1
+        best = max(best, end - x + 1)  # This run is {end - x + 1} long. Best so far: {best}.
+    return best  # The longest run has {result} numbers.
+> longest_run([100, 4, 200, 1, 3, 2])
+= 4
+@21
+? Count the runs of neighbours that add up to k.
+* If the total so far is T, a run ending here works for every earlier total equal to T − k.
+! O(n) | O(n)
+def count_runs(nums, k):
+    seen, total, count = {0: 1}, 0, 0  # Before any number, the total is 0. We have seen that once.
+    for x in nums:
+        total += x  # Add {x}. The total is {total}.
+        need = total - k
+        if need in seen:  # We saw a total of {need} before, {seen[need]} time(s). || No earlier total equals {need}.
+            count += seen[need]  # Each one gives a run that adds up to {k}. Count is {count}.
+        seen[total] = seen.get(total, 0) + 1  # Remember the total {total}.
+    return count  # There are {result} runs.
+> count_runs([1, 2, 3, -3, 1, 2], 3)
+= 6
+@22
+? Answer "what is the sum from here to there?" quickly, many times.
+* Save running totals once. Any range is then one subtraction.
+! O(n) to build, O(1) per question | O(n)
+def range_sums(nums, questions):
+    total = [0]  # Running totals start at 0.
+    for x in nums:
+        total.append(total[-1] + x)  # Add {x}. The running total is {total[-1]}.
+    answers = []
+    for a, b in questions:  # What is the sum of positions {a} to {b}?
+        answers.append(total[b + 1] - total[a])  # {total[b + 1]} minus {total[a]} is {answers[-1]}. No adding up needed.
+    return answers  # Answers: {result}.
+> range_sums([3, 1, 4, 1, 5, 9], [(0, 2), (2, 4), (1, 5)])
+= [8, 10, 20]
+@23
+? Add an amount to many ranges, then read the final list.
+* Mark only where each change starts and where it stops. One running total fills in the rest.
+! O(n + changes) | O(n)
+def apply_changes(n, changes):
+    diff = [0] * (n + 1)  # No changes yet.
+    for a, b, amount in changes:  # Add {amount} to positions {a} to {b}.
+        diff[a] += amount  # The change switches on at {a}.
+        diff[b + 1] -= amount  # It switches off just after {b}.
+    out, running = [], 0
+    for i in range(n):
+        running += diff[i]  # At position {i} the running total is {running}.
+        out.append(running)
+    return out  # Final list: {result}.
+> apply_changes(6, [(1, 3, 2), (2, 5, 3), (0, 1, 1)])
+= [1, 3, 5, 5, 3, 3]
+@24
+? A window of size k slides along the list. Report the largest number in each position.
+* Keep only numbers that could still win. A smaller number that arrived earlier never can.
+! O(n) | O(k)
+def window_max(nums, k):
+    line, out = deque(), []
+    for i, x in enumerate(nums):  # {x} enters the window.
+        while line and nums[line[-1]] <= x:
+            line.pop()  # A smaller number in front of {x} can never win, so drop it.
+        line.append(i)  # {x} joins the line, as position {i}.
+        if line[0] == i - k:
+            line.popleft()  # The front has slid out of the window.
+        if i >= k - 1:
+            out.append(nums[line[0]])  # The front of the line is the largest: {out[-1]}.
+    return out  # Largest in each window: {result}.
+> window_max([1, 3, -1, -3, 5, 3, 6, 7], 3)
+= [3, 3, 5, 5, 6, 7]
+@25
+? Find the longest piece of text with no repeated letter.
+* Stretch a window to the right. When a letter repeats, jump the left edge past its last place.
+! O(n) | O(letters)
+def longest_unique(s):
+    last, left, best = {}, 0, 0
+    for right, ch in enumerate(s):  # Take in "{ch}" at position {right}.
+        if ch in last and last[ch] >= left:  # "{ch}" is already in the window. || "{ch}" is new in this window.
+            left = last[ch] + 1  # Move the left edge to {left}, just past the old "{ch}".
+        last[ch] = right
+        best = max(best, right - left + 1)  # The window is "{s[left:right + 1]}". Best length: {best}.
+    return best  # The longest is {result} letters.
+> longest_unique("abcabcbb")
+= 3
+@26
+? Find the shortest piece of s that contains every letter of t.
+* Stretch right until everything is inside, then squeeze from the left while it still is.
+! O(n) | O(letters)
+def min_window(s, t):
+    need, missing = Counter(t), len(t)  # We are missing {missing} letters.
+    left, best = 0, ""
+    for right, ch in enumerate(s):  # Take in "{ch}".
+        if need[ch] > 0:
+            missing -= 1  # That was a letter we needed. Still missing {missing}.
+        need[ch] -= 1
+        while missing == 0:
+            piece = s[left:right + 1]  # "{piece}" contains everything.
+            if not best or len(piece) < len(best):
+                best = piece  # It is the shortest so far.
+            need[s[left]] += 1
+            if need[s[left]] > 0:
+                missing += 1  # Dropping "{s[left]}" loses a letter we need.
+            left += 1
+    return best  # The shortest piece is "{result}".
+> min_window("ADOBECODEBANC", "ABC")
+= "BANC"
+@27
+? Do two words use exactly the same letters?
+* Count letters up for one word and down for the other. Everything must end at zero.
+! O(n) | O(letters)
+def is_anagram(a, b):
+    if len(a) != len(b):  # Different lengths, so no. || Both have {len(a)} letters.
+        return False
+    count = {}
+    for x in a:
+        count[x] = count.get(x, 0) + 1  # Count "{x}" from the first word: {count[x]}.
+    for x in b:
+        count[x] = count.get(x, 0) - 1  # Take away "{x}" from the second word: {count[x]}.
+        if count[x] < 0:  # "{x}" appears too often in the second word. ||
+            return False
+    return True  # Every count is back to zero, so it is an anagram.
+> is_anagram("listen", "silent")
+= True
+@28
+? Put words that use the same letters into the same group.
+* Sort the letters of a word. Words from the same group all give the same key.
+! O(n × k log k) | O(n × k)
+def group_anagrams(words):
+    groups = {}
+    for w in words:  # Take "{w}".
+        key = "".join(sorted(w))  # Its letters in order are "{key}".
+        groups.setdefault(key, []).append(w)  # Put it in group "{key}": {groups[key]}.
+    return list(groups.values())  # The groups are ready.
+> group_anagrams(["eat", "tea", "tan", "ate", "nat", "bat"])
+= [["eat", "tea", "ate"], ["tan", "nat"], ["bat"]]
+@29
+? What do all the words start with?
+* Begin with the first word and trim it until every word agrees.
+! O(total letters) | O(1)
+def common_prefix(words):
+    prefix = words[0]  # Start with the whole first word, "{prefix}".
+    for w in words[1:]:  # Check against "{w}".
+        while not w.startswith(prefix):  # "{w}" does not start with "{prefix}". || "{w}" starts with "{prefix}". Good.
+            prefix = prefix[:-1]  # Drop the last letter: "{prefix}".
+    return prefix  # They all start with "{result}".
+> common_prefix(["flower", "flow", "flight"])
+= "fl"
+@30
+? Reverse the order of the words, not the letters.
+* Read letters into a word. At each space, put the finished word at the front.
+! O(n) | O(n)
+def reverse_words(s):
+    out, word = [], ""
+    for ch in s + " ":
+        if ch != " ":
+            word += ch
+        elif word:
+            out.insert(0, word)  # The word "{word}" is complete. It goes to the front.
+            word = ""  # Start collecting the next word.
+    return " ".join(out)  # Joined together: "{result}".
+> reverse_words("the sky is  blue")
+= "blue is sky the"
+@31
+? Does the text read the same both ways, ignoring spaces and punctuation?
+* Compare from both ends and step over anything that is not a letter or digit.
+! O(n) | O(1)
+def is_palindrome(s):
+    lo, hi = 0, len(s) - 1
+    while lo < hi:
+        if not s[lo].isalnum():
+            lo += 1  # Not a letter on the left, step over it.
+        elif not s[hi].isalnum():
+            hi -= 1  # Not a letter on the right, step over it.
+        elif s[lo].lower() != s[hi].lower():  # "{s[lo]}" and "{s[hi]}" are different. || "{s[lo]}" and "{s[hi]}" match.
+            return False
+        else:
+            lo, hi = lo + 1, hi - 1
+    return True  # Everything matched, so it is a palindrome.
+> is_palindrome("Never odd, or even")
+= True
+@32
+? Find the longest part of the text that reads the same both ways.
+* Every palindrome has a middle. Try each middle and grow outwards while the ends match.
+! O(n²) | O(1)
+def longest_palindrome(s):
+    best = ""
+    for i in range(len(s)):  # Use "{s[i]}" as the middle.
+        for lo, hi in ((i, i), (i, i + 1)):
+            while lo >= 0 and hi < len(s) and s[lo] == s[hi]:
+                lo, hi = lo - 1, hi + 1
+            piece = s[lo + 1:hi]
+            if len(piece) > len(best):  # It grows to "{piece}", longer than before. ||
+                best = piece  # Best so far: "{best}".
+    return best  # The longest is "{result}".
+> longest_palindrome("babadd")
+= "bab"
+@33
+? Count every part of the text that reads the same both ways.
+* Grow outwards from each middle. Every successful growth is one more palindrome.
+! O(n²) | O(1)
+def count_palindromes(s):
+    count = 0
+    for i in range(len(s)):
+        for lo, hi in ((i, i), (i, i + 1)):  # Grow from positions {lo} and {hi}.
+            while lo >= 0 and hi < len(s) and s[lo] == s[hi]:
+                count += 1  # "{s[lo:hi + 1]}" reads the same both ways. Count is {count}.
+                lo, hi = lo - 1, hi + 1
+    return count  # There are {result} palindromes.
+> count_palindromes("aaba")
+= 6
+@34
+? Turn text like "  -42abc" into a number.
+* Skip spaces, read the sign, then build the number one digit at a time.
+! O(n) | O(1)
+def to_int(s):
+    i, sign, num = 0, 1, 0
+    while i < len(s) and s[i] == " ":
+        i += 1  # Skip a space.
+    if i < len(s) and s[i] in "+-":
+        sign = -1 if s[i] == "-" else 1  # Found a sign, so the number will be multiplied by {sign}.
+        i += 1
+    while i < len(s) and s[i].isdigit():  # "{s[i]}" is a digit. || Not a digit any more, so stop here.
+        num = num * 10 + int(s[i])  # Shift left and add it: {num}.
+        i += 1
+    return max(-2**31, min(sign * num, 2**31 - 1))  # The answer is {result}, kept inside 32 bits.
+> to_int("  -42abc")
+= -42
+@35
+? Where does the small word first appear inside the big one?
+* Line the small word up at each position and compare letters until one fails.
+! O(n × m) | O(1)
+def find(text, word):
+    for i in range(len(text) - len(word) + 1):  # Line the word up at position {i}.
+        j = 0
+        while j < len(word) and text[i + j] == word[j]:
+            j += 1  # "{word[j - 1]}" matches. That is {j} in a row.
+        if j == len(word):  # All {j} letters match. || It failed, so slide one place.
+            return i  # Found at position {result}.
+    return -1
+> find("sadbutsad", "but")
+= 3
+@36
+? Each line describes the line before it, out loud: 1, 11, 21, 1211...
+* Read the last line in groups of equal digits, and write down how many and which.
+! O(length of the output) | O(length of the output)
+def count_and_say(n):
+    line = "1"  # The first line is "1".
+    for step in range(n - 1):
+        new, i = "", 0
+        while i < len(line):
+            j = i
+            while j < len(line) and line[j] == line[i]:
+                j += 1
+            new += str(j - i) + line[i]  # {j - i} of the digit {line[i]}, so write "{j - i}{line[i]}".
+            i = j
+        line = new  # Line {step + 2} is "{line}".
+    return line  # The answer is "{result}".
+> count_and_say(5)
+= "111221"
+@37
+? Write text in a zigzag over several rows, then read it row by row.
+* Walk down the rows and back up, dropping one letter in each.
+! O(n) | O(n)
+def zigzag(s, rows):
+    lines, r, step = [""] * rows, 0, 1
+    for ch in s:
+        lines[r] += ch  # "{ch}" goes in row {r}.
+        if r == 0:
+            step = 1
+        elif r == rows - 1:
+            step = -1  # We hit the bottom, so go back up.
+        r += step
+    return "".join(lines)  # Read row by row: "{result}".
+> zigzag("PAYPALISHIRING", 3)
+= "PAHNAPLSIIGYIR"
+@38
+? Turn a roman numeral into a number.
+* A symbol smaller than the one after it is subtracted. Everything else is added.
+! O(n) | O(1)
+def roman_to_int(s):
+    value = {"I": 1, "V": 5, "X": 10, "L": 50, "C": 100, "D": 500, "M": 1000}
+    total = 0
+    for i in range(len(s)):
+        v = value[s[i]]
+        if i + 1 < len(s) and v < value[s[i + 1]]:  # {s[i]} comes before a bigger {s[i + 1]}, so subtract. || {s[i]} is worth {v}, so add.
+            total -= v  # Subtract {v}. Total {total}.
+        else:
+            total += v  # Total {total}.
+    return total  # {s} is {result}.
+> roman_to_int("MCMXCIV")
+= 1994
+@39
+? Write a number as a roman numeral.
+* List every symbol from big to small, including pairs like CM and IV, and take each as often as it fits.
+! O(1) | O(1)
+- table
+def int_to_roman(n):
+    table = [(1000, "M"), (900, "CM"), (500, "D"), (400, "CD"), (100, "C"), (90, "XC"), (50, "L"), (40, "XL"), (10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I")]
+    out = ""
+    for value, symbol in table:
+        while n >= value:  # {value} fits into {n}. ||
+            out += symbol
+            n -= value  # Write {symbol}. We have "{out}" and {n} left.
+    return out  # The numeral is {result}.
+> int_to_roman(1994)
+= "MCMXCIV"
+@40
+? Add two binary numbers written as text.
+* Work from the right like on paper, carrying a 1 whenever a column reaches 2.
+! O(n) | O(n)
+def add_binary(a, b):
+    i, j, carry, out = len(a) - 1, len(b) - 1, 0, ""
+    while i >= 0 or j >= 0 or carry:
+        x = int(a[i]) if i >= 0 else 0
+        y = int(b[j]) if j >= 0 else 0
+        total = x + y + carry  # {x} + {y} + carry {carry} = {total}.
+        out = str(total % 2) + out  # Write {total % 2}: "{out}".
+        carry = total // 2  # Carry {carry}.
+        i, j = i - 1, j - 1
+    return out  # The sum is {result}.
+> add_binary("1011", "110")
+= "10001"
+@41
+? Multiply two numbers written as text, without converting them.
+* Digit i times digit j always lands in slots i + j and i + j + 1.
+! O(n × m) | O(n + m)
+def multiply(a, b):
+    out = [0] * (len(a) + len(b))  # The answer has at most {len(a) + len(b)} digits.
+    for i in range(len(a) - 1, -1, -1):
+        for j in range(len(b) - 1, -1, -1):
+            total = int(a[i]) * int(b[j]) + out[i + j + 1]  # {a[i]} × {b[j]}, plus what is already in the slot, is {total}.
+            out[i + j + 1] = total % 10  # Keep {total % 10} here.
+            out[i + j] += total // 10  # Carry {total // 10} to the left.
+    return "".join(map(str, out)).lstrip("0") or "0"  # The product is {result}.
+> multiply("123", "45")
+= "5535"
+@42
+? The list is sorted. Find two numbers that add up to the target without extra memory.
+* If the sum is too small, only moving the left pointer can help. If it is too big, only the right one can.
+! O(n) | O(1)
+def pair_sum(a, target):
+    lo, hi = 0, len(a) - 1  # Start at both ends.
+    while lo < hi:
+        total = a[lo] + a[hi]  # {a[lo]} + {a[hi]} = {total}.
+        if total == target:  # That is the target. ||
+            return [lo, hi]  # Found at positions {result}.
+        if total < target:  # Too small, so move left pointer up. || Too big, so move the right pointer down.
+            lo += 1
+        else:
+            hi -= 1
+> pair_sum([1, 3, 4, 6, 8, 11, 14], 14)
+= [1, 5]
+@43
+? Sort a list that contains only three different values, in one pass.
+* Keep three zones. Send small values to the left, big ones to the right, and leave the middle alone.
+! O(n) | O(1)
+def flag(a, low, high):
+    lo, i, hi = 0, 0, len(a) - 1
+    while i <= hi:
+        if a[i] == low:
+            a[lo], a[i] = a[i], a[lo]  # {low} belongs on the left. Swap it to position {lo}.
+            lo, i = lo + 1, i + 1
+        elif a[i] == high:
+            a[i], a[hi] = a[hi], a[i]  # {high} belongs on the right. Swap it to position {hi}.
+            hi -= 1
+        else:
+            i += 1  # A middle value can stay where it is.
+    return a  # Sorted into three zones.
+> flag(["w", "r", "b", "w", "b", "r"], "r", "b")
+= ["r", "r", "w", "w", "b", "b"]
+@44
+? One value fills more than half of the list. Which one?
+* Let different values cancel each other out. The majority can't be cancelled completely.
+! O(n) | O(1)
+def majority(nums):
+    winner, votes = None, 0
+    for x in nums:
+        if votes == 0:
+            winner = x  # No votes left, so {x} becomes the candidate.
+        if x == winner:  # {x} agrees. || {x} disagrees.
+            votes += 1
+        else:
+            votes -= 1
+        lead = votes  # {winner} has a lead of {votes}.
+    return winner  # The majority value is {result}.
+> majority([2, 2, 1, 1, 1, 2, 2])
+= 2
+@45
+? Find the values that fill more than a third of the list.
+* At most two values can do that, so run the vote with two candidates and then check them.
+! O(n) | O(1)
+def majority_two(nums):
+    a = b = None
+    na = nb = 0
+    for x in nums:
+        if x == a:
+            na += 1  # {x} votes for the first candidate. It has {na}.
+        elif x == b:
+            nb += 1  # {x} votes for the second candidate. It has {nb}.
+        elif na == 0:
+            a, na = x, 1  # {x} becomes the first candidate.
+        elif nb == 0:
+            b, nb = x, 1  # {x} becomes the second candidate.
+        else:
+            na, nb = na - 1, nb - 1  # {x} cancels one vote from each.
+    return [x for x in (a, b) if nums.count(x) > len(nums) // 3]  # After counting both properly: {result}.
+> majority_two([1, 1, 1, 3, 3, 2, 2, 2])
+= [1, 2]
+@46
+? Numbers 1 to n fill n + 1 places, so one repeats. Find it without changing the list.
+* Follow each number to the position it names. The repeat makes a loop, and the loop starts at the repeat.
+! O(n) | O(1)
+def find_duplicate(nums):
+    slow = fast = nums[0]  # Both start at {slow}.
+    while True:
+        slow = nums[slow]  # Slow takes one step, to {slow}.
+        fast = nums[nums[fast]]  # Fast takes two steps, to {fast}.
+        if slow == fast:  # They met inside the loop. || Not together yet.
+            break
+    slow = nums[0]  # Send slow back to the start.
+    while slow != fast:  # Move both one step at a time. || They meet at the start of the loop.
+        slow, fast = nums[slow], nums[fast]  # Now slow is {slow} and fast is {fast}.
+    return slow  # The repeated number is {result}.
+> find_duplicate([1, 3, 4, 2, 2])
+= 2
+@47
+? What is the smallest positive number that is missing?
+* Put each number x into seat x − 1. The first wrong seat gives the answer.
+! O(n) | O(1)
+def first_missing(a):
+    n = len(a)
+    for i in range(n):  # Look at seat {i}, holding {a[i]}.
+        while 1 <= a[i] <= n and a[a[i] - 1] != a[i]:
+            j = a[i] - 1
+            a[i], a[j] = a[j], a[i]  # {a[j]} belongs in seat {j}. Swap it there.
+    for i in range(n):
+        if a[i] != i + 1:  # Seat {i} should hold {i + 1} but holds {a[i]}. || Seat {i} holds {i + 1}, as it should.
+            return i + 1  # The smallest missing number is {result}.
+    return n + 1
+> first_missing([3, 4, -1, 1])
+= 2
+@48
+? Build a triangle where every number is the sum of the two above it.
+* Each row starts and ends with 1. Everything between comes from neighbours in the row above.
+! O(rows²) | O(rows²)
+def pascal(rows):
+    triangle = [[1]]  # The top row is just 1.
+    for r in range(1, rows):
+        above = triangle[-1]
+        row = [1]  # Row {r + 1} starts with 1.
+        for i in range(1, r):
+            row.append(above[i - 1] + above[i])  # {above[i - 1]} + {above[i]} = {row[-1]}.
+        row.append(1)  # It ends with 1: {row}.
+        triangle.append(row)
+    return triangle  # The triangle has {rows} rows.
+> pascal(5)
+= [[1], [1, 1], [1, 2, 1], [1, 3, 3, 1], [1, 4, 6, 4, 1]]
+@49
+? Buy a share on one day and sell it on a later day. What is the best profit?
+* On each day, the best buy is the cheapest price so far.
+! O(n) | O(1)
+def best_profit(prices):
+    cheapest, profit = prices[0], 0  # The cheapest price so far is {cheapest}.
+    for i in range(1, len(prices)):  # Today the price is {prices[i]}.
+        profit = max(profit, prices[i] - cheapest)  # Selling today earns {prices[i] - cheapest}. Best so far: {profit}.
+        cheapest = min(cheapest, prices[i])  # Cheapest price so far: {cheapest}.
+    return profit  # The best profit is {result}.
+> best_profit([7, 1, 5, 3, 6, 4])
+= 5
+@50
+? Each number says how far you may jump. Can you reach the end?
+* Track the furthest place you can reach. If you ever stand beyond it, you are stuck.
+! O(n) | O(1)
+def can_jump(nums):
+    reach = 0  # We start at position 0.
+    for i in range(len(nums)):
+        if i > reach:  # Position {i} is past our reach of {reach}. Stuck. || Position {i} is within reach.
+            return False  # The end can't be reached.
+        reach = max(reach, i + nums[i])  # From here we can get to {i + nums[i]}. Furthest reach: {reach}.
+    return True  # We can reach the end.
+> can_jump([3, 2, 1, 0, 4])
+= False
+@51
+? Drive around a circle of gas stations. Where must you start to get all the way round?
+* If you run dry before a station, none of the stations you passed can be the start either.
+! O(n) | O(1)
+def gas_station(gas, cost):
+    if sum(gas) < sum(cost):  # There is not enough gas in total. || There is enough gas in total, so a start exists.
+        return -1
+    start = tank = 0
+    for i in range(len(gas)):
+        tank += gas[i] - cost[i]  # Take {gas[i]}, spend {cost[i]}. The tank has {tank}.
+        if tank < 0:  # We ran dry. || Still moving.
+            start, tank = i + 1, 0  # Try starting at station {start} instead.
+    return start  # Start at station {result}.
+> gas_station([1, 2, 3, 4, 5], [3, 4, 5, 1, 2])
+= 3
+@52
+? Every child gets at least one candy, and more than a neighbour with a lower score.
+* Go left to right for the left neighbours, then right to left for the right ones.
+! O(n) | O(n)
+def candy(score):
+    n = len(score)
+    give = [1] * n  # Everyone gets one.
+    for i in range(1, n):
+        if score[i] > score[i - 1]:  # {score[i]} beats the left neighbour's {score[i - 1]}. ||
+            give[i] = give[i - 1] + 1  # So give {give[i]}.
+    for i in range(n - 2, -1, -1):
+        if score[i] > score[i + 1]:  # {score[i]} beats the right neighbour's {score[i + 1]}. ||
+            give[i] = max(give[i], give[i + 1] + 1)  # So give at least {give[i + 1] + 1}. Now {give[i]}.
+    return sum(give)  # {result} candies in total.
+> candy([1, 0, 2, 3, 1])
+= 9
+@53
+? Arrange the numbers to form the largest possible number.
+* For two numbers, try both orders glued together and keep the bigger one first.
+! O(n log n) | O(n)
+def largest_number(nums):
+    words = [str(x) for x in nums]  # Treat them as text.
+    for i in range(len(words)):
+        for j in range(len(words) - 1 - i):
+            a, b = words[j], words[j + 1]
+            if a + b < b + a:  # {a}{b} is smaller than {b}{a}, so {b} goes first. || {a}{b} is not smaller, so keep the order.
+                words[j], words[j + 1] = b, a  # Swap them.
+    return "".join(words)  # The largest number is {result}.
+> largest_number([3, 30, 34, 5, 9])
+= "9534330"
+@54
+? Turn a word around using no extra list.
+* Swap the first and last letters, then move both inwards.
+! O(n) | O(1)
+def reverse(letters):
+    lo, hi = 0, len(letters) - 1  # Point at both ends.
+    while lo < hi:  # They have not met yet. || The pointers met, so we are done.
+        letters[lo], letters[hi] = letters[hi], letters[lo]  # Swap "{letters[lo]}" and "{letters[hi]}".
+        lo, hi = lo + 1, hi - 1  # Move both inwards.
+    return letters  # Reversed.
+> reverse(["g", "e", "e", "k", "s"])
+= ["s", "k", "e", "e", "g"]
+@55
+? Shorten text by writing how many times each letter repeats.
+* Count while the letter stays the same. Write it down when it changes.
+! O(n) | O(n)
+def encode(s):
+    out, count = "", 1
+    for i in range(1, len(s) + 1):
+        if i < len(s) and s[i] == s[i - 1]:  # "{s[i]}" again. || The run of "{s[i - 1]}" ends.
+            count += 1  # That makes {count}.
+        else:
+            out += s[i - 1] + str(count)  # Write "{s[i - 1]}{count}". So far: "{out}".
+            count = 1
+    return out  # Shortened to "{result}".
+> encode("aaabbcaaaa")
+= "a3b2c1a4"
+@56
+? Can you swap letters one for one to turn one word into the other?
+* Keep a translation in both directions. Any contradiction means no.
+! O(n) | O(letters)
+def isomorphic(a, b):
+    to, back = {}, {}
+    for x, y in zip(a, b):  # "{x}" lines up with "{y}".
+        if to.get(x, y) != y or back.get(y, x) != x:  # That contradicts an earlier pair. || No contradiction.
+            return False
+        to[x], back[y] = y, x  # Remember that "{x}" means "{y}".
+    return True  # Every letter has exactly one partner.
+> isomorphic("paper", "title")
+= True
+@57
+? Does a sentence follow a pattern like "abba"?
+* Tie each pattern letter to one word and each word to one letter.
+! O(n) | O(n)
+def follows(pattern, sentence):
+    words = sentence.split()  # Split the sentence into {len(words)} words.
+    if len(words) != len(pattern):
+        return False
+    word_of, letter_of = {}, {}
+    for p, w in zip(pattern, words):  # Letter "{p}" lines up with "{w}".
+        if word_of.setdefault(p, w) != w or letter_of.setdefault(w, p) != p:  # That breaks the pattern. || It fits.
+            return False  # The sentence does not follow the pattern.
+    return True
+> follows("abba", "dog cat cat fish")
+= False
+@58
+? Can you cut the letters of a note out of a magazine?
+* Count what the magazine has, then use the letters up one by one.
+! O(n + m) | O(letters)
+def ransom_note(note, magazine):
+    have = Counter(magazine)  # Count the letters in the magazine.
+    for ch in note:  # We need "{ch}".
+        if have[ch] == 0:  # There is none left. || There are {have[ch]} left.
+            return False  # The note can't be made.
+        have[ch] -= 1  # Cut one out. {have[ch]} left.
+    return True  # Every letter was there.
+> ransom_note("hello", "yellow hat")
+= True
+@59
+? Find every place where some shuffle of the word appears in the text.
+* Slide a window of the same length and compare letter counts, changing only the two letters that move.
+! O(n) | O(letters)
+def find_anagrams(s, word):
+    need, k = Counter(word), len(word)
+    window, found = Counter(s[:k]), []  # The first window is "{s[:k]}".
+    for i in range(len(s) - k + 1):
+        if window == need:  # "{s[i:i + k]}" has the right letters. || "{s[i:i + k]}" does not match.
+            found.append(i)  # Match at position {i}.
+        if i + k < len(s):
+            window[s[i + k]] += 1  # "{s[i + k]}" comes in.
+            window[s[i]] -= 1  # "{s[i]}" goes out.
+            if window[s[i]] == 0:
+                del window[s[i]]
+    return found  # Matches at {result}.
+> find_anagrams("cbaebabacd", "abc")
+= [0, 6]
+@60
+? Does any shuffle of the first word appear inside the second?
+* Track how many letters are still missing while a window slides along.
+! O(n) | O(letters)
+def has_shuffle(word, s):
+    need = {ch: word.count(ch) for ch in word}
+    left = 0
+    for right, ch in enumerate(s):  # Take in "{ch}".
+        need[ch] = need.get(ch, 0) - 1
+        while need[ch] < 0:
+            need[s[left]] += 1  # Too many of "{ch}", so drop "{s[left]}" from the left.
+            left += 1
+        if right - left + 1 == len(word):  # The window "{s[left:right + 1]}" is full, so it matches. || The window is "{s[left:right + 1]}". Not long enough yet.
+            return True  # Yes, a shuffle of "{word}" is inside.
+    return False
+> has_shuffle("ab", "eidbaooo")
+= True
+@61
+? Find a word in a text by comparing numbers instead of letters.
+* Turn each window into a number that can be updated in one step. Compare letters only when the numbers agree.
+! O(n + m) on average | O(1)
+def rabin_karp(text, word):
+    base, mod, m = 31, 997, len(word)
+    code = lambda s: functools.reduce(lambda h, c: (h * base + ord(c)) % mod, s, 0)
+    want, h = code(word), code(text[:m])  # The word's number is {want}. The first window's number is {h}.
+    top = pow(base, m - 1, mod)
+    for i in range(len(text) - m + 1):
+        if h == want and text[i:i + m] == word:  # The numbers agree and so do the letters. || "{text[i:i + m]}" gives {h}, not {want}.
+            return i  # Found at position {result}.
+        h = ((h - ord(text[i]) * top) * base + ord(text[i + m])) % mod  # Remove "{text[i]}", add "{text[i + m]}". The new number is {h}.
+    return -1
+> rabin_karp("hello world", "lo w")
+= 3
+@62
+? Find a word in a text without ever going back in the text.
+* When a letter fails, the word itself tells you how much of the match you can keep.
+! O(n + m) | O(m)
+def kmp(text, word):
+    keep, k = [0] * len(word), 0
+    for i in range(1, len(word)):
+        while k and word[i] != word[k]:
+            k = keep[k - 1]
+        if word[i] == word[k]:
+            k += 1
+        keep[i] = k  # If we fail after "{word[:i + 1]}", we can keep {k} letters.
+    j = 0
+    for i in range(len(text)):  # Next letter in the text: "{text[i]}".
+        while j and text[i] != word[j]:
+            j = keep[j - 1]  # Mismatch. Keep {j} letters of the match and carry on.
+        if text[i] == word[j]:
+            j += 1  # Match. {j} letters in a row.
+        if j == len(word):  # The whole word matched. ||
+            return i - j + 1  # It starts at position {result}.
+    return -1
+> kmp("ababcabab", "abcab")
+= 2
+@63
+? For each position, how many letters match the start of the text?
+* Remember the furthest matching stretch. Inside it, answers can be copied from the front.
+! O(n) | O(n)
+def z_values(s):
+    n = len(s)
+    z, left, right = [0] * n, 0, 0
+    for i in range(1, n):
+        if i < right:
+            z[i] = min(right - i, z[i - left])  # Inside a known match, so start from {z[i]}.
+        while i + z[i] < n and s[z[i]] == s[i + z[i]]:
+            z[i] += 1  # "{s[i + z[i] - 1]}" matches too. Length {z[i]}.
+        if i + z[i] > right:
+            left, right = i, i + z[i]  # This match reaches furthest, up to {right}.
+        done = z[i]  # From position {i}, {z[i]} letters match the start.
+    return z  # All answers: {result}.
+> z_values("aabaab")
+= [0, 1, 0, 3, 1, 0]
+@64
+? Find the longest palindrome in one pass.
+* Inside a big palindrome, the left half already tells you about the right half.
+! O(n) | O(n)
+def manacher(s):
+    t = "#" + "#".join(s) + "#"  # Put # between letters, so every palindrome has one middle: {t}.
+    n = len(t)
+    size, middle, right = [0] * n, 0, 0
+    for i in range(n):
+        if i < right:
+            size[i] = min(right - i, size[2 * middle - i])  # Position {i} mirrors {2 * middle - i}, so start with {size[i]}.
+        while i - size[i] - 1 >= 0 and i + size[i] + 1 < n and t[i - size[i] - 1] == t[i + size[i] + 1]:
+            size[i] += 1
+        if i + size[i] > right:
+            middle, right = i, i + size[i]  # The palindrome around {i} has size {size[i]} and reaches {right}.
+    best = max(range(n), key=lambda i: size[i])  # The biggest is around position {best}.
+    start = (best - size[best]) // 2
+    return s[start:start + size[best]]  # Without the # marks it is "{result}".
+> manacher("cabacd")
+= "cabac"

@@ -2,10 +2,10 @@
 export type Lang = "python" | "javascript" | "cpp" | "rust";
 
 export const LANGS: { id: Lang; label: string; dot: string }[] = [
-  { id: "python", label: "Python", dot: "#facc15" },
-  { id: "cpp", label: "C++", dot: "#60a5fa" },
-  { id: "rust", label: "Rust", dot: "#fb923c" },
-  { id: "javascript", label: "JavaScript", dot: "#fde047" },
+  { id: "python", label: "Python", dot: "var(--text-2)" },
+  { id: "cpp", label: "C++", dot: "var(--text-2)" },
+  { id: "rust", label: "Rust", dot: "var(--text-2)" },
+  { id: "javascript", label: "JavaScript", dot: "var(--text-2)" },
 ];
 
 export type Category = "Data structures" | "Algorithms" | "Machine learning" | "Unit tests";
@@ -47,7 +47,7 @@ export const LESSONS: Lesson[] = [
     thumb: "bars",
   },
   {
-    slug: "gradient-descent",
+    slug: "fit-a-line",
     title: "Gradient descent: fit a line step by step",
     short: "Gradient descent",
     category: "Machine learning",
@@ -68,13 +68,6 @@ export const LESSONS: Lesson[] = [
     steps: "6+ steps",
     thumb: "tests",
   },
-];
-
-export const SOON = [
-  { title: "Neural network: watch a forward pass", category: "Machine learning" },
-  { title: "Pointers and memory: stack vs heap", category: "Systems" },
-  { title: "Binary tree: insert and walk with BFS and DFS", category: "Data structures" },
-  { title: "Recursion: watch the call stack grow", category: "Fundamentals" },
 ];
 
 export function lessonBySlug(slug: string): Lesson | undefined {
