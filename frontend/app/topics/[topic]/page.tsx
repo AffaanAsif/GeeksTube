@@ -16,8 +16,12 @@ export function generateStaticParams() {
 }
 
 type TopicT = NonNullable<ReturnType<typeof topicBySlug>>;
-const topicFeed = async (t: TopicT): Promise<Vid[]> =>
-  (await apiServer<{ videos: Vid[] }>(`/api/feed?cat=${encodeURIComponent(t.cat)}${t.sub ? `&sub=${encodeURIComponent(t.sub)}` : ""}&limit=40&seed=3`, 3600, 9000))?.videos ?? [];
+const topicFeed = async (t: TopicT): Promise<Vid[]> => {
+  const all = (await apiServer<{ videos: Vid[] }>(`/api/feed?cat=${encodeURIComponent(t.cat)}${t.sub ? `&sub=${encodeURIComponent(t.sub)}` : ""}&limit=${t.kw ? 100 : 40}&seed=3`, 3600, 9000))?.videos ?? [];
+  // Topics with keywords only list videos whose title is really about the topic, so off-topic results never appear.
+  const hit = (v: Vid) => { const x = v.title.toLowerCase(); return t.kw!.some((k) => x.includes(k)); };
+  return (t.kw ? all.filter(hit) : all).slice(0, 40);
+};
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const t = topicBySlug((await params).topic);
