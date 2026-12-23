@@ -34,6 +34,7 @@ const ICONS: Record<string, string> = {
   moon: "M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z",
   sun: "M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4",
   close: "M6 6l12 12M18 6L6 18",
+  panel: "M3 5h18v14H3zM14 5v14",
   more: "M5 12h.01M12 12h.01M19 12h.01",
 };
 function Ico({ name }: { name: string }) {
@@ -182,6 +183,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
             : cloud.ready
               ? <Link href="/account" className="signin-btn">Sign in</Link>
               : <span className="signin-btn ph" aria-hidden="true">Sign in</span>)}
+          <button className="icon-btn" onClick={() => window.dispatchEvent(new Event("qd-toggle"))} aria-label="Quick tabs" title="Quick tabs: pin pages beside your video"><Ico name="panel" /></button>
           <Link href="/how-it-works" className="icon-btn hide-sm" aria-label="How it works"><Ico name="help" /></Link>
           <button className="icon-btn" onClick={toggleTheme} aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}>
             <Ico name={theme === "dark" ? "moon" : "sun"} />

@@ -82,6 +82,13 @@ export default function QuickDock() {
     };
   }, [embedded]);
 
+  useEffect(() => {
+    if (embedded) return;
+    const toggle = () => { setOpen((o) => !o); setLoaded(false); };
+    window.addEventListener("qd-toggle", toggle);
+    return () => window.removeEventListener("qd-toggle", toggle);
+  }, [embedded]);
+
   // Make room: the page shrinks while the panel is open.
   useEffect(() => {
     const el = document.documentElement;
@@ -118,12 +125,6 @@ export default function QuickDock() {
 
   return (
     <>
-      {!open && (
-        <button className="qd-handle" onClick={() => { setOpen(true); setLoaded(false); }} aria-label="Open quick tabs">
-          <span>Quick tabs{pins.length ? ` · ${pins.length}` : ""}</span>
-        </button>
-      )}
-
       {dragging && (
         <div
           className={`qd-drop${over ? " over" : ""}`}
