@@ -122,3 +122,5 @@ body:has(.lp-page) .tabbar { display: none; } body:has(.lp-page) .main { padding
   .lp-bar { padding: 8px 14px; gap: 2px 16px; } .lp-say { grid-column: 1; } .lp-say p { font-size: 14.5px; } .lp-foot { grid-column: 2; } .lp-count { display: none; } .lp-run { height: 44px; min-width: 120px; }
 }
 @media (prefers-reduced-motion: reduce) { .lp *, .lv * { transition: none !important; } }
+/* on a lesson the notice sits at the top, so it never covers Execute */
+body:has(.lp-page) .cookie-note { top: calc(var(--top) + 8px); bottom: auto; }

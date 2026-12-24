@@ -121,7 +121,8 @@ export default function LessonPlayer({ lesson, prev, next }: { lesson: LabLesson
   function execute() {
     if (playing) { setPlaying(false); auto.current = false; return; }
     auto.current = true;
-    if (done) { setRan(-1); setStep(0); }
+    // At the end already (finished, or only scrolled there)? Then run the whole program from its first line.
+    if (done || step >= last) { setRan(-1); setStep(0); }
     setPlaying(true);
   }
 

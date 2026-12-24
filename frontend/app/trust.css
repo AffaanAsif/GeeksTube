@@ -145,7 +145,7 @@
 .cookie-note p { margin: 0; }
 .cookie-note a { color: inherit; text-decoration: underline; }
 .cookie-note button { flex: none; height: 32px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--text); color: var(--bg); font-size: 13px; font-weight: 600; cursor: pointer; }
-.cookie-note button:hover { background: #7c3aed; }
+.cookie-note button:hover { opacity: .85; }
 @media (max-width: 600px) { .cookie-note { left: 10px; right: 10px; bottom: 10px; max-width: none; } }
 
 /* ---------- Quick tabs: drag a page onto the screen to keep it beside the video ---------- */
