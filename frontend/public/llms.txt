@@ -6,6 +6,7 @@ GeeksTube does not host or copy videos. Videos play in YouTube's own player and 
 
 ## Main pages
 - [Free courses](https://www.geekstube.tech/courses): full free courses and lectures
+- [Visual Lab](https://www.geekstube.tech/lab): 705 free step-by-step lessons that run real programs one line at a time, with a picture of the data
 - [Roadmaps](https://www.geekstube.tech/roadmaps): step-by-step learning paths with free videos, reading and a final project
 - [Quizzes](https://www.geekstube.tech/quiz): AI-written quizzes on any topic
 - [Solve a problem](https://www.geekstube.tech/problems): describe a problem and get videos that explain it

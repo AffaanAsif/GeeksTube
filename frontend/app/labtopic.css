@@ -1,0 +1,11 @@
+/* Lab topic pages */
+.lt { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; padding: 12px 0 32px; }
+.lt-crumb { font-size: 15px; color: var(--text-2); } .lt-crumb a { display: inline-block; padding: 8px 0; } .lt-crumb a:hover { color: var(--text); text-decoration: underline; text-underline-offset: 4px; } .lt-crumb span { margin: 0 6px; }
+.lt h1 { margin: 0; font-size: clamp(30px, 4.4vw, 52px); line-height: 1.06; font-weight: 700; letter-spacing: -.04em; text-wrap: balance; }
+.lt-lead { margin: 0; max-width: 68ch; font-size: 18px; line-height: 1.55; }
+.lt-list { list-style: none; margin: 8px 0 12px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); column-gap: 40px; border-top: 1px solid var(--line); }
+.lt-list a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; height: 100%; align-content: start; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.lt-list h2 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -.015em; } .lt-list a:hover h2 { text-decoration: underline; text-underline-offset: 4px; }
+.lt-list p { grid-row: 2; grid-column: 1 / -1; margin: 0; font-size: 15.5px; line-height: 1.45; color: var(--text-2); } .lt-list small { font-size: 14px; color: var(--text-2); white-space: nowrap; align-self: center; }
+.lt section > h2 { margin: 8px 0 4px; font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
+.lt-links { margin: 0; display: flex; flex-wrap: wrap; gap: 0 26px; } .lt-links a { display: inline-flex; align-items: center; min-height: 44px; font-size: 16px; font-weight: 500; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 6px; } .lt-links a:hover { text-decoration-color: var(--text); }

@@ -11,6 +11,7 @@ export default function SiteFooter() {
           <Link href="/topics/linux">Learn Linux</Link>
           <Link href="/topics/python">Learn Python</Link>
           <Link href="/courses">Free courses</Link>
+          <Link href="/lab">Visual Lab</Link>
           <Link href="/roadmaps">Roadmaps</Link>
           <Link href="/quiz">Quizzes</Link>
           <Link href="/problems">Solve a problem</Link>

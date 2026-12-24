@@ -1,17 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
-import type { Lang } from "@/lib/lab";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { LabFrame, LabLesson, LabValue } from "@/lib/lablesson";
-import { hl } from "./kit";
+import { hl, type Lang } from "./highlight";
 import LabPicture, { type VarState } from "./LabPicture";
 
-const LANG: Record<string, [Lang, string, string]> = {
-  python: ["python", "Python", "py"], js: ["javascript", "JavaScript", "js"], ts: ["javascript", "TypeScript", "ts"],
-  cpp: ["cpp", "C++", "cpp"], rust: ["rust", "Rust", "rs"],
+const LANG: Record<string, [Lang, string]> = {
+  python: ["python", "Python"], js: ["javascript", "JavaScript"], ts: ["javascript", "TypeScript"], cpp: ["cpp", "C++"], rust: ["rust", "Rust"],
 };
 type Nav = { slug: string; title: string } | null;
+const useLayout = typeof window === "undefined" ? useEffect : useLayoutEffect;
+const PX = 72; // how far to scroll for one step
 
 // Turns the stored changes into the full set of variables at every step.
 function unfold(frames: LabFrame[]): VarState[] {
@@ -24,129 +24,219 @@ function unfold(frames: LabFrame[]): VarState[] {
   });
 }
 
-// "Your turn": stop at every fourth yes/no line, starting with the second (or the only one).
-function questionSteps(frames: LabFrame[]): Set<number> {
-  const all = frames.flatMap((f, i) => (f.c === undefined ? [] : [i]));
-  return new Set(all.length === 1 ? all : all.filter((_, k) => k % 4 === 1));
-}
-
+/*
+  How a lesson works: scrolling (or swiping, or the up and down keys) moves through the lines and shows what goes into each one.
+  Execute runs the program from that line and explains it. There are no other controls.
+*/
 export default function LessonPlayer({ lesson, prev, next }: { lesson: LabLesson; prev: Nav; next: Nav }) {
   const F = lesson.f;
   const last = F.length - 1;
   const states = useMemo(() => unfold(F), [F]);
-  const asks = useMemo(() => questionSteps(F), [F]);
+  const longest = useMemo(() => F.reduce((a, f) => (f.m.length > a.length ? f.m : a), ""), [F]);
+  const longAsk = useMemo(() => Object.values(lesson.cond).reduce((a, c) => (c.length > a.length ? c : a), ""), [lesson.cond]);
   const [step, setStep] = useState(0);
+  const [ran, setRan] = useState(-1); // the last line that Execute has run
   const [playing, setPlaying] = useState(false);
-  const [speed, setSpeed] = useState(1);
-  const [quiz, setQuiz] = useState(true);
-  const [answers, setAnswers] = useState<Record<number, boolean>>({});
-  const codeRef = useRef<HTMLDivElement>(null);
-  const [lang, label, ext] = LANG[lesson.lang] ?? LANG.python;
+  const track = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const code = useRef<HTMLDivElement>(null);
+  const pic = useRef<HTMLDivElement>(null);
+  const auto = useRef(false); // true while Execute, not the person, is scrolling
+  const [lang, label] = LANG[lesson.lang] ?? LANG.python;
   const f = F[step];
-  const waiting = quiz && asks.has(step) && !(step in answers);
+  const known = step <= ran;
+  const done = ran >= last;
+  // Before a line runs: everything known so far, with the exact values this line is about to read.
+  const ahead = useMemo(() => {
+    const vars = { ...(step ? states[step - 1] : {}) };
+    for (const [k, v] of F[step].g ?? []) if (/^\w+$/.test(k) && !/^(\[|\{|\(|node )/.test(v) && (!vars[k] || vars[k].t === "s") && (vars[k] || states[step][k]?.t === "s")) vars[k] = { t: "s", v };
+    return vars;
+  }, [F, states, step]);
+  const ready = useMemo(() => {
+    const own = lesson.in.filter(([k]) => states[0][k]);
+    return own.length && own.length === lesson.in.length ? Object.fromEntries(own.map(([k]) => [k, states[0][k]])) : null;
+  }, [lesson.in, states]);
   const cond = lesson.cond[String(f.l)];
 
-  useEffect(() => { try { if (localStorage.getItem("gt-lab-quiz") === "0") setQuiz(false); } catch { /* private mode */ } }, []);
-  useEffect(() => {
-    if (!playing || waiting) return;
-    if (step >= last) { setPlaying(false); return; }
-    const t = setTimeout(() => setStep((s) => Math.min(s + 1, last)), Math.min(4200, 900 + f.m.length * 26) / speed);
-    return () => clearTimeout(t);
-  }, [playing, waiting, step, last, speed, f.m.length]);
-  // Keep the running line in view inside the code box only, never scrolling the page.
-  useEffect(() => {
-    const box = codeRef.current, ln = box?.querySelector<HTMLElement>(".lp-ln.on");
-    if (!box || !ln) return;
-    const top = ln.offsetTop - box.offsetTop;
-    if (top < box.scrollTop + 20 || top > box.scrollTop + box.clientHeight - 60) box.scrollTo({ top: top - box.clientHeight / 2 });
-  }, [step]);
-  useEffect(() => {
-    if (step !== last) return;
-    try {
-      const done = new Set<string>(JSON.parse(localStorage.getItem("gt-lab-done") || "[]"));
-      done.add(lesson.slug);
-      localStorage.setItem("gt-lab-done", JSON.stringify([...done]));
-    } catch { /* private mode */ }
-  }, [step, last, lesson.slug]);
+  // The page position at which step 0 sits.
+  const base = useCallback(() => {
+    if (!track.current || !stage.current) return 0;
+    return track.current.getBoundingClientRect().top + window.scrollY - (parseFloat(getComputedStyle(stage.current).top) || 0);
+  }, []);
+  const moveTo = useCallback((n: number, smooth: boolean) => {
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: Math.round(base() + n * PX), behavior: smooth && !calm ? "smooth" : "instant" });
+  }, [base]);
 
-  const go = (n: number) => { setPlaying(false); setStep(Math.max(0, Math.min(last, n))); };
-  const nextStep = () => { if (!waiting) go(step + 1); };
-  function toggleQuiz() {
-    setQuiz(!quiz);
-    try { localStorage.setItem("gt-lab-quiz", quiz ? "0" : "1"); } catch { /* private mode */ }
+  useEffect(() => {
+    const onScroll = () => {
+      if (auto.current) return;
+      setStep(Math.max(0, Math.min(last, Math.round((window.scrollY - base()) / PX))));
+    };
+    const byHand = () => { if (auto.current) { auto.current = false; setPlaying(false); } };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement).closest?.("input, textarea, select, [contenteditable]")) return;
+      const d = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : 0;
+      if (!d) { if (["PageDown", "PageUp", "Home", "End"].includes(e.key)) byHand(); return; }
+      const at = window.scrollY - base();
+      const now = auto.current ? stepRef.current : Math.max(0, Math.round(at / PX));
+      if (at < -window.innerHeight * 0.8 || at > last * PX + 40 || now + d < 0 || now + d > last) { byHand(); return; }
+      e.preventDefault();
+      byHand();
+      setStep(now + d);
+      moveTo(now + d, false);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("wheel", byHand, { passive: true });
+    window.addEventListener("touchmove", byHand, { passive: true });
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("wheel", byHand);
+      window.removeEventListener("touchmove", byHand);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [last, base, moveTo]);
+  const stepRef = useRef(0);
+  stepRef.current = step;
+
+  // Running: explain this line, wait long enough to read it, go to the next one.
+  useEffect(() => {
+    if (!playing) return;
+    setRan((r) => Math.max(r, step));
+    moveTo(step, true);
+    if (step >= last) { setPlaying(false); const t = setTimeout(() => { auto.current = false; }, 700); return () => clearTimeout(t); }
+    const t = setTimeout(() => setStep(step + 1), Math.min(4600, 1100 + F[step].m.length * 27));
+    return () => clearTimeout(t);
+  }, [playing, step, last, F, moveTo]);
+  useEffect(() => {
+    if (!done) return;
+    try {
+      const all = new Set<string>(JSON.parse(localStorage.getItem("gt-lab-done") || "[]"));
+      all.add(lesson.slug);
+      localStorage.setItem("gt-lab-done", JSON.stringify([...all]));
+    } catch { /* private mode */ }
+  }, [done, lesson.slug]);
+
+  function execute() {
+    if (playing) { setPlaying(false); auto.current = false; return; }
+    auto.current = true;
+    if (done) { setRan(-1); setStep(0); }
+    setPlaying(true);
   }
-  function keys(e: React.KeyboardEvent) {
-    if ((e.target as HTMLElement).closest("input, select")) return;
-    if (e.key === "ArrowRight") { e.preventDefault(); nextStep(); }
-    if (e.key === "ArrowLeft") { e.preventDefault(); go(step - 1); }
-  }
-  const changed = Object.entries(f.v ?? {}).flatMap(([k, v]) => (v.t === "s" ? [`${k} = ${v.v}`] : [])).slice(0, 2).join(", ");
-  const right = answers[step] === (f.c === 1);
+
+  // Pick the largest type at which the whole program fits. If none does, the box follows the running line.
+  useLayout(() => {
+    const box = code.current;
+    if (!box) return;
+    const fit = () => {
+      const max = box.clientWidth > 560 ? 17 : 14.5;
+      for (let s = max; s >= 11.5; s -= 0.5) {
+        box.style.setProperty("--fs", `${s}px`);
+        if (box.scrollHeight <= box.clientHeight + 1) break;
+      }
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, [lesson.slug]);
+  useEffect(() => {
+    const box = code.current, ln = box?.querySelector<HTMLElement>(".lp-ln.on");
+    if (!box || !ln || box.scrollHeight <= box.clientHeight + 1) return;
+    box.scrollTo({ top: ln.offsetTop - box.offsetTop - box.clientHeight / 2 + ln.offsetHeight / 2, behavior: "smooth" });
+  }, [step]);
+  // Shrink the picture until it fits, and never grow it again within a lesson, so it doesn't jump about.
+  const zoom = useRef(0);
+  useLayout(() => {
+    const box = pic.current, inner = box?.firstElementChild as HTMLElement | null;
+    if (!box || !inner) return;
+    const most = () => (box.clientWidth > 520 ? 1.3 : 1);
+    if (!zoom.current) zoom.current = most();
+    // At more than normal size, a row of cells should still stay on one line.
+    const split = (el: HTMLElement) => [...el.querySelectorAll<HTMLElement>(".lv-cells")].some((c) => c.firstElementChild!.getBoundingClientRect().bottom < c.lastElementChild!.getBoundingClientRect().bottom - 4);
+    const fit = () => {
+      const s = getComputedStyle(box), room = box.clientHeight - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom);
+      for (; ; zoom.current -= 0.06) {
+        inner.style.setProperty("zoom", String(zoom.current));
+        if (zoom.current > 1 && split(inner)) continue;
+        if (zoom.current <= 0.78 || inner.getBoundingClientRect().height <= room + 1) break;
+      }
+    };
+    fit();
+    // Still too tall? Then the box scrolls, and it moves to the part that is changing.
+    if (box.scrollHeight > box.clientHeight + 2) {
+      const hot = inner.querySelector(".on, .new"), b = box.getBoundingClientRect(), h = hot?.getBoundingClientRect();
+      if (h && (h.top < b.top || h.bottom > b.bottom)) box.scrollTop += h.top + h.height / 2 - b.top - b.height / 2;
+    }
+    let w = box.clientWidth;
+    const ro = new ResizeObserver(() => { if (Math.abs(box.clientWidth - w) > 1) { w = box.clientWidth; zoom.current = most(); } fit(); });
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, [step, known]);
+
+  const goes = [...(f.g ?? [])].sort((a, b) => a.join().length - b.join().length); // short values first, so only the last can be cut
+  const result = f.c !== undefined ? (f.c ? "true" : "false") : f.r ?? Object.entries(f.v ?? {}).flatMap(([k, v]) => (v.t === "s" ? [`${k} = ${v.v}`] : [])).slice(0, 2).join(", ");
 
   return (
-    <div className="lp" onKeyDown={keys}>
-      <div className="lp-main">
-        <section className="lp-code" aria-label="Code">
-          <div className="lp-lines" ref={codeRef} tabIndex={0} aria-label={`${lesson.slug}.${ext}`}>
-            <div className="lp-in">
+    <>
+      <dl className="lp-plan">
+        {lesson.in.length > 0 && (
+          <div className="in"><dt>Goes in</dt><dd>{lesson.in.map(([k, v]) => <p key={k + v}><code>{k}</code> <span>{v}</span></p>)}</dd></div>
+        )}
+        <div className="wide"><dt>What will happen</dt><dd><p>{lesson.idea}</p></dd></div>
+        {lesson.out && (
+          <div className="res"><dt>Comes out</dt><dd><p style={done ? undefined : { visibility: "hidden" }}><b>{lesson.out}</b></p>{!done && <p className="wait">Press Execute to see</p>}</dd></div>
+        )}
+      </dl>
+
+      <div className="lp-track" ref={track}>
+        <div className="lp" ref={stage}>
+          <div className="lp-main">
+            <section className="lp-code" aria-label={`${label} code`} ref={code}>
               {lesson.code.map((text, i) => {
-                const on = i + 1 === f.l;
+                const on = i + 1 === f.l, lead = text.length - text.trimStart().length;
                 return (
-                  <div key={i} className={`lp-ln${on ? " on" : ""}`}>
+                  <div key={i} className={`lp-ln${on ? (known ? " on" : " on ahead") : ""}`}>
                     <span className="lp-no">{i + 1}</span>
-                    <code>{text ? hl(text, lang) : " "}</code>
-                    {on && !waiting && (f.c !== undefined || f.r !== undefined || changed) && (
-                      <span className="lp-val">{f.c !== undefined ? (f.c ? "true" : "false") : f.r ?? changed}</span>
-                    )}
+                    <code style={{ paddingLeft: `${lead + 2}ch` }}>{text ? hl(text.trimStart(), lang) : " "}</code>
+                    {on && known && result && <span className="lp-val">{result}</span>}
                   </div>
                 );
               })}
+            </section>
+            <section className="lp-pic" aria-label="Picture" ref={pic}>
+              <LabPicture vars={known ? states[step] : step ? ahead : ready ?? {}} before={known && step ? states[step - 1] : {}} frame={known ? f : { l: f.l, m: "", s: f.s }} ptr={lesson.ptr} start={known || step || ready ? undefined : lesson.in} bars={lesson.slug === "sorting" || lesson.cat === "Sorting and searching"} />
+            </section>
+          </div>
+
+          <div className="lp-bar">
+            <div className="lp-line" aria-hidden="true"><i style={{ transform: `scaleX(${(step + 1) / F.length})` }} /></div>
+            <div className="lp-goes">
+              <span>{known && step === last && lesson.out ? "Comes out" : `Line ${f.l}${goes.length ? " gets" : ""}`}</span>
+              {known && step === last && lesson.out ? <code>{lesson.out}</code> : goes.map(([k, v]) => <code key={k}>{k} = {v}</code>)}
+            </div>
+            <div className="lp-say" aria-live="polite">
+              <p className="ghost" aria-hidden="true">{longest}</p>
+              {longAsk && <p className="ghost ask" aria-hidden="true">Is <code>{longAsk}</code> true here? Guess, then press Execute.</p>}
+              {known ? <p>{f.m}</p> : <p className="ask">{cond ? <>Is <code>{cond}</code> true here? Guess, then press Execute.</> : step === 0 ? "This is where the program starts. Press Execute to run it." : "Press Execute to see what this line does."}</p>}
+            </div>
+            <div className="lp-foot">
+              <span className="lp-count">Step {step + 1} of {F.length}<em className="sc">Scroll up or down to move line by line</em><em className="sw">Swipe up or down to move line by line</em></span>
+              <button className="lp-run" onClick={execute}>{playing ? "Stop" : done ? "Execute again" : "Execute"}</button>
             </div>
           </div>
-          <div className="lp-about">
-            <p><b>The idea.</b> {lesson.idea}</p>
-            {lesson.cost.length > 0 && <p className="lp-cost"><span>Time <b>{lesson.cost[0]}</b></span>{lesson.cost[1] && <span>Memory <b>{lesson.cost[1]}</b></span>}</p>}
-            <p className="lp-lang">{label}{lesson.call && <> · runs <code>{lesson.call}</code></>}</p>
-          </div>
-        </section>
-        <section className="lp-pic" aria-label="Picture">
-          <LabPicture vars={states[step]} before={step ? states[step - 1] : {}} frame={f} ptr={lesson.ptr} />
-        </section>
+        </div>
+        <div style={{ height: last * PX }} aria-hidden="true" />
       </div>
 
-      <div className="lp-bar">
-        <div className="lp-say" aria-live="polite">
-          {waiting ? (
-            <div className="lp-ask">
-              <p>Your turn. Is <code>{cond}</code> true here?</p>
-              <div>
-                <button onClick={() => setAnswers({ ...answers, [step]: true })}>Yes</button>
-                <button onClick={() => setAnswers({ ...answers, [step]: false })}>No</button>
-              </div>
-            </div>
-          ) : (
-            <p>{quiz && step in answers && <b className="lp-verdict">{right ? "Right." : "Not quite."}</b>}{" "}{f.m}</p>
-          )}
-        </div>
-        <div className="lp-ctl">
-          <button className="lp-round" onClick={() => go(step - 1)} disabled={step === 0} aria-label="Previous step">‹</button>
-          <button className="lp-play" onClick={() => { if (step >= last) { setStep(0); setAnswers({}); setPlaying(true); } else setPlaying(!playing); }}>
-            {playing ? "Pause" : step >= last ? "Again" : "Play"}
-          </button>
-          <button className="lp-round" onClick={nextStep} disabled={step >= last || waiting} aria-label="Next step">›</button>
-          <input type="range" min={0} max={last} value={step} onChange={(e) => go(Number(e.target.value))} aria-label="Step" style={{ ["--p" as string]: `${(step / Math.max(1, last)) * 100}%` }} />
-          <span className="lp-count">{step + 1} / {F.length}</span>
-          <label className="lp-speed"><span className="sr-only">Speed</span>
-            <select value={speed} onChange={(e) => setSpeed(Number(e.target.value))}><option value={0.5}>0.5x</option><option value={1}>1x</option><option value={2}>2x</option></select>
-          </label>
-          {asks.size > 0 && <button className={`lp-quiz${quiz ? " on" : ""}`} aria-pressed={quiz} onClick={toggleQuiz}>Quiz {quiz ? "on" : "off"}</button>}
-        </div>
+      <div className="lp-after">
+        {lesson.cost.length > 0 && <p className="lp-cost"><span>Time <b>{lesson.cost[0]}</b></span>{lesson.cost[1] && <span>Memory <b>{lesson.cost[1]}</b></span>}</p>}
+        <nav className="lp-nav" aria-label="More lessons">
+          {next && <Link href={`/lab/${next.slug}`} className="nx"><small>Next lesson</small>{next.title} →</Link>}
+          {prev && <Link href={`/lab/${prev.slug}`}><small>Previous lesson</small>{prev.title}</Link>}
+        </nav>
       </div>
-
-      <nav className="lp-nav" aria-label="More lessons">
-        {prev ? <Link href={`/lab/${prev.slug}`}><small>Previous</small>{prev.title}</Link> : <span />}
-        {next ? <Link href={`/lab/${next.slug}`} className="r"><small>Next</small>{next.title}</Link> : <span />}
-      </nav>
-    </div>
+    </>
   );
 }

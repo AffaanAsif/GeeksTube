@@ -14,7 +14,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
   return new ImageResponse(
     (
       <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: 72, background: "#0f0f0f", color: "#f1f1f1" }}>
-        <div style={{ display: "flex", fontSize: 36, color: "#a78bfa" }}>{">_ GeeksTube roadmap"}</div>
+        <div style={{ display: "flex", fontSize: 36, color: "#f1f1f1" }}>{">_ GeeksTube roadmap"}</div>
         <div style={{ display: "flex", fontSize: title.length > 40 ? 64 : 80, fontWeight: 700, lineHeight: 1.1 }}>{title.slice(0, 80)}</div>
         <div style={{ display: "flex", fontSize: 30, color: "#aaaaaa" }}>{steps ? `${steps} steps, free videos and a final project` : "Free videos and a final project"}</div>
       </div>

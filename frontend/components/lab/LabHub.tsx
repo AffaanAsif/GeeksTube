@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CONCEPTS, CONCEPT_CATS } from "@/lib/labconcepts";
+import { LAB_TOPICS } from "@/lib/labtopics";
 
 const CODE: Record<string, string[]> = {
-  Python: ["for i in range(n):", "  for j in range(n - i - 1):", "    if a[j] > a[j + 1]:", "      a[j], a[j + 1] = a[j + 1], a[j]"],
-  "C++": ["for (int i = 0; i < n; i++)", "  for (int j = 0; j < n - i - 1; j++)", "    if (a[j] > a[j + 1])", "      std::swap(a[j], a[j + 1]);"],
-  Rust: ["for i in 0..n {", "  for j in 0..n - i - 1 {", "    if a[j] > a[j + 1] {", "      a.swap(j, j + 1);"],
-  JavaScript: ["for (let i = 0; i < n; i++) {", "  for (let j = 0; j < n - i - 1; j++) {", "    if (a[j] > a[j + 1])", "      [a[j], a[j+1]] = [a[j+1], a[j]];"],
+  Python: ["def bubble_sort(a):", "  n = len(a)", "  for i in range(n):", "    for j in range(n - i - 1):", "      if a[j] > a[j + 1]:", "        a[j], a[j + 1] = a[j + 1], a[j]", "  return a"],
+  "C++": ["void bubbleSort(vector<int>& a) {", "  int n = a.size();", "  for (int i = 0; i < n; i++)", "    for (int j = 0; j < n - i - 1; j++)", "      if (a[j] > a[j + 1])", "        swap(a[j], a[j + 1]);", "}"],
+  Rust: ["fn bubble_sort(a: &mut Vec<i32>) {", "  let n = a.len();", "  for i in 0..n {", "    for j in 0..n - i - 1 {", "      if a[j] > a[j + 1] {", "        a.swap(j, j + 1);", "}}}}"],
+  JavaScript: ["function bubbleSort(a) {", "  const n = a.length;", "  for (let i = 0; i < n; i++)", "    for (let j = 0; j < n - i - 1; j++)", "      if (a[j] > a[j + 1])", "        [a[j], a[j+1]] = [a[j+1], a[j]];", "  return a; }"],
 };
 const NAMES = Object.keys(CODE);
 const START = [5, 2, 8, 1, 9, 3, 7, 4];
@@ -19,8 +20,8 @@ function steps(): Step[] {
   const out: Step[] = [{ a: [...a], j: -1, line: 0, swap: false, done: false }];
   for (let i = 0; i < a.length; i++) {
     for (let j = 0; j < a.length - i - 1; j++) {
-      out.push({ a: [...a], j, line: 2, swap: false, done: false });
-      if (a[j] > a[j + 1]) { [a[j], a[j + 1]] = [a[j + 1], a[j]]; out.push({ a: [...a], j, line: 3, swap: true, done: false }); }
+      out.push({ a: [...a], j, line: 4, swap: false, done: false });
+      if (a[j] > a[j + 1]) { [a[j], a[j + 1]] = [a[j + 1], a[j]]; out.push({ a: [...a], j, line: 5, swap: true, done: false }); }
     }
   }
   out.push({ a: [...a], j: -1, line: 0, swap: false, done: true });
@@ -29,7 +30,7 @@ function steps(): Step[] {
 
 const LEARN = [
   { k: "list", s: "linked-list", t: "Linked list", c: "Data structures", d: "Add, insert and delete nodes and watch every pointer move." },
-  { k: "bars", s: "sorting", t: "Sorting", c: "Algorithms", d: "Bubble, selection and insertion sort as bars that swap." },
+  { k: "bars", s: "sorting", t: "Sorting", c: "Algorithms", d: "Swap neighbours until the bars stand in order." },
   { k: "fit", s: "fit-a-line", t: "Gradient descent", c: "Machine learning", d: "A real training loop. The line settles and the loss falls." },
   { k: "test", s: "unit-tests", t: "Unit tests", c: "Testing", d: "Read the failure, fix the function, run the tests again." },
 ];
@@ -64,12 +65,20 @@ export default function LabHub({ slugs }: { slugs: string[] }) {
   const hero = useRef<HTMLElement>(null);
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("All");
-  const [all, setAll] = useState(false);
+  const [count, setCount] = useState(60);
   const rows = useMemo(() => {
     const t = q.trim().toLowerCase();
     return CONCEPTS.filter((r) => (cat === "All" || r.cat === cat) && (!t || r.title.toLowerCase().includes(t) || r.cat.toLowerCase().includes(t)));
   }, [q, cat]);
-  const shown = all || q || cat !== "All" ? rows : rows.slice(0, 40);
+  const shown = rows.slice(0, count);
+  // The list grows by itself as you scroll, so there is nothing to press.
+  const end = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!end.current || count >= rows.length) return;
+    const io = new IntersectionObserver((e) => { if (e[0].isIntersecting) setCount((c) => c + 60); }, { rootMargin: "800px" });
+    io.observe(end.current);
+    return () => io.disconnect();
+  }, [count, rows.length]);
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduce) { setI(seq.length - 1); return; }
@@ -101,7 +110,7 @@ export default function LabHub({ slugs }: { slugs: string[] }) {
           <span>Code,</span>
           <span>in motion.</span>
         </div>
-        <h1 className="sr-only">Code, in motion.</h1>
+        <h1 className="sr-only">Visual Lab: an algorithm visualizer that runs real code</h1>
         <div className="ls-term" aria-hidden="true">
           <div className="ls-bar">
             <span className="ls-dots"><i /><i /><i /></span>
@@ -121,16 +130,16 @@ export default function LabHub({ slugs }: { slugs: string[] }) {
           <div className="ls-foot"><span>$ {s.done ? "sorted" : s.swap ? "swap" : i === 0 ? "ready" : "compare"}</span><span>step {Math.min(i, seq.length - 1)} / {seq.length - 1}</span></div>
         </div>
         <div className="ls-under">
-          <p>Step through real programs one line at a time and watch the picture change.</p>
+          <p>Scroll through a real program, press Execute, and see what every line does.</p>
           <div className="ls-btns">
-            <Link href={`/lab/${slugs[0]}`} className="ls-btn">Start with Two sum</Link>
-            <a href="#index" className="ls-btn ghost">See all {CONCEPTS.length} lessons</a>
+            <Link href={`/lab/${slugs[0]}`} className="ls-go">Start with Two sum →</Link>
+            <a href="#index" className="ls-go">See all {CONCEPTS.length} lessons ↓</a>
           </div>
         </div>
       </section>
 
       <section className="ls-sec">
-        <h2>Play with these</h2>
+        <h2>Start with these</h2>
         <div className="ls-grid">
           {LEARN.map((l) => (
             <Link key={l.k} href={`/lab/${l.s}`} className="ls-card">
@@ -143,16 +152,23 @@ export default function LabHub({ slugs }: { slugs: string[] }) {
         </div>
       </section>
 
+      <section className="ls-sec">
+        <h2>Browse by topic</h2>
+        <ul className="ls-topics">
+          {CONCEPT_CATS.map((c) => <li key={c}><Link href={`/lab/topic/${LAB_TOPICS[c].slug}`} prefetch={false}>{c}<span>{CONCEPTS.filter((x) => x.cat === c).length}</span></Link></li>)}
+        </ul>
+      </section>
+
       <section className="ls-sec" id="index">
         <h2>Every lesson</h2>
         <p className="ls-lead">{CONCEPTS.length} lessons. Each one runs a real program step by step. Search, or pick a topic.{done.size > 0 && ` You have finished ${done.size}.`}</p>
         <div className="ls-find">
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search: binary search, deadlock, attention…" aria-label="Search lessons" />
+          <input value={q} onChange={(e) => { setQ(e.target.value); setCount(60); }} placeholder="Search: binary search, deadlock, attention…" aria-label="Search lessons" />
           <span>{rows.length} lessons</span>
         </div>
         <div className="ls-cats" role="tablist" aria-label="Topic">
           {["All", ...CONCEPT_CATS].map((k) => (
-            <button key={k} role="tab" aria-selected={cat === k} className={cat === k ? "on" : ""} onClick={() => { setCat(k); setAll(false); }}>{k}</button>
+            <button key={k} role="tab" aria-selected={cat === k} className={cat === k ? "on" : ""} onClick={() => { setCat(k); setCount(60); }}>{k}</button>
           ))}
         </div>
         <ol className="ls-list-rows">
@@ -161,9 +177,7 @@ export default function LabHub({ slugs }: { slugs: string[] }) {
           ))}
           {rows.length === 0 && <li className="none">Nothing matches. Try another word.</li>}
         </ol>
-        {!all && !q && cat === "All" && rows.length > shown.length && (
-          <button className="ls-more" onClick={() => setAll(true)}>Show all {rows.length}</button>
-        )}
+        <div ref={end} aria-hidden="true" />
       </section>
     </div>
   );

@@ -8,8 +8,13 @@ Source format (tools/lab/src/*.txt), one block per lesson:
   - names to hide          (optional)
   <python code>            a trailing "# text" is the narration for that line. {expr} is filled in from the live
                            variables. On an if/while line "yes text || no text" picks by the real outcome.
+  + head tail              optional: draw these attributes of self as list nodes
+  < name | value           optional: what goes in, when it can't be read from the call
+  <= text                  optional: what comes out
   > call                   optional: call to trace. Without it the whole script is traced.
   = value                  expected result of the call, or (for scripts) an expression that must be true.
+Imports and the Node / TreeNode classes a program needs are written above it, so the code shown is complete.
+Blocks that start with "@= slug | title | category" are extra lessons outside the numbered list.
 Other languages: start code with %js, %cpp, %rust or %ts and script the steps with
   ~ line | var=value; var=value | text
 JavaScript and C++ sources are also executed / compiled and "= text" must equal what they print.
@@ -69,6 +74,35 @@ def level_list(t):
         if n: o.append(n.val); q += [n.left, n.right]
     return o
 '''
+NODE = ["class Node:", "    def __init__(self, val=0, next=None):", "        self.val, self.next = val, next", ""]
+TNODE = ["class TreeNode:", "    def __init__(self, val=0, left=None, right=None):", "        self.val, self.left, self.right = val, left, right", ""]
+LINKED = ["def linked(values):", "    head = None", "    for v in reversed(values):", "        head = Node(v, head)", "    return head", ""]
+TREE = ["def tree(values):", "    root = TreeNode(values[0])", "    row, i = deque([root]), 1", "    while i < len(values):", "        node = row.popleft()", "        for side in (\"left\", \"right\"):",
+        "            if i < len(values) and values[i] is not None:", "                setattr(node, side, TreeNode(values[i]))", "                row.append(getattr(node, side))", "            i += 1", "    return root", ""]
+MODS = ["math", "random", "heapq", "bisect", "itertools", "functools", "re", "json"]
+COLS = ["deque", "defaultdict", "Counter", "OrderedDict"]
+
+
+def prelude(code):
+    """The imports and small classes this program uses but does not define itself."""
+    t = ast.parse("\n".join(code))
+    made = {n.id for n in ast.walk(t) if isinstance(n, ast.Name) and not isinstance(n.ctx, ast.Load)} | {n.name for n in ast.walk(t) if isinstance(n, (ast.FunctionDef, ast.ClassDef))} | {a.arg for n in ast.walk(t) if isinstance(n, ast.arguments) for a in n.args}
+    made |= {(a.asname or a.name).split(".")[0] for n in ast.walk(t) if isinstance(n, (ast.Import, ast.ImportFrom)) for a in n.names}
+    used = {n.id for n in ast.walk(t) if isinstance(n, ast.Name)} - made
+    body = []
+    if "tree" in used: used |= {"TreeNode", "deque"}
+    if "linked" in used: used.add("Node")
+    if "Node" in used: body += NODE
+    if "TreeNode" in used: body += TNODE
+    if "linked" in used: body += LINKED
+    if "tree" in used: body += TREE
+    mods = [m for m in MODS if m in used]; cols = [c for c in COLS if c in used]
+    head = (["import " + ", ".join(mods)] if mods else []) + (["from collections import " + ", ".join(cols)] if cols else [])
+    if head and not body: head.append("")
+    elif head: head.append("")
+    return head + body
+
+
 SCALAR = (int, float, bool, str, type(None))
 
 
@@ -98,16 +132,35 @@ def is_ll(v): return hasattr(v, "next") and hasattr(v, "val")
 def simple(v): return isinstance(v, SCALAR)
 
 
+def chain(v):
+    """A readable one-line form for lists of nodes and trees."""
+    if is_ll(v):
+        o, seen = [], set()
+        while v is not None and id(v) not in seen: seen.add(id(v)); o.append(short(v.val)); v = v.next
+        return " → ".join(o) + (f" → back to {short(v.val)}" if v is not None else "")
+    if is_tree(v):
+        o, q = [], [v]
+        while q:
+            n = q.pop(0)
+            if n is not None: o.append(short(n.val)); q += [n.left, n.right]
+        return "tree of " + ", ".join(o)
+    if isinstance(v, (list, tuple)) and v and any(is_ll(x) or is_tree(x) for x in v): return "   ".join(chain(x) for x in v)
+    return '"' + short(v, 70) + '"' if isinstance(v, str) else short(v, 96)
+
+
 class Lesson:
     def __init__(self, n, title, cat, text, where):
         self.n, self.title, self.cat, self.where = n, title, cat, where
         self.desc = self.idea = ""; self.cost = []; self.hide = set(); self.call = self.expect = None
-        self.lang = "python"; self.steps = []; code = []; self.notes = {}
+        self.lang = "python"; self.steps = []; code = []; self.notes = {}; self.attrs = []; self.gin = []; self.gout = ""; self.pre = {}; self.top = 0; self.fin = []; self.fout = ""
         for ln in text.split("\n"):
             if ln.startswith("? "): self.desc = ln[2:].strip()
             elif ln.startswith("* "): self.idea = ln[2:].strip()
             elif ln.startswith("! "): self.cost = [x.strip() for x in ln[2:].split("|")]
             elif ln.startswith("- "): self.hide |= set(ln[2:].split())
+            elif ln.startswith("+ "): self.attrs = ln[2:].split()
+            elif ln.startswith("<= "): self.fout = ln[3:].strip()
+            elif ln.startswith("< "): self.fin.append([x.strip() for x in ln[2:].split("|", 1)])
             elif ln.startswith("> "): self.call = ln[2:].strip()
             elif ln.startswith("= "): self.expect = ln[2:].strip()
             elif ln.startswith("%"): self.lang = ln[1:].strip()
@@ -115,8 +168,9 @@ class Lesson:
             else: code.append(ln.rstrip())
         while code and not code[-1]: code.pop()
         while code and not code[0]: code.pop(0)
-        self.code = []
-        for i, ln in enumerate(code, 1):
+        head = prelude([self.split(x)[0] for x in code]) if self.lang == "python" else []
+        self.code = head[:]; self.top = len(head)
+        for i, ln in enumerate(code, 1 + len(head)):
             if self.lang == "python":
                 c, note = self.split(ln)
                 if note: self.notes[i] = note
@@ -179,7 +233,9 @@ class Lesson:
         self.out = []; self.frames = []; self.prev = {}; self.stack = []; self.last = {}
         fname = f"<lab{self.n}>"
         script = self.call is None
-        codeobj = compile(src, fname, "exec")
+        exec("\n".join(self.code[: self.top]), g); base |= {"Node", "TreeNode", "linked", "tree"}
+        codeobj = compile("\n" * self.top + "\n".join(self.code[self.top:]), fname, "exec")
+        self.reads(src)
         self.g, self.base, self.script = g, base | {"print", "__builtins__"}, script
         self.roots = []
 
@@ -201,6 +257,7 @@ class Lesson:
             if ev == "line":
                 if self.last.get(id(fr)) == fr.f_lineno and fr.f_lineno not in self.cond and fr.f_lineno not in self.loops: return tr  # inlined comprehension
                 self.flush(fr, fr.f_lineno)
+                self.pre[id(fr)] = self.goes_in(fr, fr.f_lineno)
                 self.before(fr, fr.f_lineno)
                 self.last[id(fr)] = fr.f_lineno
             elif ev == "return":
@@ -222,9 +279,19 @@ class Lesson:
                 exec(codeobj, g)
             else:
                 exec(codeobj, g)
-                call = compile(self.call, "<call>", "eval")
-                sys.settrace(tr)
-                res = eval(call, g)
+                cn = ast.parse(self.call, mode="eval").body
+                if isinstance(cn, ast.Call) and isinstance(cn.func, ast.Name) and not any(isinstance(x, ast.Starred) for x in cn.args) and isinstance(g.get(cn.func.id), types.FunctionType):
+                    fn = g[cn.func.id]
+                    args = [eval(compile(ast.Expression(a), "<arg>", "eval"), g) for a in cn.args]
+                    kw = {k.arg: eval(compile(ast.Expression(k.value), "<arg>", "eval"), g) for k in cn.keywords}
+                    names = list(fn.__code__.co_varnames[: fn.__code__.co_argcount]) + ["more"] * len(args)
+                    self.gin = [[n, ast.unparse(a) if callable(v) and not hasattr(v, "__dict__") or isinstance(v, types.FunctionType) else chain(v)] for n, v, a in list(zip(names, args, cn.args)) + [(k.arg, kw[k.arg], k.value) for k in cn.keywords]]
+                    sys.settrace(tr)
+                    res = fn(*args, **kw)
+                else:
+                    args = []; call = compile(self.call, "<call>", "eval")
+                    sys.settrace(tr)
+                    res = eval(call, g)
         finally:
             sys.settrace(old)
         if self.expect is not None:
@@ -234,8 +301,60 @@ class Lesson:
                 ok = res == want or (isinstance(want, float) and abs(res - want) < 1e-6) or (is_ll(res) if res is not None else False) and g["values"](res) == want or (is_tree(res) if res is not None else False) and g["level_list"](res) == want
             if not ok: raise AssertionError(f"expected {self.expect!r}, got {res if not script else 'false'!r}")
         else: raise AssertionError("no '=' check")
-        if self.out and not any(f.get("o") for f in self.frames): pass
+        if script:
+            for nd in ast.parse(src).body:
+                if isinstance(nd, ast.Assign) and len(nd.targets) == 1:
+                    tg, vl = nd.targets[0], nd.value
+                    prs = list(zip(tg.elts, vl.elts)) if isinstance(tg, ast.Tuple) and isinstance(vl, ast.Tuple) and len(tg.elts) == len(vl.elts) else [(tg, vl)]
+                    for a, b in prs:
+                        try: val = ast.literal_eval(b)
+                        except Exception: continue
+                        if isinstance(a, ast.Name) and a.id not in self.hide and not a.id.startswith("_") and val not in ([], {}, (), "", None, 0, False) and a.id not in [x[0] for x in self.gin]: self.gin.append([a.id, chain(val)])
+            self.gin = self.gin[:4]
+            self.gout = "\n".join(self.out[-6:])
+        else:
+            shown = res if res is not None else next((a for a in args if isinstance(a, (list, dict, set))), None)
+            self.gout = chain(shown) if shown is not None else "\n".join(self.out[-6:]) or "None"
         return self.pack()
+
+    def reads(self, src):
+        """For every line, the values it reads: names, node.val, a[i]."""
+        self.rd = collections.defaultdict(list)
+        ok = (ast.Name, ast.Attribute, ast.Subscript, ast.Constant, ast.BinOp, ast.operator, ast.UnaryOp, ast.unaryop, ast.Tuple, ast.expr_context)
+        def pure(n): return all(isinstance(x, ok) for x in ast.walk(n))
+        def visit(n):
+            if isinstance(n, (ast.Lambda, ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp, ast.FunctionDef, ast.ClassDef, ast.JoinedStr)):
+                if isinstance(n, (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)): visit(n.generators[0].iter)
+                return
+            if isinstance(n, (ast.Subscript, ast.Attribute)) and isinstance(getattr(n, "ctx", None), ast.Load) and pure(n) and not isinstance(getattr(n, "slice", None), ast.Slice):
+                self.rd[line].append((ast.unparse(n), compile(ast.Expression(n), "r", "eval"), [x.id for x in ast.walk(n) if isinstance(x, ast.Name)]))
+                if isinstance(n, ast.Subscript): visit(n.slice)
+                return
+            if isinstance(n, ast.Subscript) and not isinstance(n.ctx, ast.Load): return visit(n.slice)
+            if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute):
+                for c in [n.func.value, *n.args, *[k.value for k in n.keywords]]: visit(c)
+                return
+            if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load): self.rd[line].append((n.id, compile(ast.Expression(n), "r", "eval"), [n.id]))
+            for c in ast.iter_child_nodes(n): visit(c)
+        for nd in ast.walk(ast.parse(src)):
+            if not isinstance(nd, ast.stmt) or isinstance(nd, (ast.FunctionDef, ast.ClassDef, ast.Import, ast.ImportFrom)): continue
+            line = nd.lineno
+            for part in ([nd.test] if isinstance(nd, (ast.If, ast.While)) else [nd.iter] if isinstance(nd, ast.For) else [] if isinstance(nd, (ast.With, ast.Try)) else [nd]): visit(part)
+            if isinstance(nd, ast.AugAssign) and pure(nd.target):
+                x = ast.parse(ast.unparse(nd.target), mode="eval").body; visit(x)
+
+    def goes_in(self, fr, ln):
+        if not self.notes.get(ln): return []
+        loc = self.g if fr.f_code.co_name == "<module>" else {**self.g, **fr.f_locals}; o = []
+        for name, code, ids in self.rd.get(ln, []):
+            if any(n == name for n, _ in o) or any(i in self.hide or i not in loc for i in ids): continue
+            try: v = eval(code, loc)
+            except Exception: continue
+            if isinstance(v, (types.FunctionType, types.ModuleType, type, types.BuiltinFunctionType, types.MethodType)) or callable(v): continue
+            t = "node " + short(v.val) if is_ll(v) or is_tree(v) else '"' + short(v, 38) + '"' if isinstance(v, str) else short(v, 40)
+            if t.startswith("<") or name == "self": continue
+            o.append([name, t])
+        return o[:4]
 
     def scope(self, fr):
         d = {}
@@ -288,6 +407,7 @@ class Lesson:
         sc = self.scope(fr)
         cur, ptr = self.encode(sc, fr)
         f["_v"] = cur
+        if self.pre.get(id(fr)): f["g"] = self.pre[id(fr)]
         hl = {}
         for name, idx in self.subs.get(ln, []):
             if name not in cur: continue
@@ -313,6 +433,11 @@ class Lesson:
         for k, v in sc.items():
             if is_tree(v): trees.append((k, v))
             elif is_ll(v): lls.append((k, v))
+        for a in self.attrs:
+            me = fr.f_locals.get("self")
+            if me is None: me = next((v for v in sc.values() if hasattr(v, a)), None)
+            v = getattr(me, a, None)
+            if v is not None and is_ll(v): lls.insert(0, (a, v))
         # nodes held by outer calls keep the whole structure visible
         back = fr.f_back
         while back is not None and back.f_code.co_filename.startswith("<lab"):
@@ -328,7 +453,7 @@ class Lesson:
         if trees: cur["tree"] = self.enc_tree(trees)
         if lls: cur["list"] = self.enc_ll(lls)
         for k, v in sc.items():
-            if is_tree(v) or is_ll(v): continue
+            if is_tree(v) or is_ll(v) or self.attrs and any(hasattr(v, a) for a in self.attrs): continue
             e = self.enc(k, v, sc)
             if e is not None: cur[k] = e
         return cur, None
@@ -438,19 +563,23 @@ class Lesson:
         g = {"none": None, "true": True, "false": False}
         for st in self.steps:
             a, b, m = [x.strip() for x in st.split("|", 2)]
-            h = {}
+            was = {k: (v["v"] if v["t"] == "s" else short(v["v"], 40)) for k, v in cur.items() if v}
             for part in [p.strip() for p in b.split(";") if p.strip()]:
                 if part.startswith("-"): cur.pop(part[1:].strip(), None); continue
                 k, v = part.split("=", 1); k = k.strip(); v = v.strip()
                 try: val = ast.literal_eval(v)
                 except Exception: val = v
                 cur[k] = self.enc(k, val, {}) if not isinstance(val, str) else {"t": "s", "v": val}
+            words = set(re.findall(r"[A-Za-z_]\w*", re.sub(r'"[^"]*"|\'[^\']*\'', "", self.code[int(a) - 1]))) if 1 <= int(a) <= len(self.code) else set()
+            gi = [[k, was[k]] for k in was if k in words][:4]
             f = {"l": int(a), "m": m, "_v": dict(cur)}
+            if gi: f["g"] = gi
             self.frames.append(f)
             if not 1 <= int(a) <= len(self.code) or not self.code[int(a) - 1].strip(): raise AssertionError(f"bad line {a}")
         if self.expect is None: raise AssertionError("no '=' check")
         got = self.run_other()
         if got is not None and got != self.expect: raise AssertionError(f"program printed {got!r}, expected {self.expect!r}")
+        self.gout = self.expect.replace(" / ", "\n")
         return self.pack()
 
     def run_other(self):
@@ -486,16 +615,24 @@ class Lesson:
             prev = cur; out.append(f)
         if not self.desc or not self.idea: raise AssertionError("missing ? or * line")
         return {"n": self.n, "title": self.title, "cat": self.cat, "slug": slugify(self.title), "desc": self.desc, "idea": self.idea,
-                "cost": self.cost, "lang": self.lang, "code": self.code, "ptr": {k: v for k, v in self.ptr.items() if v}, "call": self.call or "", "cond": {str(l): c[4] for l, c in getattr(self, "cond", {}).items() if any(f["l"] == l and "c" in f for f in out)}, "f": out}
+                "cost": self.cost, "lang": self.lang, "code": self.code, "ptr": {k: v for k, v in self.ptr.items() if v}, "in": self.fin or self.gin, "out": self.fout or self.gout, "cond": {str(l): c[4] for l, c in getattr(self, "cond", {}).items() if any(f["l"] == l and "c" in f for f in out)}, "f": out}
 
 
 def main():
     C = concepts(); only = {int(x) for x in sys.argv[1:] if x.isdigit()}; quiet = "-q" in sys.argv
     os.makedirs(OUT, exist_ok=True)
-    good, bad, index = {}, [], []
+    good, bad, index = {}, [], []; extra = []; named = {x for x in sys.argv[1:] if not x.isdigit() and x[0] != "-"}
     for fn in sorted(os.listdir(os.path.join(HERE, "src"))):
         txt = open(os.path.join(HERE, "src", fn), encoding="utf8").read()
-        for blk in re.split(r"^(?=@\d+\s*$)", txt, flags=re.M):
+        for blk in re.split(r"^(?=@(?:\d+\s*$|= ))", txt, flags=re.M):
+            x = re.match(r"@= (.+)\n", blk)
+            if x:
+                slug, title, cat = [p.strip() for p in x.group(1).split("|")]
+                if (only or named) and slug not in named: continue
+                try: d = Lesson(0, title, cat, blk[x.end():], fn).build()
+                except BaseException as e: bad.append((slug, fn, f"{type(e).__name__}: {e}"[:420])); continue
+                d["slug"] = slug; extra.append(d); continue
+            if named: continue
             m = re.match(r"@(\d+)\s*\n", blk)
             if not m: continue
             n = int(m.group(1))
@@ -508,18 +645,21 @@ def main():
                 if isinstance(e, KeyboardInterrupt): raise
                 bad.append((n, fn, f"{type(e).__name__}: {e}"[:420]))
     slugs = collections.Counter(d["slug"] for d in good.values())
+    for d in extra: json.dump(d, open(os.path.join(OUT, d["slug"] + ".json"), "w", encoding="utf8"), ensure_ascii=False, separators=(",", ":"))
     for n, d in sorted(good.items()):
         if slugs[d["slug"]] > 1: bad.append((n, "", "slug clash " + d["slug"]))
         json.dump({k: v for k, v in d.items() if k != "unchecked"}, open(os.path.join(OUT, d["slug"] + ".json"), "w", encoding="utf8"), ensure_ascii=False, separators=(",", ":"))
         index.append([n, d["slug"], d["desc"], len(d["f"])])
-    if not only: json.dump(index, open(os.path.join(FRONT, "lib", "lab-index.json"), "w", encoding="utf8"), ensure_ascii=False, separators=(",", ":"))
+    if not only and not named: json.dump(index, open(os.path.join(FRONT, "lib", "lab-index.json"), "w", encoding="utf8"), ensure_ascii=False, separators=(",", ":"))
     for b in bad: print("BAD", *b)
-    st = [len(d["f"]) for d in good.values()]
-    print(f"{len(good)} good, {len(bad)} bad, steps min {min(st or [0])} max {max(st or [0])}", "" if only else f"missing {len(C) - len(good)}")
+    st = [len(d["f"]) for d in [*good.values(), *extra]]
+    print(f"{len(good)} good, {len(bad)} bad, steps min {min(st or [0])} max {max(st or [0])}", "" if only or named else f"missing {len(C) - len(good)}")
     if quiet: return
-    if only:
-        for d in good.values():
-            for f in d["f"]: print(f["l"], f["m"], {k: v.get("v") for k, v in f.get("v", {}).items()}, f.get("h", ""), f.get("c", ""), f.get("s", ""))
+    if only or named:
+        for d in [*good.values(), *extra]:
+            print(d["title"], "IN", d["in"], "OUT", repr(d["out"]))
+            for f in d["f"]: print(f.get("g", ""), "|", f["l"], f["m"], {k: v.get("v") for k, v in f.get("v", {}).items()}, f.get("h", ""), f.get("c", ""), f.get("s", ""))
 
 
+if os.environ.get("PYTHONHASHSEED") != "0": os.execve(sys.executable, [sys.executable, *sys.argv], {**os.environ, "PYTHONHASHSEED": "0"})  # same output every time
 main()

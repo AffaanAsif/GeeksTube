@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { apiServer, SITE } from "@/lib/server";
+import { LAB_TOPICS } from "@/lib/labtopics";
 import { TOPICS, TOPIC_DESC, topicBySlug } from "@/lib/topics";
 
 type Props = { params: Promise<{ topic: string }> };
@@ -70,6 +71,7 @@ export default async function TopicPage({ params }: Props) {
       ))}
     </ul>
   );
+  const labs = Object.entries(LAB_TOPICS).filter(([, l]) => l.more.some(([href]) => href === `/topics/${t.slug}`));
   return (
     <article style={{ maxWidth: 860, margin: "0 auto", padding: "16px 0" }}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
@@ -91,6 +93,7 @@ export default async function TopicPage({ params }: Props) {
           </ul>
         </>
       )}
+      {labs.length > 0 && (<><h2>Practise by watching code run</h2><p>The Visual Lab shows real programs one line at a time, with a picture of the data.</p><ul>{labs.map(([cat, l]) => (<li key={cat}><Link href={`/lab/topic/${l.slug}`}>{l.h1}</Link></li>))}</ul></>)}
       <p className="sub small">Ordered by level, then by views, likes and course quality. <Link href="/how-we-choose">How videos are chosen</Link> · <Link href="/about">About the author</Link></p>
       <h2>Frequently asked questions</h2>
       {t.faq.map(([q, a]) => (<div key={q}><h3>{q}</h3><p>{a}</p></div>))}

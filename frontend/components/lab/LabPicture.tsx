@@ -4,20 +4,23 @@ import type { ReactNode } from "react";
 import type { GraphValue, LabFrame, LabValue, TreeNodeV } from "@/lib/lablesson";
 
 export type VarState = Record<string, LabValue>;
-type Props = { vars: VarState; before: VarState; frame: LabFrame; ptr: Record<string, string[]> };
+type Props = { vars: VarState; before: VarState; frame: LabFrame; ptr: Record<string, string[]>; start?: [string, string][]; bars?: boolean };
 
 const ORDER: Record<string, number> = { tree: 0, ll: 1, g: 2, m: 3, a: 4, r: 5, d: 6, c: 7, o: 8, s: 9 };
 const nice = (k: string) => k.replace(/_/g, " ");
 
-function Cells({ v, old, hot, labels }: { v: string[]; old?: string[]; hot: string[]; labels: Record<number, string[]> }) {
+function Cells({ v, old, hot, labels, bars }: { v: string[]; old?: string[]; hot: string[]; labels: Record<number, string[]>; bars?: boolean }) {
   if (!v.length) return <p className="lv-empty">empty</p>;
   const wide = Math.max(...v.map((x) => x.length)) > 3;
   const anyLabel = Object.keys(labels).length > 0;
+  const nums = v.map(Number), top = Math.max(...nums);
+  const tall = bars && v.length > 2 && v.length < 13 && top > 1 && nums.every((n) => Number.isFinite(n) && n >= 0);
   return (
     <div className={`lv-cells${wide ? " wide" : ""}${v.length > 14 ? " many" : ""}`}>
       {v.map((x, i) => (
         <div key={i} className="lv-cell">
           {anyLabel && <em>{labels[i]?.join(" ") ?? ""}</em>}
+          {tall && <i className={`lv-bar${hot.includes(String(i)) ? " on" : ""}`} style={{ height: `calc(6px + var(--bar) * ${(nums[i] / top).toFixed(3)})` }} />}
           <b className={hot.includes(String(i)) ? "on" : old && old.length && old[i] !== x ? "new" : ""}>{x === " " ? "␣" : x}</b>
           <small>{i}</small>
         </div>
@@ -28,7 +31,7 @@ function Cells({ v, old, hot, labels }: { v: string[]; old?: string[]; hot: stri
 
 function Grid({ v, old, hot }: { v: string[][]; old?: string[][]; hot: string[] }) {
   return (
-    <div className="lv-grid" style={{ gridTemplateColumns: `repeat(${v[0].length}, minmax(0, 1fr))`, maxWidth: v[0].length * 58 }}>
+    <div className="lv-grid" style={{ gridTemplateColumns: `repeat(${v[0].length}, minmax(0, 1fr))`, maxWidth: v[0].length * 58, fontSize: v[0].length <= 6 ? 18 : v[0].length <= 9 ? 15 : 12 }}>
       {v.flatMap((row, r) => row.map((x, c) => (
         <b key={`${r},${c}`} className={hot.includes(`${r},${c}`) ? "on" : old?.[r] && old[r][c] !== x ? "new" : ""}>{x}</b>
       )))}
@@ -54,7 +57,7 @@ function Tree({ roots }: { roots: TreeNodeV[] }) {
   const W = Math.max(col, 3) * 62, H = (deep + 1) * 78 + 22;
   const X = (p: Placed) => p.x * 62 + 34, Y = (p: Placed) => p.y * 78 + 28;
   return (
-    <svg className="lv-svg" viewBox={`0 0 ${W + 10} ${H}`} style={{ maxWidth: W + 10 }} role="img" aria-label={`Tree with ${out.length} nodes`}>
+    <svg preserveAspectRatio="xMinYMid meet" className="lv-svg" viewBox={`0 0 ${W + 10} ${H}`} style={{ maxWidth: W + 10 }} role="img" aria-label={`Tree with ${out.length} nodes`}>
       {out.filter((p) => p.parent >= 0).map((p) => <line key={p.id} x1={X(out[p.parent])} y1={Y(out[p.parent])} x2={X(p)} y2={Y(p)} />)}
       {out.map((p) => {
         const w = Math.max(44, p.val.length * 9.5 + 20);
@@ -76,7 +79,7 @@ function Graph({ g }: { g: GraphValue }) {
   const has = new Set(g.e.map(([a, b]) => `${a}|${b}`));
   const edges = g.e.filter(([a, b], i) => !has.has(`${b}|${a}`) || g.e.findIndex(([x, y]) => (x === a && y === b) || (x === b && y === a)) === i);
   return (
-    <svg className="lv-svg lv-graph" viewBox={`0 0 500 ${CY + R + 36}`} style={{ maxWidth: 560 }} role="img" aria-label={`Graph with ${n} points`}>
+    <svg preserveAspectRatio="xMinYMid meet" className="lv-svg lv-graph" viewBox={`0 0 500 ${CY + R + 36}`} style={{ maxWidth: 560 }} role="img" aria-label={`Graph with ${n} points`}>
       <defs><marker id="lv-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" /></marker></defs>
       {edges.map(([a, b, w], i) => {
         const p = at.get(a), q = at.get(b);
@@ -107,12 +110,38 @@ function Chain({ v }: { v: [string, string][]; }) {
   return <>{v.map(([x, label], i) => <span key={i} className={label ? "on" : ""}><b>{x}</b>{label && <em>{label}</em>}<i>→</i></span>)}</>;
 }
 
-export default function LabPicture({ vars, before, frame, ptr }: Props) {
+// Points and the line y = wx + b, for lessons that fit one.
+function Fit({ xs, ys, w, b }: { xs: number[]; ys: number[]; w: number; b: number }) {
+  const W = 420, H = 250, mx = Math.max(...xs) * 1.08, my = Math.max(...ys) * 1.15;
+  const X = (x: number) => 30 + (x / mx) * (W - 40), Y = (y: number) => H - 24 - (y / my) * (H - 34);
+  return (
+    <svg preserveAspectRatio="xMinYMid meet" className="lv-svg lv-fit" viewBox={`0 0 ${W} ${H}`} style={{ maxWidth: 520 }} role="img" aria-label={`The line y = ${w}x + ${b} and ${xs.length} points`}>
+      <line x1={30} y1={H - 24} x2={W - 6} y2={H - 24} /><line x1={30} y1={6} x2={30} y2={H - 24} />
+      {xs.map((x, i) => <line key={i} className="gap" x1={X(x)} x2={X(x)} y1={Y(ys[i])} y2={Y(w * x + b)} />)}
+      <line className="fit" x1={X(0)} y1={Y(b)} x2={X(mx)} y2={Y(w * mx + b)} />
+      {xs.map((x, i) => <circle key={i} cx={X(x)} cy={Y(ys[i])} r={6} />)}
+    </svg>
+  );
+}
+
+export default function LabPicture({ vars, before, frame, ptr, start, bars }: Props) {
   const names = Object.keys(vars).sort((a, b) => ORDER[vars[a].t] - ORDER[vars[b].t]);
   const big: ReactNode[] = [], small: string[] = [];
+  if (start) return (
+    <div className="lv">
+      <div className="lv-box">
+        <h3>{start.length ? "Ready. This goes in" : "Ready to run"}</h3>
+        {start.length > 0 && <dl className="lv-start">{start.map(([k, v]) => <div key={k + v}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
+      </div>
+    </div>
+  );
+  const pts = [vars.xs, vars.ys], wb = [vars.w, vars.b];
+  if (pts[0]?.t === "a" && pts[1]?.t === "a" && wb[0]?.t === "s" && wb[1]?.t === "s") big.push(<Fit key="fit" xs={pts[0].v.map(Number)} ys={pts[1].v.map(Number)} w={Number(wb[0].v)} b={Number(wb[1].v)} />);
+  const fitted = big.length > 0;
   for (const k of names) {
     const v = vars[k], old = before[k], hot = frame.h?.[k] ?? [];
     let body: ReactNode = null;
+    if (fitted && (k === "xs" || k === "ys")) continue;
     if (v.t === "s") { small.push(k); continue; }
     if (v.t === "a") {
       const labels: Record<number, string[]> = {};
@@ -122,7 +151,7 @@ export default function LabPicture({ vars, before, frame, ptr }: Props) {
       }
       const at = frame.i?.[k];
       if (at) (labels[at[1]] ??= []).push(at[0]);
-      body = <Cells v={v.v} old={old?.t === "a" ? old.v : undefined} hot={hot.length || !at ? hot : [String(at[1])]} labels={labels} />;
+      body = <Cells v={v.v} old={old?.t === "a" ? old.v : undefined} hot={hot.length || !at ? hot : [String(at[1])]} labels={labels} bars={bars} />;
     } else if (v.t === "m") body = <Grid v={v.v} old={old?.t === "m" ? old.v : undefined} hot={hot} />;
     else if (v.t === "tree") body = <Tree roots={v.v} />;
     else if (v.t === "g") body = <Graph g={v} />;
@@ -149,7 +178,7 @@ export default function LabPicture({ vars, before, frame, ptr }: Props) {
   return (
     <div className="lv">
       {frame.s && frame.s.length > 0 && (
-        <div className="lv-box"><h3>Calls, newest last</h3><div className="lv-calls">{frame.s.map((x, i) => <code key={i} className={i === frame.s!.length - 1 ? "on" : ""}>{x}</code>)}</div></div>
+        <div className="lv-box lv-stack"><h3>Calls, newest last</h3><div className="lv-calls">{frame.s.map((x, i) => <code key={i} className={i === frame.s!.length - 1 ? "on" : ""}>{x}</code>)}</div></div>
       )}
       {big}
       {small.length > 0 && (

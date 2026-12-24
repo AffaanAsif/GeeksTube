@@ -12,9 +12,9 @@ export type LabValue =
   | { t: "ll"; v: [[string, string][], string | null][] }
   | { t: "tree"; v: TreeNodeV[] }
   | GraphValue;
-// l line, m text, v changed variables, x removed ones, h highlighted cells, c outcome of a yes/no line, r returned value, s open calls, i the item a loop is at
-export type LabFrame = { l: number; m: string; v?: Record<string, LabValue>; x?: string[]; h?: Record<string, string[]>; c?: 0 | 1; r?: string; s?: string[]; o?: string[]; i?: Record<string, [string, number]> };
+// l line, m text, v changed variables, x removed ones, h highlighted cells, c outcome of a yes/no line, r returned value, s open calls, i the item a loop is at, g the values a line reads before it runs
+export type LabFrame = { l: number; m: string; v?: Record<string, LabValue>; x?: string[]; h?: Record<string, string[]>; c?: 0 | 1; r?: string; s?: string[]; o?: string[]; i?: Record<string, [string, number]>; g?: [string, string][] };
 export type LabLesson = {
   n: number; title: string; cat: string; slug: string; desc: string; idea: string; cost: string[];
-  lang: string; code: string[]; ptr: Record<string, string[]>; call: string; cond: Record<string, string>; f: LabFrame[];
+  lang: string; code: string[]; ptr: Record<string, string[]>; in: [string, string][]; out: string; cond: Record<string, string>; f: LabFrame[];
 };

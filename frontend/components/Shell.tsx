@@ -7,6 +7,7 @@ import { addQuery, getRecentQueries } from "@/lib/store";
 import { SearchIcon } from "./Icons";
 import SiteFooter from "./SiteFooter";
 import QuickDock from "./QuickDock";
+import RouteLoader from "./RouteLoader";
 import { SERVER_STATE, cloudEnabled, getCloudState, initSync, subscribe } from "@/lib/cloud";
 
 type Item = { href: string; label: string; icon: string };
@@ -144,6 +145,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
     const text = q.trim();
     if (text.length < 2) return;
     addQuery(text);
+    window.dispatchEvent(new CustomEvent("gt-go", { detail: "/results" }));
     router.push(`/results?q=${encodeURIComponent(text)}`);
   }
 
@@ -216,7 +218,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
 
-      <main className="main">{children}<SiteFooter /></main>
+      <main className="main"><RouteLoader />{children}<SiteFooter /></main>
       <QuickDock />
 
       <nav className="tabbar" aria-label="Quick links">

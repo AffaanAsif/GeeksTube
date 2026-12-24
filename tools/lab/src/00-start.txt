@@ -1,0 +1,111 @@
+@= linked-list | Linked list | Data structures
+? Build a linked list from nothing: add at the end, add at the front, add in the middle, and delete.
+* Each node holds a value and an arrow to the next node. The list only remembers the first node (head) and the last one (tail), so every change is a change of arrows.
+! O(1) to add at an end, O(n) to find a value | O(n)
+- nums
+< append | 10, 20, 30
+< prepend | 5
+< insert | 15 after 10
+< remove | 20
+<= 5 → 10 → 15 → 30
++ head tail
+class LinkedList:
+    def __init__(self):
+        self.head = None
+        self.tail = None
+    def append(self, val):
+        new = Node(val)
+        if self.head is None:  # The list is empty, so {val} will be the first node. || The list already has nodes, so {val} goes after the tail.
+            self.head = new
+        else:
+            self.tail.next = new  # The old last node, {self.tail.val}, now points to {val}.
+        self.tail = new  # tail moves to {val}, the new last node.
+    def prepend(self, val):
+        new = Node(val)
+        new.next = self.head  # The new node {val} points to the old first node, {self.head.val}.
+        self.head = new  # head moves to {val}. It is now the first node.
+    def insert_after(self, target, val):
+        node = self.head  # Start at the front and look for {target}.
+        while node.val != target:  # {node.val} is not {target}. Keep walking. || Found {target}. The new node goes right after it.
+            node = node.next
+        new = Node(val)
+        new.next = node.next  # {val} points to {node.next.val}, the node that came after {target}.
+        node.next = new  # {target} now points to {val}. Nothing else had to move.
+    def remove(self, target):
+        node = self.head  # Start at the front and look for the node before {target}.
+        while node.next.val != target:  # The next node is {node.next.val}, not {target}. Keep walking. || The next node is {target}, so this is the one before it.
+            node = node.next
+        node.next = node.next.next  # {node.val} skips {target} and points to {node.next.val}. {target} is out of the list.
+nums = LinkedList()
+nums.append(10)
+nums.append(20)
+nums.append(30)
+nums.prepend(5)
+nums.insert_after(10, 15)
+nums.remove(20)
+= values(nums.head) == [5, 10, 15, 30]
+@= sorting | Sorting | Algorithms
+? Put the numbers in order, from smallest to largest, by swapping neighbours.
+* Compare two neighbours. If the left one is bigger, swap them. After each round the biggest number left has moved to the end, so the next round can stop one place earlier.
+! O(n²) | O(1)
+def bubble_sort(a):
+    n = len(a)  # There are {n} numbers to sort.
+    for i in range(n - 1):
+        swapped = False
+        for j in range(n - i - 1):
+            if a[j] > a[j + 1]:  # {a[j]} is bigger than {a[j + 1]}, so they are the wrong way round. || {a[j]} and {a[j + 1]} are already in order. Leave them.
+                a[j], a[j + 1] = a[j + 1], a[j]  # Swap. {a[j + 1]} moves one place to the right.
+                swapped = True
+        if not swapped:  # A whole round without a swap, so everything is in order. Stop early. || Round {i + 1} is over. {a[n - i - 1]} is in its final place.
+            break
+    return a  # Sorted: {a}.
+> bubble_sort([5, 2, 8, 1, 6])
+= [1, 2, 5, 6, 8]
+@= fit-a-line | Gradient descent | Machine learning
+? Find the straight line that fits the points best.
+* Start with a flat line. Measure how far it is from every point, then turn and lift the line a little in the direction that makes the error smaller. Repeat.
+! O(rounds × points) | O(1)
+- n x y err
+def train(xs, ys, rate, rounds):
+    n = len(xs)
+    w, b = 0.0, 0.0  # Start with a flat line at 0. It is far from the points.
+    for step in range(rounds):
+        dw, db, loss = 0.0, 0.0, 0.0
+        for x, y in zip(xs, ys):
+            err = w * x + b - y
+            loss += err * err / n
+            dw += 2 * err * x / n
+            db += 2 * err / n
+        loss = round(loss, 3)  # Round {step + 1}: the average error is {loss}.
+        w -= rate * dw  # Change the slope a little. w is now {w}.
+        b -= rate * db  # Move the line up or down a little. b is now {b}.
+    return round(w, 2), round(b, 2)  # Done. The line is y = {result[0]}x + {result[1]}.
+> train([1, 2, 3, 4, 5], [3, 4, 7, 8, 11], 0.05, 5)
+= (2.01, 0.56)
+@= unit-tests | Unit tests | Testing
+? A test fails. Read what it says, fix the function, and run the tests again.
+* A test calls your function with an input and compares the answer with the one you expect. If they differ, it shows you both, and that tells you where to look.
+- check tests
+< "Level" | should be True
+< "race car" | should be True
+< "hello" | should be False
+<= first 2 of 3 tests pass, then 3 of 3
+def is_palindrome(s):
+    s = s.lower()  # Make every letter small: "{s}".
+    return s == s[::-1]  # Read backwards it is "{s[::-1]}". Same as forwards? {result}.
+def is_palindrome_fixed(s):
+    s = s.lower().replace(" ", "")  # Make every letter small and take the spaces out: "{s}".
+    return s == s[::-1]  # Read backwards it is "{s[::-1]}". Same as forwards? {result}.
+def run_tests(check):
+    report = {}
+    for text, want in tests:
+        got = check(text)
+        if got == want:  # "{text}": wanted {want}, got {got}. The test passes. || "{text}": wanted {want}, got {got}. The test fails.
+            report[text] = "pass"
+        else:
+            report[text] = "FAIL"
+    return report  # {sum(v == "pass" for v in report.values())} of {len(report)} tests pass.
+tests = [("Level", True), ("race car", True), ("hello", False)]
+before = run_tests(is_palindrome)  # The space in "race car" broke it. Backwards the space lands in another place.
+after = run_tests(is_palindrome_fixed)  # With the spaces taken out, every test passes.
+= list(before.values()) == ["pass", "FAIL", "pass"] and set(after.values()) == {"pass"}

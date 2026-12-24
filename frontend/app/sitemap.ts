@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { apiServer, SITE } from "@/lib/server";
-import { LAB_SLUGS } from "@/lib/labdata";
+import { ALL_SLUGS } from "@/lib/labdata";
+import { LAB_TOPIC_SLUGS } from "@/lib/labtopics";
 import { TOPICS } from "@/lib/topics";
 import { videoIsRich } from "@/lib/videoGate";
 
@@ -29,7 +30,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [roads, ...feeds] = await Promise.all([apiServer<Roads>("/api/roadmaps", 3600, 9000, { strict: true }), ...pages("all", 8), ...pages("longs", 4)]);
   const rich = new Set(feeds.flatMap((f) => f?.videos ?? []).filter(videoIsRich).map((v) => v.video_id)).size;
   for (const t of TOPICS) if (!["linux", "python"].includes(t.slug)) out.push({ url: `${SITE}/topics/${t.slug}`, changeFrequency: "weekly", priority: 0.7 });
-  for (const s of LAB_SLUGS) out.push({ url: `${SITE}/lab/${s}`, changeFrequency: "monthly", priority: 0.6 });
+  for (const s of LAB_TOPIC_SLUGS) out.push({ url: `${SITE}/lab/topic/${s}`, changeFrequency: "monthly", priority: 0.8 });
+  for (const s of ALL_SLUGS) out.push({ url: `${SITE}/lab/${s}`, changeFrequency: "monthly", priority: 0.6 });
   for (let i = 1; i <= Math.max(1, Math.ceil(rich / 100)); i++) out.push({ url: `${SITE}/library${i > 1 ? "/" + i : ""}`, changeFrequency: "weekly", priority: 0.7 });
   for (const r of roads ?? []) out.push({ url: `${SITE}/roadmaps/${r.slug}`, changeFrequency: "monthly", priority: 0.7 });
   const seen = new Set<string>();
