@@ -11,6 +11,7 @@ const LANG: Record<string, [Lang, string]> = {
 };
 type Nav = { slug: string; title: string } | null;
 const useLayout = typeof window === "undefined" ? useEffect : useLayoutEffect;
+const EXT: Record<string, string> = { python: "py", js: "js", ts: "ts", cpp: "cpp", rust: "rs" };
 const PX = 72; // how far to scroll for one step
 
 // Turns the stored changes into the full set of variables at every step.
@@ -193,6 +194,11 @@ export default function LessonPlayer({ lesson, prev, next }: { lesson: LabLesson
 
       <div className="lp-track" ref={track}>
         <div className="lp" ref={stage}>
+          <div className="lp-top">
+            <span className="lp-file">{lesson.slug.replace(/-/g, "_")}.{EXT[lesson.lang] ?? "py"}</span>
+            <span className="lp-name" aria-hidden="true">{lesson.title}</span>
+            <span className="lp-lang">{label}</span>
+          </div>
           <div className="lp-main">
             <section className="lp-code" aria-label={`${label} code`} ref={code}>
               {lesson.code.map((text, i) => {
@@ -206,17 +212,18 @@ export default function LessonPlayer({ lesson, prev, next }: { lesson: LabLesson
                 );
               })}
             </section>
-            <section className="lp-pic" aria-label="Picture" ref={pic}>
-              <LabPicture vars={known ? states[step] : step ? ahead : ready ?? {}} before={known && step ? states[step - 1] : {}} frame={known ? f : { l: f.l, m: "", s: f.s }} ptr={lesson.ptr} start={known || step || ready ? undefined : lesson.in} bars={lesson.slug === "sorting" || lesson.cat === "Sorting and searching"} />
-            </section>
+            <div className="lp-side">
+              <section className="lp-pic" aria-label="Picture" ref={pic}>
+                <LabPicture vars={known ? states[step] : step ? ahead : ready ?? {}} before={known && step ? states[step - 1] : {}} frame={known ? f : { l: f.l, m: "", s: f.s }} ptr={lesson.ptr} start={known || step || ready ? undefined : lesson.in} bars={lesson.slug === "sorting" || lesson.cat === "Sorting and searching"} />
+              </section>
+              <p className="lp-goes">
+                {known && step === last && lesson.out ? <><span>Comes out</span><code>{lesson.out}</code></> : goes.length ? goes.map(([k, v]) => <code key={k}>{k} = {v}</code>) : <span>Line {f.l}</span>}
+              </p>
+            </div>
           </div>
 
           <div className="lp-bar">
             <div className="lp-line" aria-hidden="true"><i style={{ transform: `scaleX(${(step + 1) / F.length})` }} /></div>
-            <div className="lp-goes">
-              <span>{known && step === last && lesson.out ? "Comes out" : `Line ${f.l}${goes.length ? " gets" : ""}`}</span>
-              {known && step === last && lesson.out ? <code>{lesson.out}</code> : goes.map(([k, v]) => <code key={k}>{k} = {v}</code>)}
-            </div>
             <div className="lp-say" aria-live="polite">
               <p className="ghost" aria-hidden="true">{longest}</p>
               {longAsk && <p className="ghost ask" aria-hidden="true">Is <code>{longAsk}</code> true here? Guess, then press Execute.</p>}
