@@ -12,7 +12,7 @@ const LANG: Record<string, [Lang, string]> = {
 type Nav = { slug: string; title: string } | null;
 const useLayout = typeof window === "undefined" ? useEffect : useLayoutEffect;
 const EXT: Record<string, string> = { python: "py", js: "js", ts: "ts", cpp: "cpp", rust: "rs" };
-const PX = 72; // how far to scroll for one step
+const WHEEL = 40, SWIPE = 36; // how far to scroll or swipe for one step
 
 // Turns the stored changes into the full set of variables at every step.
 function unfold(frames: LabFrame[]): VarState[] {
@@ -26,7 +26,7 @@ function unfold(frames: LabFrame[]): VarState[] {
 }
 
 /*
-  How a lesson works: scrolling (or swiping, or the up and down keys) moves through the lines and shows what goes into each one.
+  How a lesson works: scrolling on the code (or swiping, or the up and down keys) moves the highlighted line. The page itself stays still.
   Execute runs the program from that line and explains it. There are no other controls.
 */
 export default function LessonPlayer({ lesson, prev, next }: { lesson: LabLesson; prev: Nav; next: Nav }) {
@@ -38,11 +38,9 @@ export default function LessonPlayer({ lesson, prev, next }: { lesson: LabLesson
   const [step, setStep] = useState(0);
   const [ran, setRan] = useState(-1); // the last line that Execute has run
   const [playing, setPlaying] = useState(false);
-  const track = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const code = useRef<HTMLDivElement>(null);
   const pic = useRef<HTMLDivElement>(null);
-  const auto = useRef(false); // true while Execute, not the person, is scrolling
   const [lang, label] = LANG[lesson.lang] ?? LANG.python;
   const f = F[step];
   const known = step <= ran;
@@ -59,57 +57,75 @@ export default function LessonPlayer({ lesson, prev, next }: { lesson: LabLesson
   }, [lesson.in, states]);
   const cond = lesson.cond[String(f.l)];
 
-  // The page position at which step 0 sits.
-  const base = useCallback(() => {
-    if (!track.current || !stage.current) return 0;
-    return track.current.getBoundingClientRect().top + window.scrollY - (parseFloat(getComputedStyle(stage.current).top) || 0);
-  }, []);
-  const moveTo = useCallback((n: number, smooth: boolean) => {
-    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    window.scrollTo({ top: Math.round(base() + n * PX), behavior: smooth && !calm ? "smooth" : "instant" });
-  }, [base]);
-
-  useEffect(() => {
-    const onScroll = () => {
-      if (auto.current) return;
-      setStep(Math.max(0, Math.min(last, Math.round((window.scrollY - base()) / PX))));
-    };
-    const byHand = () => { if (auto.current) { auto.current = false; setPlaying(false); } };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement).closest?.("input, textarea, select, [contenteditable]")) return;
-      const d = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : 0;
-      if (!d) { if (["PageDown", "PageUp", "Home", "End"].includes(e.key)) byHand(); return; }
-      const at = window.scrollY - base();
-      const now = auto.current ? stepRef.current : Math.max(0, Math.round(at / PX));
-      if (at < -window.innerHeight * 0.8 || at > last * PX + 40 || now + d < 0 || now + d > last) { byHand(); return; }
-      e.preventDefault();
-      byHand();
-      setStep(now + d);
-      moveTo(now + d, false);
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("wheel", byHand, { passive: true });
-    window.addEventListener("touchmove", byHand, { passive: true });
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("wheel", byHand);
-      window.removeEventListener("touchmove", byHand);
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [last, base, moveTo]);
   const stepRef = useRef(0);
   stepRef.current = step;
+  // Moving by hand stops a run. Returns false at either end.
+  const move = useCallback((d: number) => {
+    const n = stepRef.current + d;
+    if (n < 0 || n > last) return false;
+    stepRef.current = n;
+    setPlaying(false);
+    setStep(n);
+    return true;
+  }, [last]);
+
+  useEffect(() => {
+    const main = stage.current?.querySelector<HTMLElement>(".lp-main");
+    if (!main) return;
+    let sum = 0, moved = 0, y = 0, rest = 0;
+    const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      const d = Math.sign(e.deltaY), n = stepRef.current + d;
+      // Past the first or last line the page may scroll again, but not on the same flick.
+      if (n < 0 || n > last) { if (Date.now() - moved < 500) e.preventDefault(); return; }
+      e.preventDefault();
+      const px = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+      if (Math.sign(sum) !== d) sum = 0;
+      sum += px;
+      if (Math.abs(sum) >= WHEEL && Date.now() - moved > 90) { sum = 0; moved = Date.now(); move(d); }
+    };
+    const onStart = (e: TouchEvent) => { y = e.touches[0].clientY; rest = 0; };
+    const onMove = (e: TouchEvent) => {
+      if (e.touches.length > 1) return;
+      const now = e.touches[0].clientY, dy = y - now;
+      y = now;
+      e.preventDefault();
+      rest += dy;
+      while (Math.abs(rest) >= SWIPE) {
+        const d = Math.sign(rest);
+        if (!move(d)) { window.scrollBy(0, rest); rest = 0; break; }
+        rest -= d * SWIPE;
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement).closest?.("input, textarea, select, summary, [contenteditable]")) return;
+      const d = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : 0;
+      if (!d) return;
+      const r = stage.current!.getBoundingClientRect();
+      if (Math.min(r.bottom, window.innerHeight) - Math.max(r.top, 0) < r.height * 0.4) return; // reading further down
+      e.preventDefault();
+      move(d);
+    };
+    main.addEventListener("wheel", onWheel, { passive: false });
+    main.addEventListener("touchstart", onStart, { passive: true });
+    main.addEventListener("touchmove", onMove, { passive: false });
+    window.addEventListener("keydown", onKey);
+    return () => {
+      main.removeEventListener("wheel", onWheel);
+      main.removeEventListener("touchstart", onStart);
+      main.removeEventListener("touchmove", onMove);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [last, move]);
 
   // Running: explain this line, wait long enough to read it, go to the next one.
   useEffect(() => {
     if (!playing) return;
     setRan((r) => Math.max(r, step));
-    moveTo(step, true);
-    if (step >= last) { setPlaying(false); const t = setTimeout(() => { auto.current = false; }, 700); return () => clearTimeout(t); }
+    if (step >= last) { setPlaying(false); return; }
     const t = setTimeout(() => setStep(step + 1), Math.min(4600, 1100 + F[step].m.length * 27));
     return () => clearTimeout(t);
-  }, [playing, step, last, F, moveTo]);
+  }, [playing, step, last, F]);
   useEffect(() => {
     if (!done) return;
     try {
@@ -120,9 +136,8 @@ export default function LessonPlayer({ lesson, prev, next }: { lesson: LabLesson
   }, [done, lesson.slug]);
 
   function execute() {
-    if (playing) { setPlaying(false); auto.current = false; return; }
-    auto.current = true;
-    // At the end already (finished, or only scrolled there)? Then run the whole program from its first line.
+    if (playing) { setPlaying(false); return; }
+    // At the end already (finished, or only moved there)? Then run the whole program from its first line.
     if (done || step >= last) { setRan(-1); setStep(0); }
     setPlaying(true);
   }
@@ -132,7 +147,7 @@ export default function LessonPlayer({ lesson, prev, next }: { lesson: LabLesson
     const box = code.current;
     if (!box) return;
     const fit = () => {
-      const max = box.clientWidth > 560 ? 17 : 14.5;
+      const max = box.clientWidth > 560 ? 19 : 15;
       for (let s = max; s >= 11.5; s -= 0.5) {
         box.style.setProperty("--fs", `${s}px`);
         if (box.scrollHeight <= box.clientHeight + 1) break;
@@ -182,18 +197,7 @@ export default function LessonPlayer({ lesson, prev, next }: { lesson: LabLesson
 
   return (
     <>
-      <dl className="lp-plan">
-        {lesson.in.length > 0 && (
-          <div className="in"><dt>Goes in</dt><dd>{lesson.in.map(([k, v]) => <p key={k + v}><code>{k}</code> <span>{v}</span></p>)}</dd></div>
-        )}
-        <div className="wide"><dt>What will happen</dt><dd><p>{lesson.idea}</p></dd></div>
-        {lesson.out && (
-          <div className="res"><dt>Comes out</dt><dd><p style={done ? undefined : { visibility: "hidden" }}><b>{lesson.out}</b></p>{!done && <p className="wait">Press Execute to see</p>}</dd></div>
-        )}
-      </dl>
-
-      <div className="lp-track" ref={track}>
-        <div className="lp" ref={stage}>
+      <div className="lp" ref={stage}>
           <div className="lp-top">
             <span className="lp-file">{lesson.slug.replace(/-/g, "_")}.{EXT[lesson.lang] ?? "py"}</span>
             <span className="lp-name" aria-hidden="true">{lesson.title}</span>
@@ -230,13 +234,21 @@ export default function LessonPlayer({ lesson, prev, next }: { lesson: LabLesson
               {known ? <p>{f.m}</p> : <p className="ask">{cond ? <>Is <code>{cond}</code> true here? Guess, then press Execute.</> : step === 0 ? "This is where the program starts. Press Execute to run it." : "Press Execute to see what this line does."}</p>}
             </div>
             <div className="lp-foot">
-              <span className="lp-count">Step {step + 1} of {F.length}<em className="sc">Scroll up or down to move line by line</em><em className="sw">Swipe up or down to move line by line</em></span>
+              <span className="lp-count">Step {step + 1} of {F.length}<em className="sc">Scroll on the code, or use ↑ ↓</em><em className="sw">Swipe on the code to move</em></span>
               <button className="lp-run" onClick={execute}>{playing ? "Stop" : done ? "Execute again" : "Execute"}</button>
             </div>
           </div>
-        </div>
-        <div style={{ height: last * PX }} aria-hidden="true" />
       </div>
+
+      <dl className="lp-plan">
+        {lesson.in.length > 0 && (
+          <div className="in"><dt>Goes in</dt><dd>{lesson.in.map(([k, v]) => <p key={k + v}><code>{k}</code> <span>{v}</span></p>)}</dd></div>
+        )}
+        <div className="wide"><dt>What will happen</dt><dd><p>{lesson.idea}</p></dd></div>
+        {lesson.out && (
+          <div className="res"><dt>Comes out</dt><dd><p style={done ? undefined : { visibility: "hidden" }}><b>{lesson.out}</b></p>{!done && <p className="wait">Press Execute to see</p>}</dd></div>
+        )}
+      </dl>
 
       <div className="lp-after">
         {lesson.cost.length > 0 && <p className="lp-cost"><span>Time <b>{lesson.cost[0]}</b></span>{lesson.cost[1] && <span>Memory <b>{lesson.cost[1]}</b></span>}</p>}

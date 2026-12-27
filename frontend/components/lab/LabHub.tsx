@@ -8,10 +8,14 @@ import { LAB_TOPICS } from "@/lib/labtopics";
 const CODE: Record<string, string[]> = {
   Python: ["def bubble_sort(a):", "  n = len(a)", "  for i in range(n):", "    for j in range(n - i - 1):", "      if a[j] > a[j + 1]:", "        a[j], a[j + 1] = a[j + 1], a[j]", "  return a"],
   "C++": ["void bubbleSort(vector<int>& a) {", "  int n = a.size();", "  for (int i = 0; i < n; i++)", "    for (int j = 0; j < n - i - 1; j++)", "      if (a[j] > a[j + 1])", "        swap(a[j], a[j + 1]);", "}"],
-  Rust: ["fn bubble_sort(a: &mut Vec<i32>) {", "  let n = a.len();", "  for i in 0..n {", "    for j in 0..n - i - 1 {", "      if a[j] > a[j + 1] {", "        a.swap(j, j + 1);", "}}}}"],
-  JavaScript: ["function bubbleSort(a) {", "  const n = a.length;", "  for (let i = 0; i < n; i++)", "    for (let j = 0; j < n - i - 1; j++)", "      if (a[j] > a[j + 1])", "        [a[j], a[j+1]] = [a[j+1], a[j]];", "  return a; }"],
 };
 const NAMES = Object.keys(CODE);
+const PATH = [
+  ["Pick a lesson", "Sorting, lists, trees and more"],
+  ["Move the line", "Scroll or swipe on the code"],
+  ["Watch it change", "The data moves as the code runs"],
+  ["Understand it", "One plain sentence for every line"],
+];
 const START = [5, 2, 8, 1, 9, 3, 7, 4];
 
 type Step = { a: number[]; j: number; line: number; swap: boolean; done: boolean };
@@ -62,7 +66,6 @@ export default function LabHub({ slugs }: { slugs: string[] }) {
   const seq = useMemo(steps, []);
   const [i, setI] = useState(0);
   const [lang, setLang] = useState(0);
-  const hero = useRef<HTMLElement>(null);
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("All");
   const [count, setCount] = useState(60);
@@ -89,28 +92,25 @@ export default function LabHub({ slugs }: { slugs: string[] }) {
     const t = setInterval(() => setLang((l) => (l + 1) % NAMES.length), 3600);
     return () => clearInterval(t);
   }, []);
-  // The terminal and the big words behind it tilt a little toward the pointer.
-  function tilt(e: React.PointerEvent) {
-    const el = hero.current;
-    if (!el) return;
-    const r = el.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width - 0.5;
-    const y = (e.clientY - r.top) / r.height - 0.5;
-    el.style.setProperty("--rx", `${(-y * 8).toFixed(2)}deg`);
-    el.style.setProperty("--ry", `${(x * 12).toFixed(2)}deg`);
-  }
   const s = seq[Math.min(i, seq.length - 1)];
   const lines = CODE[NAMES[lang]];
-  const file = ["bubble_sort.py", "bubble_sort.cpp", "bubble_sort.rs", "bubbleSort.js"][lang];
+  const file = ["bubble_sort.py", "bubble_sort.cpp"][lang];
 
   return (
     <div className="ls">
-      <section className="ls-hero" ref={hero} onPointerMove={tilt}>
-        <div className="ls-bg3d" aria-hidden="true">
-          <span>Code,</span>
-          <span>in motion.</span>
+      <section className="ls-hero">
+        <div className="ls-first">
+          <div className="ls-intro">
+            <h1>See your code run, one line at a time</h1>
+            <p>{CONCEPTS.length} free lessons in Visual Lab. Here is what happens in each one.</p>
+          </div>
+          <ol className="ls-path">
+            {PATH.map(([t, d], k) => (
+              <li key={t} style={{ ["--k" as string]: k }}><b>{k + 1}</b><strong>{t}</strong><span>{d}</span></li>
+            ))}
+          </ol>
+          <p className="ls-cue" aria-hidden="true">Scroll down to see the lessons<i /></p>
         </div>
-        <h1 className="sr-only">Visual Lab: an algorithm visualizer that runs real code</h1>
         <div className="ls-term" aria-hidden="true">
           <div className="ls-bar">
             <span className="ls-dots"><i /><i /><i /></span>
@@ -130,7 +130,6 @@ export default function LabHub({ slugs }: { slugs: string[] }) {
           <div className="ls-foot"><span>$ {s.done ? "sorted" : s.swap ? "swap" : i === 0 ? "ready" : "compare"}</span><span>step {Math.min(i, seq.length - 1)} / {seq.length - 1}</span></div>
         </div>
         <div className="ls-under">
-          <p>Scroll through a real program, press Execute, and see what every line does.</p>
           <div className="ls-btns">
             <Link href={`/lab/${slugs[0]}`} className="ls-go">Start with Two sum →</Link>
             <a href="#index" className="ls-go">See all {CONCEPTS.length} lessons ↓</a>
