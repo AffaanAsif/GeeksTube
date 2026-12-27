@@ -1,0 +1,1 @@
+{"code":["#include <bits/stdc++.h>","using namespace std;","","bool isPalindrome(int n) {","    if (n < 0 || (n % 10 == 0 && n))","        return false;","    int half = 0;","    while (n > half) {","        half = half * 10 + n % 10;","        n /= 10;","    }","    return n == half || n == half / 10;","}"],"at":{"2":5,"3":6,"4":7,"5":8,"6":9,"7":10,"8":12}}

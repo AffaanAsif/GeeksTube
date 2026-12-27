@@ -1,7 +1,9 @@
+import { readFile } from "fs/promises";
+import path from "path";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import LessonPlayer from "@/components/lab/LessonPlayer";
+import LessonPlayer, { type CppCode } from "@/components/lab/LessonPlayer";
 import { ALL_SLUGS, getLab, neighbours, related } from "@/lib/labdata";
 import { LAB_TOPICS, lessonTitle } from "@/lib/labtopics";
 import { SITE } from "@/lib/server";
@@ -23,11 +25,21 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title, description, alternates: { canonical: `/lab/${slug}` }, openGraph: { type: "website", url: `${SITE}/lab/${slug}`, title, description } };
 }
 
+// Lessons that also come in C++ (made by tools/lab/cpp.py).
+async function cppCode(slug: string): Promise<CppCode | null> {
+  try {
+    return JSON.parse(await readFile(path.join(process.cwd(), "data/labcpp", `${slug}.json`), "utf8"));
+  } catch {
+    return null;
+  }
+}
+
 export default async function LessonPage({ params }: Props) {
   const slug = (await params).slug;
   const l = await getLab(slug);
   if (!l) notFound();
-  const { prev, next } = neighbours(slug);
+  const { next } = neighbours(slug);
+  const cpp = await cppCode(slug);
   const topic = LAB_TOPICS[l.cat];
   const near = related(l.n, 6);
   const crumbs = [["Home", SITE], ["Visual Lab", `${SITE}/lab`], ...(topic ? [[l.cat, `${SITE}/lab/topic/${topic.slug}`]] : []), [l.title, `${SITE}/lab/${slug}`]];
@@ -40,13 +52,14 @@ export default async function LessonPage({ params }: Props) {
     <div className="lp-page">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />
       <header className="lp-head">
-        <nav className="lp-crumb" aria-label="Breadcrumb"><Link href="/lab">Visual Lab</Link>{topic && <> <span>/</span> <Link href={`/lab/topic/${topic.slug}`}>{l.cat}</Link></>}</nav>
-        <h1>{l.n > 0 && <span>{String(l.n).padStart(3, "0")}</span>}{l.title}</h1>
-        <p>{l.desc}</p>
+        <Link href={topic ? `/lab/topic/${topic.slug}` : "/lab"} className="lp-back" aria-label="Back to the lessons">←</Link>
+        <h1>{l.title}</h1>
+        {next && <Link href={`/lab/${next.slug}`} className="lp-next">Next →</Link>}
       </header>
-      <LessonPlayer key={slug} lesson={l} prev={prev} next={next} />
+      <LessonPlayer key={slug} lesson={l} cpp={cpp} />
       <details className="lp-words">
         <summary><h2>Read all {l.f.length} steps of {l.title} in words</h2></summary>
+        <p>{l.desc} {l.idea}</p>
         <ol>{l.f.map((f, i) => <li key={i}><span>Line {f.l}</span> {f.m}</li>)}</ol>
       </details>
       {near.length > 0 && topic && (

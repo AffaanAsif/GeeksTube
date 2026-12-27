@@ -142,3 +142,39 @@ body:has(.lp-page) .tabbar { display: none; } body:has(.lp-page) .main { padding
 @media (prefers-reduced-motion: reduce) { .lp *, .lv * { transition: none !important; } }
 /* on a lesson the notice sits at the top, so it never covers Execute */
 body:has(.lp-page) .cookie-note { top: calc(var(--top) + 8px); bottom: auto; }
+
+/* a lesson is the whole screen: code on the left, the working on the right, nothing else */
+body:has(.lp-page) .topbar, body:has(.lp-page) .rail { display: none; }
+body:has(.lp-page) .main { margin: 0; padding: 0; background: #0a0a0a; }
+.lp-page { --bg: #0a0a0a; --bg-elev: #0a0a0a; --bg-chip: #151515; --bg-hover: #222; --text: #f4f4f4; --text-2: #929292; --line: #262626; --edge: #383838; max-width: none; gap: 0; background: var(--bg); color: var(--text); color-scheme: dark; }
+.lp-head { flex-direction: row; align-items: center; gap: 6px; height: 56px; padding: 0 12px; border-bottom: 1px solid var(--line); }
+.lp-head h1 { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 18px; letter-spacing: -.01em; }
+.lp-back { display: grid; place-items: center; width: 40px; height: 44px; font-size: 20px; }
+.lp-next { display: flex; align-items: center; height: 44px; padding: 0 8px; font-size: 15px; color: var(--text-2); }
+.lp-page .lp { touch-action: none; overscroll-behavior: contain; height: calc(100vh - 56px); height: calc(100svh - 56px); min-height: 320px; margin: 0; border: 0; border-radius: 0; }
+.lp-page .lp-bar { display: flex; align-items: center; gap: 20px; border-radius: 0; padding: 16px 20px calc(16px + env(safe-area-inset-bottom)); }
+.lp-page .lp-say { flex: 1 1 0; min-width: 0; }
+.lp-page .lp-pic { padding-bottom: 22px; }
+.lp-words, .lp-near { margin: 0 20px; } .lp-words > p { max-width: 70ch; color: var(--text-2); } .lp-near { padding: 20px 0; }
+@media (max-width: 760px) { .lp-page .lp-bar { gap: 12px; padding: 10px 14px calc(12px + env(safe-area-inset-bottom)); } .lp-page .lp-run { min-width: 118px; padding: 0 18px; } .lp-words, .lp-near { margin: 0 14px; } }
+
+/* language switch, Execute button, centred picture */
+.lp-left { min-width: 0; min-height: 0; display: flex; flex-direction: column; background: #101010; border-right: 1px solid var(--line); }
+.lp-page .lp-code { flex: 1 1 auto; min-height: 0; border-right: 0; }
+.lp-langs { flex: none; display: flex; gap: 6px; padding: 12px 16px 0; touch-action: manipulation; }
+.lp-langs button, .lp-langs span { height: 36px; min-width: 76px; display: inline-flex; align-items: center; justify-content: center; padding: 0 16px; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: var(--text-2); font: 600 14px/1 inherit; font-family: inherit; }
+.lp-langs button { cursor: pointer; } .lp-langs button[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: var(--bg); }
+.lp-langs button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.lp-page .lp-pic { display: flex; flex-direction: column; justify-content: safe center; }
+.lp-page .lp-run { display: inline-flex; align-items: center; justify-content: center; gap: 10px; height: 54px; min-width: 210px; border-radius: 14px; background: #fff; color: #000; font-size: 17px; opacity: 1; box-shadow: 0 0 0 1px #fff, 0 8px 24px rgba(0, 0, 0, .5); transition: transform .12s, background .12s; }
+.lp-page .lp-run svg { fill: currentColor; flex: none; }
+.lp-page .lp-run:hover { opacity: 1; background: #e4e4e4; } .lp-page .lp-run:active { transform: scale(.97); }
+@media (max-width: 760px) {
+  .lp-left { flex: 0 1 auto; border-right: 0; }
+  .lp-langs { padding: 8px 10px 0; } .lp-langs button, .lp-langs span { height: 34px; min-width: 66px; }
+  .lp-page .lp-bar { flex-direction: column; align-items: stretch; gap: 10px; }
+  .lp-page .lp-say { flex: none; } .lp-page .lp-run { width: 100%; height: 52px; }
+}
+@media (prefers-reduced-motion: reduce) { .lp-page .lp-run { transition: none; } }
+
+.lp-page .lp-langs { padding-bottom: 8px; border-bottom: 1px solid var(--line); }

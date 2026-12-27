@@ -5,17 +5,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { CONCEPTS, CONCEPT_CATS } from "@/lib/labconcepts";
 import { LAB_TOPICS } from "@/lib/labtopics";
 
-const CODE: Record<string, string[]> = {
-  Python: ["def bubble_sort(a):", "  n = len(a)", "  for i in range(n):", "    for j in range(n - i - 1):", "      if a[j] > a[j + 1]:", "        a[j], a[j + 1] = a[j + 1], a[j]", "  return a"],
-  "C++": ["void bubbleSort(vector<int>& a) {", "  int n = a.size();", "  for (int i = 0; i < n; i++)", "    for (int j = 0; j < n - i - 1; j++)", "      if (a[j] > a[j + 1])", "        swap(a[j], a[j + 1]);", "}"],
-};
-const NAMES = Object.keys(CODE);
-const PATH = [
-  ["Pick a lesson", "Sorting, lists, trees and more"],
-  ["Move the line", "Scroll or swipe on the code"],
-  ["Watch it change", "The data moves as the code runs"],
-  ["Understand it", "One plain sentence for every line"],
-];
 const START = [5, 2, 8, 1, 9, 3, 7, 4];
 
 type Step = { a: number[]; j: number; line: number; swap: boolean; done: boolean };
@@ -65,7 +54,6 @@ export default function LabHub({ slugs }: { slugs: string[] }) {
   useEffect(() => { try { setDone(new Set(JSON.parse(localStorage.getItem("gt-lab-done") || "[]"))); } catch { /* private mode */ } }, []);
   const seq = useMemo(steps, []);
   const [i, setI] = useState(0);
-  const [lang, setLang] = useState(0);
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("All");
   const [count, setCount] = useState(60);
@@ -88,53 +76,18 @@ export default function LabHub({ slugs }: { slugs: string[] }) {
     const t = setInterval(() => setI((x) => (x >= seq.length + 5 ? 0 : x + 1)), 380);
     return () => clearInterval(t);
   }, [seq.length]);
-  useEffect(() => {
-    const t = setInterval(() => setLang((l) => (l + 1) % NAMES.length), 3600);
-    return () => clearInterval(t);
-  }, []);
   const s = seq[Math.min(i, seq.length - 1)];
-  const lines = CODE[NAMES[lang]];
-  const file = ["bubble_sort.py", "bubble_sort.cpp"][lang];
-
   return (
     <div className="ls">
-      <section className="ls-hero">
-        <div className="ls-first">
-          <div className="ls-intro">
-            <h1>See your code run, one line at a time</h1>
-            <p>{CONCEPTS.length} free lessons in Visual Lab. Here is what happens in each one.</p>
-          </div>
-          <ol className="ls-path">
-            {PATH.map(([t, d], k) => (
-              <li key={t} style={{ ["--k" as string]: k }}><b>{k + 1}</b><strong>{t}</strong><span>{d}</span></li>
-            ))}
-          </ol>
-          <p className="ls-cue" aria-hidden="true">Scroll down to see the lessons<i /></p>
+      <section className="ls-first">
+        <h1>Learn code by watching it run</h1>
+        <div className="ls-sort" aria-hidden="true">
+          {START.map((v) => {
+            const at = s.a.indexOf(v), on = !s.done && (at === s.j || at === s.j + 1);
+            return <b key={v} className={s.done ? "done" : on ? "on" : ""} style={{ transform: `translateX(${at * 100}%)` }}><i>{v}</i></b>;
+          })}
         </div>
-        <div className="ls-term" aria-hidden="true">
-          <div className="ls-bar">
-            <span className="ls-dots"><i /><i /><i /></span>
-            <span className="ls-file">{file}</span>
-            <span className="ls-tabs">{NAMES.map((n, k) => <em key={n} className={k === lang ? "on" : ""}>{n}</em>)}</span>
-          </div>
-          <div className="ls-split">
-            <pre className="ls-code">
-              {lines.map((l, k) => <div key={k} className={k === s.line && !s.done && i > 0 ? "hl" : ""}><u>{k + 1}</u>{l}</div>)}
-            </pre>
-            <div className="ls-vis">
-              {s.a.map((v, k) => (
-                <i key={k} className={s.done ? "done" : k === s.j || k === s.j + 1 ? (s.swap ? "swap" : "cmp") : ""} style={{ height: v * 18 + 8 }}><b>{v}</b></i>
-              ))}
-            </div>
-          </div>
-          <div className="ls-foot"><span>$ {s.done ? "sorted" : s.swap ? "swap" : i === 0 ? "ready" : "compare"}</span><span>step {Math.min(i, seq.length - 1)} / {seq.length - 1}</span></div>
-        </div>
-        <div className="ls-under">
-          <div className="ls-btns">
-            <Link href={`/lab/${slugs[0]}`} className="ls-go">Start with Two sum →</Link>
-            <a href="#index" className="ls-go">See all {CONCEPTS.length} lessons ↓</a>
-          </div>
-        </div>
+        <p className="ls-cue" aria-hidden="true">Scroll for lessons<i /></p>
       </section>
 
       <section className="ls-sec">
@@ -160,7 +113,6 @@ export default function LabHub({ slugs }: { slugs: string[] }) {
 
       <section className="ls-sec" id="index">
         <h2>Every lesson</h2>
-        <p className="ls-lead">{CONCEPTS.length} lessons. Each one runs a real program step by step. Search, or pick a topic.{done.size > 0 && ` You have finished ${done.size}.`}</p>
         <div className="ls-find">
           <input value={q} onChange={(e) => { setQ(e.target.value); setCount(60); }} placeholder="Search: binary search, deadlock, attention…" aria-label="Search lessons" />
           <span>{rows.length} lessons</span>

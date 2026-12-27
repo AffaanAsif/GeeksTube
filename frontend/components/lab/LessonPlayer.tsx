@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { LabFrame, LabLesson, LabValue } from "@/lib/lablesson";
 import { hl, type Lang } from "./highlight";
@@ -9,9 +8,7 @@ import LabPicture, { type VarState } from "./LabPicture";
 const LANG: Record<string, [Lang, string]> = {
   python: ["python", "Python"], js: ["javascript", "JavaScript"], ts: ["javascript", "TypeScript"], cpp: ["cpp", "C++"], rust: ["rust", "Rust"],
 };
-type Nav = { slug: string; title: string } | null;
 const useLayout = typeof window === "undefined" ? useEffect : useLayoutEffect;
-const EXT: Record<string, string> = { python: "py", js: "js", ts: "ts", cpp: "cpp", rust: "rs" };
 const WHEEL = 40, SWIPE = 36; // how far to scroll or swipe for one step
 
 // Turns the stored changes into the full set of variables at every step.
@@ -29,20 +26,30 @@ function unfold(frames: LabFrame[]): VarState[] {
   How a lesson works: scrolling on the code (or swiping, or the up and down keys) moves the highlighted line. The page itself stays still.
   Execute runs the program from that line and explains it. There are no other controls.
 */
-export default function LessonPlayer({ lesson, prev, next }: { lesson: LabLesson; prev: Nav; next: Nav }) {
+export type CppCode = { code: string[]; at: Record<string, number> };
+
+export default function LessonPlayer({ lesson, cpp }: { lesson: LabLesson; cpp?: CppCode | null }) {
   const F = lesson.f;
   const last = F.length - 1;
   const states = useMemo(() => unfold(F), [F]);
   const longest = useMemo(() => F.reduce((a, f) => (f.m.length > a.length ? f.m : a), ""), [F]);
-  const longAsk = useMemo(() => Object.values(lesson.cond).reduce((a, c) => (c.length > a.length ? c : a), ""), [lesson.cond]);
   const [step, setStep] = useState(0);
   const [ran, setRan] = useState(-1); // the last line that Execute has run
   const [playing, setPlaying] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
   const code = useRef<HTMLDivElement>(null);
   const pic = useRef<HTMLDivElement>(null);
-  const [lang, label] = LANG[lesson.lang] ?? LANG.python;
+  const [want, setWant] = useState<"own" | "cpp">("own");
+  useEffect(() => { try { if (localStorage.getItem("gt-lab-lang") === "cpp") setWant("cpp"); } catch { /* private mode */ } }, []);
+  function pick(next: "own" | "cpp") {
+    setWant(next);
+    try { localStorage.setItem("gt-lab-lang", next); } catch { /* private mode */ }
+  }
+  const other = !!cpp && want === "cpp"; // the C++ version of a Python lesson is on screen
+  const [lang, label] = other ? LANG.cpp : LANG[lesson.lang] ?? LANG.python;
   const f = F[step];
+  const lines = other ? cpp.code : lesson.code;
+  const at = other ? cpp.at[f.l] : f.l; // the line to light up
   const known = step <= ran;
   const done = ran >= last;
   // Before a line runs: everything known so far, with the exact values this line is about to read.
@@ -55,7 +62,6 @@ export default function LessonPlayer({ lesson, prev, next }: { lesson: LabLesson
     const own = lesson.in.filter(([k]) => states[0][k]);
     return own.length && own.length === lesson.in.length ? Object.fromEntries(own.map(([k]) => [k, states[0][k]])) : null;
   }, [lesson.in, states]);
-  const cond = lesson.cond[String(f.l)];
 
   const stepRef = useRef(0);
   stepRef.current = step;
@@ -70,15 +76,13 @@ export default function LessonPlayer({ lesson, prev, next }: { lesson: LabLesson
   }, [last]);
 
   useEffect(() => {
-    const main = stage.current?.querySelector<HTMLElement>(".lp-main");
+    const main = stage.current;
     if (!main) return;
     let sum = 0, moved = 0, y = 0, rest = 0;
     const onWheel = (e: WheelEvent) => {
       if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-      const d = Math.sign(e.deltaY), n = stepRef.current + d;
-      // Past the first or last line the page may scroll again, but not on the same flick.
-      if (n < 0 || n > last) { if (Date.now() - moved < 500) e.preventDefault(); return; }
-      e.preventDefault();
+      const d = Math.sign(e.deltaY);
+      e.preventDefault(); // the page stays where it is
       const px = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
       if (Math.sign(sum) !== d) sum = 0;
       sum += px;
@@ -93,7 +97,7 @@ export default function LessonPlayer({ lesson, prev, next }: { lesson: LabLesson
       rest += dy;
       while (Math.abs(rest) >= SWIPE) {
         const d = Math.sign(rest);
-        if (!move(d)) { window.scrollBy(0, rest); rest = 0; break; }
+        if (!move(d)) { rest = 0; break; }
         rest -= d * SWIPE;
       }
     };
@@ -157,12 +161,12 @@ export default function LessonPlayer({ lesson, prev, next }: { lesson: LabLesson
     const ro = new ResizeObserver(fit);
     ro.observe(box);
     return () => ro.disconnect();
-  }, [lesson.slug]);
+  }, [lesson.slug, other]);
   useEffect(() => {
     const box = code.current, ln = box?.querySelector<HTMLElement>(".lp-ln.on");
     if (!box || !ln || box.scrollHeight <= box.clientHeight + 1) return;
     box.scrollTo({ top: ln.offsetTop - box.offsetTop - box.clientHeight / 2 + ln.offsetHeight / 2, behavior: "smooth" });
-  }, [step]);
+  }, [step, other]);
   // Shrink the picture until it fits, and never grow it again within a lesson, so it doesn't jump about.
   const zoom = useRef(0);
   useLayout(() => {
@@ -192,37 +196,35 @@ export default function LessonPlayer({ lesson, prev, next }: { lesson: LabLesson
     return () => ro.disconnect();
   }, [step, known]);
 
-  const goes = [...(f.g ?? [])].sort((a, b) => a.join().length - b.join().length); // short values first, so only the last can be cut
-  const result = f.c !== undefined ? (f.c ? "true" : "false") : f.r ?? Object.entries(f.v ?? {}).flatMap(([k, v]) => (v.t === "s" ? [`${k} = ${v.v}`] : [])).slice(0, 2).join(", ");
-
   return (
     <>
       <div className="lp" ref={stage}>
-          <div className="lp-top">
-            <span className="lp-file">{lesson.slug.replace(/-/g, "_")}.{EXT[lesson.lang] ?? "py"}</span>
-            <span className="lp-name" aria-hidden="true">{lesson.title}</span>
-            <span className="lp-lang">{label}</span>
-          </div>
           <div className="lp-main">
-            <section className="lp-code" aria-label={`${label} code`} ref={code}>
-              {lesson.code.map((text, i) => {
-                const on = i + 1 === f.l, lead = text.length - text.trimStart().length;
+            <div className="lp-left">
+              <div className="lp-langs" role="group" aria-label="Language">
+                {cpp ? (
+                  <>
+                    <button aria-pressed={!other} onClick={() => pick("own")}>Python</button>
+                    <button aria-pressed={other} onClick={() => pick("cpp")}>C++</button>
+                  </>
+                ) : <span>{label}</span>}
+              </div>
+              <section className="lp-code" aria-label={`${label} code`} ref={code}>
+              {lines.map((text, i) => {
+                const on = i + 1 === at, lead = text.length - text.trimStart().length;
                 return (
                   <div key={i} className={`lp-ln${on ? (known ? " on" : " on ahead") : ""}`}>
                     <span className="lp-no">{i + 1}</span>
                     <code style={{ paddingLeft: `${lead + 2}ch` }}>{text ? hl(text.trimStart(), lang) : " "}</code>
-                    {on && known && result && <span className="lp-val">{result}</span>}
                   </div>
                 );
               })}
-            </section>
+              </section>
+            </div>
             <div className="lp-side">
               <section className="lp-pic" aria-label="Picture" ref={pic}>
                 <LabPicture vars={known ? states[step] : step ? ahead : ready ?? {}} before={known && step ? states[step - 1] : {}} frame={known ? f : { l: f.l, m: "", s: f.s }} ptr={lesson.ptr} start={known || step || ready ? undefined : lesson.in} bars={lesson.slug === "sorting" || lesson.cat === "Sorting and searching"} />
               </section>
-              <p className="lp-goes">
-                {known && step === last && lesson.out ? <><span>Comes out</span><code>{lesson.out}</code></> : goes.length ? goes.map(([k, v]) => <code key={k}>{k} = {v}</code>) : <span>Line {f.l}</span>}
-              </p>
             </div>
           </div>
 
@@ -230,32 +232,13 @@ export default function LessonPlayer({ lesson, prev, next }: { lesson: LabLesson
             <div className="lp-line" aria-hidden="true"><i style={{ transform: `scaleX(${(step + 1) / F.length})` }} /></div>
             <div className="lp-say" aria-live="polite">
               <p className="ghost" aria-hidden="true">{longest}</p>
-              {longAsk && <p className="ghost ask" aria-hidden="true">Is <code>{longAsk}</code> true here? Guess, then press Execute.</p>}
-              {known ? <p>{f.m}</p> : <p className="ask">{cond ? <>Is <code>{cond}</code> true here? Guess, then press Execute.</> : step === 0 ? "This is where the program starts. Press Execute to run it." : "Press Execute to see what this line does."}</p>}
+              {known && <p>{f.m}{step === last && lesson.out ? <b> Result: {lesson.out}</b> : null}</p>}
             </div>
-            <div className="lp-foot">
-              <span className="lp-count">Step {step + 1} of {F.length}<em className="sc">Scroll on the code, or use ↑ ↓</em><em className="sw">Swipe on the code to move</em></span>
-              <button className="lp-run" onClick={execute}>{playing ? "Stop" : done ? "Execute again" : "Execute"}</button>
-            </div>
+            <button className="lp-run" onClick={execute}>
+              <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">{playing ? <rect x="3" y="3" width="10" height="10" rx="1.5" /> : <path d="M4 2.6v10.8L13.4 8z" />}</svg>
+              {playing ? "Stop" : done ? "Execute again" : "Execute"}
+            </button>
           </div>
-      </div>
-
-      <dl className="lp-plan">
-        {lesson.in.length > 0 && (
-          <div className="in"><dt>Goes in</dt><dd>{lesson.in.map(([k, v]) => <p key={k + v}><code>{k}</code> <span>{v}</span></p>)}</dd></div>
-        )}
-        <div className="wide"><dt>What will happen</dt><dd><p>{lesson.idea}</p></dd></div>
-        {lesson.out && (
-          <div className="res"><dt>Comes out</dt><dd><p style={done ? undefined : { visibility: "hidden" }}><b>{lesson.out}</b></p>{!done && <p className="wait">Press Execute to see</p>}</dd></div>
-        )}
-      </dl>
-
-      <div className="lp-after">
-        {lesson.cost.length > 0 && <p className="lp-cost"><span>Time <b>{lesson.cost[0]}</b></span>{lesson.cost[1] && <span>Memory <b>{lesson.cost[1]}</b></span>}</p>}
-        <nav className="lp-nav" aria-label="More lessons">
-          {next && <Link href={`/lab/${next.slug}`} className="nx"><small>Next lesson</small>{next.title} →</Link>}
-          {prev && <Link href={`/lab/${prev.slug}`}><small>Previous lesson</small>{prev.title}</Link>}
-        </nav>
       </div>
     </>
   );

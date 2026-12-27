@@ -130,7 +130,7 @@ export default function LabPicture({ vars, before, frame, ptr, start, bars }: Pr
   if (start) return (
     <div className="lv">
       <div className="lv-box">
-        <h3>{start.length ? "Ready. This goes in" : "Ready to run"}</h3>
+        {start.length > 0 && <h3>Input</h3>}
         {start.length > 0 && <dl className="lv-start">{start.map(([k, v]) => <div key={k + v}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
       </div>
     </div>
@@ -178,7 +178,7 @@ export default function LabPicture({ vars, before, frame, ptr, start, bars }: Pr
   return (
     <div className="lv">
       {frame.s && frame.s.length > 0 && (
-        <div className="lv-box lv-stack"><h3>Calls, newest last</h3><div className="lv-calls">{frame.s.map((x, i) => <code key={i} className={i === frame.s!.length - 1 ? "on" : ""}>{x}</code>)}</div></div>
+        <div className="lv-box lv-stack"><h3>Calls</h3><div className="lv-calls">{frame.s.map((x, i) => <code key={i} className={i === frame.s!.length - 1 ? "on" : ""}>{x}</code>)}</div></div>
       )}
       {big}
       {small.length > 0 && (

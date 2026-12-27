@@ -1,0 +1,1 @@
+{"code":["#include <bits/stdc++.h>","using namespace std;","","vector<int> removeDuplicates(vector<int> a) {","    int keep = 1;","    for (int i = 1; i < a.size(); i++) {","        if (a[i] != a[keep - 1]) {","            a[keep] = a[i];","            keep++;","        }","    }","    a.resize(keep);","    return a;","}"],"at":{"2":5,"3":6,"4":7,"5":8,"6":9,"7":12}}

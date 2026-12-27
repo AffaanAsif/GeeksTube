@@ -1,0 +1,1 @@
+{"code":["#include <bits/stdc++.h>","using namespace std;","","int maxSubarray(vector<int> nums) {","    int best = nums[0], current = nums[0];","    for (int i = 1; i < nums.size(); i++) {","        current = max(nums[i], current + nums[i]);","        best = max(best, current);","    }","    return best;","}"],"at":{"2":5,"3":6,"4":7,"5":8,"6":10}}
