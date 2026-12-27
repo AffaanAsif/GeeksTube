@@ -17,7 +17,7 @@ export default function CookieNotice() {
   return (
     <div className="cookie-note" role="dialog" aria-label="Cookie notice">
       <p>
-        Ads and embedded YouTube videos can set cookies. Your notes and history stay on your device.{" "}
+        Ads, analytics and embedded YouTube videos can set cookies. Your notes and history stay on your device.{" "}
         <Link href="/privacy">Privacy policy</Link>
       </p>
       <button type="button" onClick={ok}>Got it</button>
