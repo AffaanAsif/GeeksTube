@@ -2,7 +2,9 @@
 
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import PhoneNote from "@/components/PhoneNote";
 import PracticePanel from "@/components/PracticePanel";
+import { usePhone } from "@/lib/usePhone";
 
 function Practice() {
   const sp = useSearchParams();
@@ -27,5 +29,8 @@ function Practice() {
 }
 
 export default function PracticePage() {
+  const phone = usePhone();
+  if (phone === null) return null;
+  if (phone) return <PhoneNote what="The code editor" back={["/", "Go to home"]} />;
   return <Suspense fallback={null}><Practice /></Suspense>;
 }

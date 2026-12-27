@@ -87,6 +87,7 @@ export default function LabHub({ slugs }: { slugs: string[] }) {
             return <b key={v} className={s.done ? "done" : on ? "on" : ""} style={{ transform: `translateX(${at * 100}%)` }}><i>{v}</i></b>;
           })}
         </div>
+        <p className="phone-only ls-phone">Lessons open on a laptop, desktop, Mac or tablet.</p>
         <p className="ls-cue" aria-hidden="true">Scroll for lessons<i /></p>
       </section>
 

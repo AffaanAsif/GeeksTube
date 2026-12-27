@@ -3,6 +3,7 @@ import path from "path";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import PhoneNote from "@/components/PhoneNote";
 import LessonPlayer, { type CppCode } from "@/components/lab/LessonPlayer";
 import { ALL_SLUGS, getLab, neighbours, related } from "@/lib/labdata";
 import { LAB_TOPICS, lessonTitle } from "@/lib/labtopics";
@@ -56,7 +57,8 @@ export default async function LessonPage({ params }: Props) {
         <h1>{l.title}</h1>
         {next && <Link href={`/lab/${next.slug}`} className="lp-next">Next →</Link>}
       </header>
-      <LessonPlayer key={slug} lesson={l} cpp={cpp} />
+      <div className="no-phone"><LessonPlayer key={slug} lesson={l} cpp={cpp} /></div>
+      <div className="phone-only lp-phone"><PhoneNote what="This lesson" back={["/lab", "See all lessons"]} /></div>
       <details className="lp-words">
         <summary><h2>Read all {l.f.length} steps of {l.title} in words</h2></summary>
         <p>{l.desc} {l.idea}</p>

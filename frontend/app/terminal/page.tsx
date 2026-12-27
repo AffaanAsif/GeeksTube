@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import PhoneNote from "@/components/PhoneNote";
 import Terminal from "@/components/Terminal";
+import { usePhone } from "@/lib/usePhone";
 import type { Session } from "@/lib/shell";
 import { TASKS } from "@/lib/termtasks";
 import { resetRuntime } from "@/lib/termrt";
@@ -103,5 +105,8 @@ function Page() {
 }
 
 export default function TerminalPage() {
+  const phone = usePhone();
+  if (phone === null) return null;
+  if (phone) return <div style={{ minHeight: "100svh", display: "grid", alignContent: "center" }}><PhoneNote what="The terminal" back={["/", "Go to home"]} /></div>;
   return <Suspense fallback={null}><Page /></Suspense>;
 }

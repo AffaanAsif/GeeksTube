@@ -666,3 +666,14 @@ form .pill { height: 40px; padding: 0 20px; }
 /* ---------- touch targets (WCAG 2.2, 24px minimum) ---------- */
 .tw-tasks li button, .term-link, .tn-del, .tn-go, .linklike { min-height: 24px; min-width: 24px; padding-block: 4px; }
 .tm-top button, .tm-top a { min-height: 28px; }
+
+/* Phones: the big tools are replaced by a short note. Same query as lib/usePhone.ts. */
+.phone-note { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 40px 24px; text-align: center; }
+.phone-note h2 { margin: 6px 0 0; font-size: 21px; letter-spacing: -.02em; line-height: 1.25; max-width: 18ch; }
+.phone-note p { margin: 0; max-width: 28ch; font-size: 15.5px; line-height: 1.5; opacity: .72; }
+.phone-note a { margin-top: 10px; min-height: 46px; display: inline-flex; align-items: center; padding: 0 22px; border: 1px solid currentColor; border-radius: 999px; font-weight: 600; }
+.phone-only { display: none; }
+@media (max-width: 599px), (max-height: 500px) and (pointer: coarse) {
+  .phone-only { display: flex; }
+  .no-phone, .qd-btn, .qd-drop, .qd-panel { display: none !important; }
+}

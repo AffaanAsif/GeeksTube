@@ -185,7 +185,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
             : cloud.ready
               ? <Link href="/account" className="signin-btn">Sign in</Link>
               : <span className="signin-btn ph" aria-hidden="true">Sign in</span>)}
-          <button className="icon-btn" onClick={() => window.dispatchEvent(new Event("qd-toggle"))} aria-label="Quick tabs" title="Quick tabs: pin pages beside your video"><Ico name="panel" /></button>
+          <button className="icon-btn qd-btn" onClick={() => window.dispatchEvent(new Event("qd-toggle"))} aria-label="Quick tabs" title="Quick tabs: pin pages beside your video"><Ico name="panel" /></button>
           <Link href="/how-it-works" className="icon-btn hide-sm" aria-label="How it works"><Ico name="help" /></Link>
           <button className="icon-btn" onClick={toggleTheme} aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}>
             <Ico name={theme === "dark" ? "moon" : "sun"} />

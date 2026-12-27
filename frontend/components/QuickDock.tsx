@@ -1,5 +1,6 @@
 "use client";
 
+import { usePhone } from "@/lib/usePhone";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 
@@ -27,6 +28,7 @@ export default function QuickDock() {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const [wide, setWide] = useState(false);
+  const phone = usePhone();
   const [dragging, setDragging] = useState(false);
   const [over, setOver] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -118,7 +120,7 @@ export default function QuickDock() {
     if (next.length === 0) setOpen(false);
   }
 
-  if (embedded) return null;
+  if (embedded || phone) return null;
   const cur = pins[active];
   const here = pathname + (typeof window !== "undefined" ? window.location.search : "");
   const pageName = (typeof document !== "undefined" && document.title.split("|")[0].trim().slice(0, 28)) || "This page";

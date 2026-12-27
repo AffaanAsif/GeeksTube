@@ -86,3 +86,5 @@ a.ls-card:hover .ls-art { background: var(--bg-chip); }
 .ls-sort i { display: grid; place-items: center; height: 100%; border: 1.5px solid var(--line); border-radius: 12px; font-style: normal; font-size: calc(var(--w) * .36); font-weight: 700; transition: background .2s, color .2s; }
 .ls-sort .on i { background: var(--text); color: var(--bg); border-color: var(--text); } .ls-sort .done i { border-color: var(--text); }
 @media (prefers-reduced-motion: reduce) { .ls-sort b, .ls-cue i { transition: none; animation: none !important; } }
+
+.ls-phone { margin: 0; justify-content: center; max-width: 30ch; text-align: center; font-size: 15px; line-height: 1.5; color: var(--text-2); }

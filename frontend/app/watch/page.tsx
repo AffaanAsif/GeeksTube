@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import PhoneNote from "@/components/PhoneNote";
+import { usePhone } from "@/lib/usePhone";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
@@ -174,6 +176,7 @@ export default function WatchPage() {
   const isDemo = id.startsWith("demo-");
   const topic = video && !isDemo ? topicOf(video.title) : null;
   const topicKind = topic?.kind;
+  const phone = usePhone();
   useEffect(() => {
     // Open the terminal by default on wide screens for topics we can run; remember the person's choice.
     try {
@@ -200,8 +203,8 @@ export default function WatchPage() {
   }
 
   return (
-    <div className={`watch${topic && termOpen && !floating ? " split" : ""}`}>
-      <div className={`stage${topic && termOpen && !floating ? " with-term" : ""}`}>
+    <div className={`watch${topic && termOpen && !floating && !phone ? " split" : ""}`}>
+      <div className={`stage${topic && termOpen && !floating && !phone ? " with-term" : ""}`}>
       <div className="col">
           <div className="player">
             {isDemo ? (
@@ -275,6 +278,7 @@ export default function WatchPage() {
             </details>
           </div>
         </div>
+        {phone && topic && termOpen && <PhoneNote what="The terminal" />}
         {video && (
           <div className="channel" style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <Avatar name={video.channel} id={video.video_id} />
@@ -384,7 +388,7 @@ export default function WatchPage() {
           </section>
         )}
       </div>
-      {topic && termOpen && (
+      {topic && termOpen && !phone && (
         <div className="termcol">
           <TermDock videoId={id} topic={topic} onClose={() => toggleTerm(false)} onFloat={setFloating} />
         </div>
