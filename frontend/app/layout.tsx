@@ -3,6 +3,7 @@ import Shell from "@/components/Shell";
 import GoogleOneTap from "@/components/GoogleOneTap";
 import CookieNotice from "@/components/CookieNotice";
 import SplashHide from "@/components/SplashHide";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
 import "./trust.css";
 
@@ -92,6 +93,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Shell>{children}</Shell>
         <GoogleOneTap />
         <CookieNotice />
+        <SpeedInsights />
       </body>
     </html>
   );
