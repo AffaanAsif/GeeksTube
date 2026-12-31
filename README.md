@@ -20,7 +20,7 @@
 
 <p align="center">
   <a href="https://www.geekstube.tech"><img alt="Live site" src="https://img.shields.io/badge/live-geekstube.tech-ff4d6d?style=flat-square"></a>
-  <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-source--available-blue?style=flat-square"></a>
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-AGPL--3.0-blue?style=flat-square"></a>
   <img alt="Next.js 15" src="https://img.shields.io/badge/Next.js-15-black?style=flat-square&logo=nextdotjs">
   <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178c6?style=flat-square&logo=typescript&logoColor=white">
@@ -122,11 +122,11 @@ They have no public video API and don't allow scraping.
 Developers recommend talks and documentaries too. The feed is built from what people link, then filtered by topic.
 
 **Is it open source?**
-It is source-available. You can read the code and contribute, but not copy or host your own copy. See [LICENSE](LICENSE).
+Yes. The code is under the [GNU AGPL-3.0](LICENSE). You can use, change and share it. If you run a changed version online, you must share your changes under the same license.
 
 **How do I report a video or ask for removal?**
 Open an [issue](https://github.com/AffaanAsif/GeeksTube/issues/new) or use the [contact page](https://www.geekstube.tech/contact).
 
 ## Credits
 
-Built and maintained by [Muhammad Affaan Asif](https://github.com/AffaanAsif) as an independent project. Not affiliated with YouTube. If GeeksTube helped you learn something, a star helps other people find it.
+Created by [Affaan Asif](https://github.com/AffaanAsif). Copyright (C) 2026 Affaan Asif and contributors. Not affiliated with YouTube. If GeeksTube helped you learn something, a star helps other people find it.

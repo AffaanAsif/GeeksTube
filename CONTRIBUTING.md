@@ -1,6 +1,6 @@
 # Contributing to GeeksTube
 
-Thanks for helping people learn. The easiest ways to contribute:
+Thanks for helping people learn. GeeksTube is open source under the [AGPL-3.0](LICENSE), and contributions are accepted under the same license. The easiest ways to contribute:
 
 ## Add a roadmap
 Edit `backend/app/roadmaps.json`. Every step needs: `title`, `level` (beginner, intermediate or advanced, in that order), `hours`, `summary`, `outcome`, `query` (videos), `papers` and `articles` (search phrases), at least two `labs` and two `docs` ({title, url, note}), and each roadmap needs a `capstone`. Only link to free, stable sites. `pytest` checks the shape. A shortened example:

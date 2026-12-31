@@ -4,7 +4,7 @@ import { AUTHOR, CONTACT_EMAIL, GITHUB_PROFILE, REPO, UPDATED } from "@/lib/site
 
 export const metadata: Metadata = {
   title: "About GeeksTube and its founder",
-  description: "GeeksTube is a free learning site with public source code run as an independent project. Read why it exists, how videos are chosen and how to contact the developer.",
+  description: "GeeksTube is a free, open-source learning site. Read why it exists, how videos are chosen and how to contact the developer.",
   alternates: { canonical: "/about" },
 };
 
@@ -15,7 +15,7 @@ export default function About() {
       <p className="lead">A free tool built for people who are tired of searching through noise to learn tech.</p>
       <h2>Who built it</h2>
       <p>
-        I am {AUTHOR}, an independent developer. I built GeeksTube myself, on my own time, with no funding and no team.
+        I am {AUTHOR}, an independent developer. I created GeeksTube as an open-source project that anyone can use and help improve.
         You can see my other work on my <a href="https://affaanasif.vercel.app" target="_blank" rel="noopener noreferrer">portfolio</a> and on{" "}
         <a href="https://www.linkedin.com/in/muhammad-affaan-asif-994485258/" target="_blank" rel="noopener noreferrer">LinkedIn</a>.
       </p>
@@ -44,7 +44,7 @@ export default function About() {
       </p>
       <h2>Source code</h2>
       <p>
-        The code is public: <a href={REPO} target="_blank" rel="noopener noreferrer">github.com/AffaanAsif/GeeksTube</a>.
+        The code is open source under the AGPL-3.0 license: <a href={REPO} target="_blank" rel="noopener noreferrer">github.com/AffaanAsif/GeeksTube</a>.
         You can read it, report a problem or suggest a change. The <Link href="/changelog">changelog</Link> lists what changed and when.
       </p>
       <h2>Contact</h2>

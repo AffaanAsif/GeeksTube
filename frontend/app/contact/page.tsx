@@ -11,7 +11,7 @@ export default function Contact() {
   return (
     <article className="doc">
       <h1>Contact GeeksTube</h1>
-      <p className="lead">GeeksTube is built and run by one person. Every message is read by the founder, Muhammad Affaan Asif.</p>
+      <p className="lead">GeeksTube is an open-source project created by Affaan Asif. Every message is read.</p>
       <h2>Email</h2>
       <p>
         Write to <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> for feedback, a wrong result, a roadmap suggestion, a privacy
